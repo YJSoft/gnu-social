@@ -39,10 +39,7 @@
                 {% for conversation in notes %}
                     {% block current_note %}
                         {% if conversation is instanceof('array') %}
-                            {% set args = {
-                                'type': 'vanilla_full',
-                                'conversation': conversation
-                            } %}
+                            {% set args = conversation | merge({'type': 'vanilla_full'}) %}
                             {{ NoteFactory.constructor(args) }}
 {#                        {% else %}
                             {% set args = { 'type': 'vanilla_full', 'note': conversation, 'extra': { 'depth': 0 } } %}

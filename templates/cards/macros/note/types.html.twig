@@ -1,6 +1,6 @@
 {# args: { 'type': { 'vanilla_full' }, 'note': note, ?'replies': { note, ?replies }, ?'extra': { 'foo': bar } #}
 {% macro vanilla_full(args) %}
-    {% set note = args.conversation.note %}
+    {% set note = args.note %}
 
     {% set actor = note.getActor() %}
     {% set nickname = actor.getNickname() %}
@@ -32,7 +32,7 @@
         {{ block('note_complementary', 'cards/blocks/note.html.twig') }}
     </article>
 
-    {% set additional_blocks = handle_event('AppendNoteBlock',  app.request, args.conversation) %}
+    {% set additional_blocks = handle_event('AppendNoteBlock',  app.request, args) %}
     {% for block in additional_blocks %}
         {{ block | raw }}
     {% endfor %}
@@ -80,11 +80,11 @@
 
 {# args: { 'type': { 'page_full' }, 'note': note, ?'replies': { note, ?replies }, ?'extra': { 'foo': bar } #}
 {% macro page_full(args) %}
-    {# TODO #}
+    TODO
 {% endmacro page_full %}
 
 
 {# args: { 'type': { 'page_compact' }, 'note': note, ?'extra': { 'foo': bar } } #}
 {% macro page_compact(args) %}
-    {# TODO #}
+    TODO
 {% endmacro page_compact %}
