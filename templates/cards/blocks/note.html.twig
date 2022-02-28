@@ -83,7 +83,7 @@
     <header class="note-info" title="{{ 'Information about note\'s author' | trans }}">
         {{ block('note_author') }}
         <small class="note-conversation-info" title="{{ 'Conversation related permalinks' | trans }}">
-            <a href="{{ note.getConversationUrl() }}"
+            <a href="{{ note.getConversationUrl() ~ '#' ~ note_anchor }}"
                title="{{ 'Conversation\'s permalink' | trans }}"
                class="note-conversation-url">{{ 'in conversation' | trans }}</a>
             <a href="{{ note.getUrl() }}"
@@ -92,6 +92,30 @@
         </small>
     </header>
 {% endblock note_info %}
+
+{% block note_context %}
+    {% set notification_targets = note.getNotificationTargets() %}
+    {% if notification_targets is not empty  %}
+        {% for target in notification_targets %}
+            {% if target.isGroup() %}
+                <em tabindex="0"
+                    class="note-replies-parent"
+                    title="{{'The group in which this note was addressed to' | trans}}">
+                    {{'in ' | trans}}
+                    <a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>
+                </em>
+            {% else %}
+                <em tabindex="0"
+                    class="note-replies-parent"
+                    title="{{'Whom this is a reply to' | trans}}"
+                    aria-flowto="note-anchor-{{ note.getReplyTo() }}">
+                    <a href="{{ note.getConversationUrl() ~ '#note-anchor-' ~ note.getReplyTo() }}">{{'in reply to' | trans}}</a>
+                    <a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>
+                </em>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock note_context %}
 
 {% block note_complementary %}
     {% set complementary_info_array = handle_event('AppendCardNote', { 'note': note, 'request': app.request }) %}
