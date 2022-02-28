@@ -225,6 +225,10 @@
     word-break:break-all;
 }
 
+.note-attachments-unit>figure img {
+    height: auto;
+}
+
 .note-author-uri,.note-conversation-info,.note-text-details .note-text-details-summary small {
     font-style:italic;
 }

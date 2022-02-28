@@ -386,7 +386,7 @@
     margin-bottom: 0;
 }
 
-.section-settings-details[open] summary:after {
+.section-settings-details[open] > summary:after {
     animation: fadeOut 200ms cubic-bezier(0, 0.55, 0.45, 1);
     transform: rotate(180deg);
 }
