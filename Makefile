@@ -85,6 +85,7 @@ backup-actors:
 	sh -c "cd /var/www/social && bin/console doctrine:query:sql \"\
 	copy actor to '/tmp/backup/actor.csv'; copy local_user to '/tmp/backup/local_user.csv';\
 	copy activitypub_actor to '/tmp/backup/ap_actor.csv'; copy activitypub_rsa to '/tmp/backup/ap_rsa.csv';\
+	copy actor_subscription to '/tmp/backup/actor_subscription.csv'; copy local_group to '/tmp/backup/local_group.csv';\
 	copy (SELECT 'ALTER SEQUENCE ' || c.relname || ' RESTART WITH ' || nextval(c.relname::regclass) || ';'\
 	FROM pg_class c WHERE c.relkind = 'S') to '/tmp/backup/sequences';\"" && \
 	mkdir -p /tmp/social-sql-backup && \
@@ -97,6 +98,7 @@ restore-actors:
 	sh -c "cd /var/www/social && bin/console doctrine:query:sql \"\
 	copy actor from '/tmp/backup/actor.csv'; copy local_user from '/tmp/backup/local_user.csv';\
 	copy activitypub_actor from '/tmp/backup/ap_actor.csv'; copy activitypub_rsa from '/tmp/backup/ap_rsa.csv';\
+	copy actor_subscription from '/tmp/backup/actor_subscription.csv'; copy local_group from '/tmp/backup/local_group.csv';\
 	`cat /tmp/social-sql-backup/sequences`\""
 
 force-nuke-everything: down remove-var remove-file up flush-redis-cache database-force-nuke install-plugins
