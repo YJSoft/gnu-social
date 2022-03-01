@@ -79,8 +79,8 @@ class Extension extends AbstractExtension
             new TwigFunction('open_details', [Runtime::class, 'openDetails']),
             new TwigFunction('show_stylesheets', [Runtime::class, 'getShowStylesheets']),
             new TwigFunction('add_right_panel_block', [Runtime::class, 'addRightPanelBlock']),
-            new TwigFunction('trans', [Runtime::class, 'trans']),
-            new TwigFunction('trans_list', [Runtime::class, 'transList']),
+            new TwigFunction('trans', '\App\Core\I18n\_m'),
+            new TwigFunction('trans_list', '\App\Core\I18n\_m_list'),
         ];
     }
 }
