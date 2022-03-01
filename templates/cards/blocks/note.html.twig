@@ -132,7 +132,7 @@
                         {% if complementary_info['action'] is defined and not null %}
                             <span>
                                 {% for complementary_info_actor in complementary_info['actors'] %}
-                                    {% if complementary_info_actor is defined and (app.user is null or complementary_info_actor.getNickname() != app.user.nickname) %}
+                                    {% if complementary_info_actor is defined and (app.user is null or complementary_info_actor.getId() != app.user.getId()) %}
                                         {% set tmp %}<a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}</a>{% endset %}
                                         {% set formatted = formatted|merge([tmp]) %}
                                     {% endif %}
