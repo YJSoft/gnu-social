@@ -34,6 +34,7 @@ namespace App\Twig;
 
 use App\Core\Event;
 use function App\Core\I18n\_m;
+use function App\Core\I18n\_m_list;
 use App\Core\Router\Router;
 use App\Entity\Actor;
 use App\Entity\Feed;
@@ -60,6 +61,11 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     public function trans(array $message, array $arguments): string
     {
         return _m($message, $arguments);
+    }
+
+    public function transList(array $elements): string
+    {
+        return _m_list($elements);
     }
 
     public function isCurrentRouteActive(string ...$routes): string

@@ -80,6 +80,7 @@ class Extension extends AbstractExtension
             new TwigFunction('show_stylesheets', [Runtime::class, 'getShowStylesheets']),
             new TwigFunction('add_right_panel_block', [Runtime::class, 'addRightPanelBlock']),
             new TwigFunction('trans', [Runtime::class, 'trans']),
+            new TwigFunction('trans_list', [Runtime::class, 'transList']),
         ];
     }
 }
