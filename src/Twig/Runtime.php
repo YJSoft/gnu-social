@@ -57,9 +57,9 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
         $this->request = $req;
     }
 
-    public function transchoice(array $message, int $count): string
+    public function trans(array $message, array $arguments): string
     {
-        return _m($message, ['count' => $count]);
+        return _m($message, $arguments);
     }
 
     public function isCurrentRouteActive(string ...$routes): string
