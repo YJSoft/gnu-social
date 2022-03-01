@@ -1,16 +1,17 @@
 {% extends 'base.html.twig' %}
-{% import '/cards/macros/note.html.twig' as noteView %}
+{% import "/cards/macros/note/factory.html.twig" as NoteFactory %}
 
 {% block stylesheets %}
     {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('assets/default_theme/pages/feeds.css') }}" type="text/css">
+    <link rel="stylesheet" href="{{ asset('assets/default_theme/feeds.css') }}" type="text/css">
 {% endblock stylesheets %}
 
 {% block body %}
     {% if note is defined or actor is defined %}
         <div class="frame-section-padding">
             {% if note is defined and note is not null %}
-                {{ noteView.note_vanilla(note, {}) }}
+                {% set args = { 'type': 'vanilla_full', 'note': note, 'extra': { 'depth': 0 } } %}
+                {{ NoteFactory.constructor(args) }}
             {% elseif actor is defined and actor is not null  %}
                 {% include 'cards/blocks/profile.html.twig' with {'actor': actor} only %}
             {% endif %}

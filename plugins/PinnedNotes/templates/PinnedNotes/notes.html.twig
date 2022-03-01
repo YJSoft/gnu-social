@@ -1,4 +1,4 @@
-{% import '/cards/macros/note.html.twig' as noteView %}
+{% import "/cards/macros/note/factory.html.twig" as NoteFactory %}
 
 {# Backwards compatibility with hAtom 0.1 #}
 {% if pinnednotes is not empty %}
@@ -8,11 +8,12 @@
             {% for conversation in pinnednotes %}
                 {% block current_note %}
                     {% if conversation is instanceof('array') %}
-                        {{ noteView.note_vanilla(conversation['note'], conversation['replies']) }}
+                        {% set args = conversation | merge({ 'type': 'vanilla_full', 'extra': { 'depth': 0 }}) %}
+                        {{ NoteFactory.constructor(args) }}
                     {% else %}
                         {{ noteView.note_vanilla(conversation) }}
                     {% endif %}
-                    <hr tabindex="0" title="{{ 'End of note and replies.' | trans }}">
+                    <hr tabindex="0" title="{% trans %}End of note and replies{% endtrans %}">
                 {% endblock current_note %}
             {% endfor %}
         </div>
