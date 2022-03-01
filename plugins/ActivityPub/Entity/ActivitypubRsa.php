@@ -38,6 +38,8 @@ use App\Core\Log;
 use App\Entity\Actor;
 use App\Util\Exception\ServerException;
 use DateTimeInterface;
+use Exception;
+use Plugin\ActivityPub\Util\Explorer;
 
 /**
  * ActivityPub Keys System
@@ -157,14 +159,24 @@ class ActivitypubRsa extends Entity
                     'private_key' => $private_key,
                     'public_key'  => $public_key,
                 ]);
-                DB::persist($apRSA);
+                DB::wrapInTransaction(fn () => DB::persist($apRSA));
             } else {
                 // ASSERT: This should never happen, but try to recover!
-                Log::error('Activitypub_rsa: An impossible thing has happened... Please let the devs know.');
+                Log::error('Activitypub_rsa: It seems that the RSA key for this remote actor was somehow lost. That should have never happened!');
                 if ($fetch) {
-                    //$res = Activitypub_explorer::get_remote_user_activity($profile->getUri());
-                    //Activitypub_rsa::update_public_key($profile, $res['publicKey']['publicKeyPem']);
-                    //return self::ensure_public_key($profile, false);
+                    try {
+                        $res = Explorer::getRemoteActorActivity($gsactor->getUri());
+                        if (\is_null($res)) {
+                            throw new ServerException('Activitypub_rsa: Failed to find keys for given profile. That should have not happened! Invalid remote actor (null response).');
+                        }
+                        DB::wrapInTransaction(fn () => DB::persist(self::create([
+                            'actor_id'   => $gsactor->getId(),
+                            'public_key' => json_decode($res, associative: true)['publicKey']['publicKeyPem'],
+                        ])));
+                        return self::getByActor($gsactor, false);
+                    } catch (Exception $e) {
+                        throw new ServerException('Activitypub_rsa: Failed to find keys for given profile. That should have not happened!', previous: $e);
+                    }
                 } else {
                     throw new ServerException('Activitypub_rsa: Failed to find keys for given profile. That should have not happened!');
                 }

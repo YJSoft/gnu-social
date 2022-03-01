@@ -104,45 +104,47 @@ class Actor extends Model
         }
 
         // Actor
+        $actor_map = [
+            'nickname' => $object->get('preferredUsername'),
+            'fullname' => !empty($object->get('name')) ? $object->get('name') : null,
+            'created'  => new DateTime($object->get('published') ?? 'now'),
+            'bio'      => $object->get('summary'),
+            'is_local' => false, // duh!
+            'type'     => self::$_as2_actor_type_to_gs_actor_type[$object->get('type')],
+            'roles'    => $roles,
+            'modified' => new DateTime(),
+        ];
         if (isset($options['objects']['Actor'])) {
-            $actor = $options['objects']['Actor'];
+            $actor = GSActor::create($actor_map, $options['objects']['Actor']);
         } else {
-            $actor_map = [
-                'nickname' => $object->get('preferredUsername'),
-                'fullname' => !empty($object->get('name')) ? $object->get('name') : null,
-                'created'  => new DateTime($object->get('published') ?? 'now'),
-                'bio'      => $object->get('summary'),
-                'is_local' => false, // duh!
-                'type'     => self::$_as2_actor_type_to_gs_actor_type[$object->get('type')],
-                'roles'    => $roles,
-                'modified' => new DateTime(),
-            ];
             $actor = GSActor::create($actor_map);
             DB::persist($actor);
         }
 
         // ActivityPub Actor
+        $ap_actor_map = [
+            'inbox_uri'        => $object->get('inbox'),
+            'inbox_shared_uri' => ($object->has('endpoints') && isset($object->get('endpoints')['sharedInbox'])) ? $object->get('endpoints')['sharedInbox'] : null,
+            'uri'              => $object->get('id'),
+            'actor_id'         => $actor->getId(),
+            'url'              => $object->get('url') ?? null,
+        ];
         if (isset($options['objects']['ActivitypubActor'])) {
-            $ap_actor = $options['objects']['ActivitypubActor'];
+            $ap_actor = ActivitypubActor::create($ap_actor_map, $options['objects']['ActivitypubActor']);
         } else {
-            $ap_actor = ActivitypubActor::create([
-                'inbox_uri'        => $object->get('inbox'),
-                'inbox_shared_uri' => ($object->has('endpoints') && isset($object->get('endpoints')['sharedInbox'])) ? $object->get('endpoints')['sharedInbox'] : null,
-                'uri'              => $object->get('id'),
-                'actor_id'         => $actor->getId(),
-                'url'              => $object->get('url') ?? null,
-            ], $options['objects']['ActivitypubActor'] ?? null);
+            $ap_actor = ActivitypubActor::create($ap_actor_map);
             DB::persist($ap_actor);
         }
 
         // Public Key
+        $ap_rsa_map = [
+            'actor_id'   => $actor->getID(),
+            'public_key' => ($object->has('publicKey') && isset($object->get('publicKey')['publicKeyPem'])) ? $object->get('publicKey')['publicKeyPem'] : null,
+        ];
         if (isset($options['objects']['ActivitypubRsa'])) {
-            $apRSA = $options['objects']['ActivitypubRsa'];
+            $apRSA = ActivitypubRsa::create($ap_rsa_map, $options['objects']['ActivitypubRsa']);
         } else {
-            $apRSA = ActivitypubRsa::create([
-                'actor_id'   => $actor->getID(),
-                'public_key' => ($object->has('publicKey') && isset($object->get('publicKey')['publicKeyPem'])) ? $object->get('publicKey')['publicKeyPem'] : null,
-            ], $options['objects']['ActivitypubRsa'] ?? null);
+            $apRSA = ActivitypubRsa::create($ap_rsa_map);
             DB::persist($apRSA);
         }
 

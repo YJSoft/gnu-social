@@ -233,9 +233,17 @@ class ActivitypubActor extends Entity
      *
      * @throws Exception
      */
-    public static function update_profile(self &$ap_actor, Actor &$actor, ActivitypubRsa &$activitypub_rsa, string $res): void
-    {
-        \Plugin\ActivityPub\Util\Model\Actor::fromJson($res, ['objects' => ['ActivitypubActor' => &$ap_actor, 'Actor' => &$actor, 'ActivitypubRsa' => &$activitypub_rsa]]);
+    public static function update_profile(
+        self &$ap_actor,
+        Actor &$actor,
+        ActivitypubRsa &$activitypub_rsa,
+        string $res,
+    ): void {
+        \Plugin\ActivityPub\Util\Model\Actor::fromJson($res, ['objects' => [
+            'ActivitypubActor' => &$ap_actor,
+            'Actor'            => &$actor,
+            'ActivitypubRsa'   => &$activitypub_rsa,
+        ]]);
     }
 
     public static function schemaDef(): array
