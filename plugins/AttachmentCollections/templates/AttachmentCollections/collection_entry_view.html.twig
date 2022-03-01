@@ -5,7 +5,7 @@
         <section class="frame-section frame-section-padding">
             {% include '/cards/blocks/attachment.html.twig' with {'attachment': attachment, 'note': bare_notes[key], 'title': attachment.getBestTitle(bare_notes[key])} only %}
             <a class="frame-section-button-like"
-               href="{{ attachment.getDownloadUrl(bare_notes[key]) }}"> {{ 'Download link' | trans }}</a>
+               href="{{ attachment.getDownloadUrl(bare_notes[key]) }}">{% trans %}Download link{% endtrans %}</a>
         </section>
     {% else %}
         <div id="empty-notes"><h1>{% trans %}No attachments here.{% endtrans %}</h1></div>

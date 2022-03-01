@@ -1,7 +1,8 @@
 {% extends 'stdgrid.html.twig' %}
 {% import "/cards/macros/note/factory.html.twig" as NoteFactory %}
 
-{% block title %}{{ 'Repeat ' | trans }}{{ note.getActorNickname() }}{{ '\'s note.' | trans }}{% endblock %}
+{% set nickname = note.getActorNickname() %}
+{% block title %}{% trans %}Repeat %nickname%'s note{% endtrans %}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}

@@ -35,7 +35,7 @@
 {% endmacro section %}
 
 {% macro details(blocks, classes, is_open = true) %}
-    <details class="section-details {{ classes['details'] | default }}" {% if is_open %}open="open"{% endif %} title="{{ 'Expand if you want to access more options.' | trans }}">
+    <details class="section-details {{ classes['details'] | default }}" {% if is_open %}open="open"{% endif %} title="{% trans %}Expand if you want to access more options{% endtrans %}">
         <summary class="details-summary {{ classes['summary'] | default }}">
             {% for widget in blocks['summary'] %}
                 {{ widget | raw }}

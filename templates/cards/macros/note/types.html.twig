@@ -13,8 +13,8 @@
 
     <article
             tabindex="0"
-            title="{{'A note by actor' | trans}} {{ nickname }}"
-            id="{{ note_anchor }}"
+            title="{% trans %}A note by actor %nickname%{% endtrans %}"
+            id="{{ 'note-anchor-' ~ note.getId() }}"
             class="h-entry hentry note"
             lang="{{ note.getLanguageLocale() }}">
         {{ block('note_sidebar', 'cards/blocks/note.html.twig') }}
@@ -22,7 +22,7 @@
         <div class="note-wrapper">
             {{ block('note_info', 'cards/blocks/note.html.twig') }}
 
-            <section class="e-content entry-content note-content" title="{{ 'Note\'s main content' | trans }}">
+            <section class="e-content entry-content note-content" title="{% trans %}Note's main content{% endtrans %}">
                 {{ block('note_context', 'cards/blocks/note.html.twig') }}
                 {{ block('note_text', 'cards/blocks/note.html.twig') }}
                 {{ block('note_attachments', 'cards/blocks/note.html.twig') }}
@@ -53,7 +53,7 @@
 
     <article
             tabindex="0"
-            title="{{'A note by actor' | trans}} {{ nickname }}"
+            title="{% trans %}A note by actor %nickname%{% endtrans %}"
             id="{{ 'note-compact-anchor-' ~ note.getId() }}"
             class="h-entry hentry note"
             lang="{{ note.getLanguageLocale() }}">
@@ -63,10 +63,10 @@
                 {{ block('note_author', 'cards/blocks/note.html.twig') }}
             </header>
 
-            <section class="e-content entry-content note-content-compact" title="{{ 'Note\'s main content' | trans }}">
+            <section class="e-content entry-content note-content-compact" title="{% trans %}Note's main content{% endtrans %}">
                 <small class="note-conversation-info">
                     <a href="{{ note.getConversationUrl() }}"
-                       class="note-conversation-url">{{ 'in conversation' | trans }}</a>
+                       class="note-conversation-url">{% trans %}in conversation{% endtrans %}</a>
                     <a href="{{ note.getUrl() }}"
                        class="note-url">{{ note.getModified() | ago }}</a>
                 </small>

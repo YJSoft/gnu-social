@@ -7,7 +7,7 @@
                         {{ icon('kebab', 'icon icon-note-actions-extra') | raw }}
                     </summary>
                     <menu>
-                        <a href="{{ note.getUrl() }}">{{ 'Permalink' | trans }}</a>
+                        <a href="{{ note.getUrl() }}">{% trans %}Permalink{% endtrans %}</a>
                         <hr>
                         {% for current_action in get_extra_note_actions(note) %}
                             <a class="{{ current_action["classes"] }}" href="{{ current_action["url"] }}">{{ current_action['title'] }}</a>
@@ -26,7 +26,7 @@
     {% if hide_attachments is not defined %}
         {% if note.getAttachments() is not empty %}
             <section class="note-attachments" tabindex="0"
-                     title="{{ 'Attachments for this note' | trans }}">
+                     title="{% trans %}Attachments for this note{% endtrans %}">
                 {% for attachment in note.getAttachments() %}
                     {% include 'cards/blocks/attachment.html.twig' with {'attachment': attachment, 'note': note, 'title': attachment.getBestTitle(note)} only %}
                 {% endfor %}
@@ -37,7 +37,7 @@
 
 {% block note_links %}
     {% if note.getLinks() is not empty %}
-        <div class="note-links" title="{{ 'Shared links.' | trans }}">
+        <div class="note-links" title="{% trans %}Shared links{% endtrans %}">
             {% for link in note.getLinks() %}
                 {% for block in handle_event('ViewLink', {'link': link, 'note': note}) %}
                     {{ block | raw }}
@@ -49,7 +49,7 @@
 
 {% block note_text %}
     <div class="note-text" tabindex="0"
-         title="{{ 'Main note content' | trans }}">
+         title="{% trans %}Main note content{% endtrans %}">
         {% set paragraph_array = note.getRenderedSplit() %}
         {% for paragraph in paragraph_array %}
             <p>{{ paragraph | raw }}</p>
@@ -60,34 +60,34 @@
 {% block note_author %}
     {# Microformat's h-card properties indicates a face icon is a "u-logo" #}
     <a href="{{ actor_url }}" class="note-author-url u-url"
-       title="{{ nickname }}{{ '\'s profile' | trans }}">
+       title="{% trans %}%nickname's profile{% endtrans %}">
         {% if fullname is not null %}{{ fullname }}{% else %}{{ nickname }}{% endif %}
     </a>
 
-    <small class="note-author-uri" title="{{ 'Author related permalinks' | trans }}">
-        <a href="{{ actor_uri }}" class="u-url" title="{% trans %} %nickname%'s permalink {% endtrans %}">{{ mention }}</a>
+    <small class="note-author-uri" title="{% trans %}Author related permalinks{% endtrans %}">
+        <a href="{{ actor_uri }}" class="u-url" title="{% trans %}%nickname%'s permalink {% endtrans %}">{{ mention }}</a>
     </small>
 {% endblock note_author %}
 
 {% block note_sidebar %}
-    <aside class="note-sidebar" title="{{ nickname }} {{ 'avatar' | trans }}">
+    <aside class="note-sidebar" title="{% trans %}%nickname%'s avatar{% endtrans %}">
         {% set actor_avatar_dimensions = actor.getAvatarDimensions() %}
         <img class="u-logo avatar" src="{{ note.getActorAvatarUrl() }}"
-             alt="{{ nickname }}'s avatar"
+             alt="{% trans %}%nickname%'s avatar{% endtrans %}"
              width="{{ actor_avatar_dimensions['width'] }}"
              height="{{ actor_avatar_dimensions['height'] }}">
     </aside>
 {% endblock note_sidebar %}
 
 {% block note_info %}
-    <header class="note-info" title="{{ 'Information about note\'s author' | trans }}">
+    <header class="note-info" title="{% trans %}Information about note's author{% endtrans %}">
         {{ block('note_author') }}
-        <small class="note-conversation-info" title="{{ 'Conversation related permalinks' | trans }}">
+        <small class="note-conversation-info" title="{% trans %}Conversation related permalinks{% endtrans %}">
             <a href="{{ note.getConversationUrl() ~ '#' ~ note_anchor }}"
-               title="{{ 'Conversation\'s permalink' | trans }}"
-               class="note-conversation-url">{{ 'in conversation' | trans }}</a>
+               title="{% trans %}Conversation's permalink{% endtrans %}"
+               class="note-conversation-url">{% trans %}in conversation{% endtrans %}</a>
             <a href="{{ note.getUrl() }}"
-               title="{{ 'Note\'s permalink' | trans }}"
+               title="{% trans %}Note's permalink{% endtrans %}"
                class="note-url">{{ note.getModified() | ago }}</a>
         </small>
     </header>
@@ -100,17 +100,18 @@
             {% if target.isGroup() %}
                 <em tabindex="0"
                     class="note-replies-parent"
-                    title="{{'The group in which this note was addressed to' | trans}}">
-                    {{'in ' | trans}}
-                    <a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>
+                    title="{% trans %}The group in which this note was addressed to{% endtrans %}">
+                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
+                    {% trans %}in %mentionAnchor%{% endtrans %}
                 </em>
             {% else %}
                 <em tabindex="0"
                     class="note-replies-parent"
-                    title="{{'Whom this is a reply to' | trans}}"
+                    title="{% trans %}Whom this is a reply to{% endtrans %}"
                     aria-flowto="note-anchor-{{ note.getReplyTo() }}">
-                    <a href="{{ note.getConversationUrl() ~ '#note-anchor-' ~ note.getReplyTo() }}">{{'in reply to' | trans}}</a>
-                    <a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>
+                    {% set replyAnchor %}<a href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ note.getReplyTo() }}">{% endset %}
+                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
+                    {% trans %}%replyAnchor% in reply to %mentionAnchor%{% endtrans %}
                 </em>
             {% endif %}
         {% endfor %}
@@ -122,8 +123,8 @@
 
     {% if app.user is not null or complementary_info_array is not empty %}
         <aside
-        title="{{ 'Additional note context information and actions' | trans }}"
-        class="note-complementary">
+            title="{% trans %}Additional note context information and actions{% endtrans %}"
+            class="note-complementary">
             {% if complementary_info_array is not empty %}
                 <div class="note-complementary-info">
                 {% for complementary_info in complementary_info_array %}
@@ -133,14 +134,14 @@
                         {% for complementary_info_actor in complementary_info['actors'] %}
                                 {% if app.user is not null %}
                                     {% if complementary_info_actor is defined and complementary_info_actor.getNickname() != app.user.nickname %}
-                                        <a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}{% if actor_count > 1 and counter < actor_count - 2 %}{{ ', ' | trans }}{% endif %}</a>
+                                        <a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}{% if actor_count > 1 and counter < actor_count - 2 %}{{ ', ' | trans }}{% endif %}</a>{# TODO translate properly#}  
                                         {% if counter == actor_count - 2 %}{{ ' and ' | trans }}{% endif %}
 
                                         {% set counter = counter + 1 %}
                                     {% endif %}
                                 {% else %}
                                     {% if complementary_info_actor is defined %}
-                                        <a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}{% if actor_count > 1 and counter < actor_count - 2 %}{{ ', ' | trans }}{% endif %}</a>
+                                        <a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}{% if actor_count > 1 and counter < actor_count - 2 %}{{ ', ' | trans }}{% endif %}</a>{# TODO translate properly#}  
                                         {% if counter == actor_count - 2 %}{{ ' and ' | trans }}{% endif %}
                                         {% set counter = counter + 1 %}
                                     {% endif %}

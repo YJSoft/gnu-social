@@ -13,7 +13,7 @@
         <details class="section-details-subtitle frame-section">
             <summary class="details-summary-subtitle">
                 <strong>
-                    {{ "Additional options" | trans }}
+                    {% trans %}Additional options{% endtrans %}
                 </strong>
             </summary>
             <section class="section-form">
@@ -27,12 +27,12 @@
 {% endmacro %}
 
 {% macro posting_section_vanilla(widget) %}
-    <section class="frame-section" title="{{ 'Create a new note.' | trans }}">
+    <section class="frame-section" title="{% trans %}Create a new note{% endtrans %}">
         <details class="section-details-title" open="open"
-                 title="{{ 'Expand if you want to access more options.' | trans }}">
+                 title="{% trans %}Expand if you want to access more options{% endtrans %}">
             <summary class="details-summary-title">
                 <span>
-                    {{ "Create a note" | trans }}
+                    {% trans %}Create a note{% endtrans %}
                 </span>
             </summary>
 
@@ -43,12 +43,12 @@
 {% endmacro %}
 
 {% macro posting_section_reply(widget, extra) %}
-    <section class="frame-section" title="{{ 'Create a new note.' | trans }}">
+    <section class="frame-section" title="{% trans %}Create a new note{% endtrans %}">
         <details class="section-details-title" open="open"
-                 title="{{ 'Expand if you want to access more options.' | trans }}">
+                 title="{% trans %}Expand if you want to access more options{% endtrans %}">
             <summary class="details-summary-title">
                 <span>
-                    {{ "Reply to note" | trans }}
+                    {% trans %}Reply to note{% endtrans %}
                 </span>
             </summary>
 
@@ -69,8 +69,8 @@
     <label class="panel-right-icon" for="toggle-panel-right"
            tabindex="-1">{{ icon('chevron-left', 'icon icon-right') | raw }}</label>
     <a id="anchor-right-panel" class="anchor-hidden" tabindex="0"
-       title="{{ 'Press tab followed by a space to access right panel' | trans }}"></a>
-    <input type="checkbox" id="toggle-panel-right" tabindex="0" title="{{ 'Open right panel' | trans }}"
+       title="{% trans %}Press tab followed by a space to access right panel{% endtrans %}"></a>
+       <input type="checkbox" id="toggle-panel-right" tabindex="0" title="{% trans %}Open right panel{% endtrans %}"
            {% if app.request.get('_route') == 'conversation_reply_to' %}checked{% endif %}>
 
     <aside class="section-panel section-panel-right">

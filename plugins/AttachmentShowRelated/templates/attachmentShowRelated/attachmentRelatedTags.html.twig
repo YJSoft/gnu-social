@@ -1,13 +1,13 @@
 <section class="frame-section frame-section-padding">
     <div class="section-title">
         <span class="heading-no-margin">
-            {{ 'Attachment tags' | trans }}
+            {% trans %}Attachment tags{% endtrans %}
         </span>
     </div>
 
     {% for tag in related_tags %}
         <i>#{{ tag['tag'] }}</i>
     {% else %}
-        {{ 'No tags' | trans }}
+        {% trans %}No tags{% endtrans %}
     {% endfor %}
 </section>

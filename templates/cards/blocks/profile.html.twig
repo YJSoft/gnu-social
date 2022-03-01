@@ -54,13 +54,13 @@
                 <span class="profile-stats-subscriptions"
                       title="{% trans %} %actor_nickname%'s subscribed count{% endtrans %}">
                     <strong>
-                        <a href="{{ actor.getSubscriptionsUrl() }}">{{ 'Subscribed' | trans }}</a>
+                        <a href="{{ actor.getSubscriptionsUrl() }}">{% trans %}Subscribed{% endtrans %}</a>
                     </strong>{{ actor.getSubscribedCount() }}
                 </span>
                 <span class="profile-stats-subscribers"
                       title="{% trans %} %actor_nickname%'s subscribers count{% endtrans %}">
                     <strong>
-                        <a href="{{ actor.getSubscribersUrl() }}">{{ 'Subscribers' | trans }}</a>
+                        <a href="{{ actor.getSubscribersUrl() }}">{% trans %}Subscribers{% endtrans %}</a>
                     </strong>{{ actor.getSubscribersCount() }}
                 </span>
             </div>

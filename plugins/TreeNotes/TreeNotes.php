@@ -72,7 +72,7 @@ class TreeNotes extends Plugin
                     'replies'   => array_map(
                         fn ($n) => [
                             'note'          => $n,
-                            'replies'       => [],
+                            'replies'       => [], // We want only one depth level
                             'show_more'     => ($n->getRepliesCount() > $max_replies_to_show),
                             'total_replies' => $n->getRepliesCount(),
                         ],

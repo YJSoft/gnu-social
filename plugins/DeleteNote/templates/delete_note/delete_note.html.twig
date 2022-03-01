@@ -1,7 +1,7 @@
 {% extends 'stdgrid.html.twig' %}
 {% import "/cards/macros/note/factory.html.twig" as NoteFactory %}
 
-{% block title %}{{ 'Delete ' | trans }}{{ 'note' | trans }}{% endblock %}
+{% block title %}{% trans %}Delete note{% endtrans %}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}

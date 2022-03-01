@@ -1,7 +1,8 @@
 {% for tab in tabs %}
     <li>
-        <a href="{{ tab.url }}" title="{{ tab.active ? ('Hide ' ~ tab['icon']) : ('Show ' ~ tab['icon']) | trans }}">
-            {{ tab['icon'] }}
+        {% set icon = tab['icon'] %}
+        <a href="{{ tab.url }}" title="{% if tab.active %}{% trans %}Hide %icon%{% endtrans %}{% else %}{% trans %}Show %icon%{% endtrans %}{% endif %}">
+            {{ icon }}
             <span class="icon {{ tab.active ? 'icon-eye-opened' : 'icon-eye-closed' }}"></span>
         </a>
     </li>

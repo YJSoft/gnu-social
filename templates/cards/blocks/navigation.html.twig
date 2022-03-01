@@ -9,7 +9,7 @@
         {% set classes = {'details': 'section-details-title', 'summary': 'details-summary-title'} %}
 
         {% set summary %}
-            <span>{{ 'Feeds' | trans }}</span>
+            <span>{% trans %}Feeds{% endtrans %}</span>
             {% if app.user %}
                 {# User custom feeds #}
                 <a class="edit-feed-link" href="{{ path('edit_feeds') }}">{{ icon('edit', 'icon icon-edit-feed') | raw }}</a>
@@ -17,12 +17,12 @@
         {% endset %}
 
         {% set expanded %}
-            <nav class="frame-section-padding" tabindex="0" title="{{ 'Navigate through each feed.' | trans }}">
+                <nav class="frame-section-padding" tabindex="0" title="{% trans %}Navigate through each feed{% endtrans %}">
                 {% if not app.user %} {# Default feeds #}
                     <ul>
                         <li>
                             <a href="{{ path('feed_public') }}" class='hover-effect {{ active('feed_public') }}'>
-                                {{ 'Feed' | trans }}
+                                {% trans %}Feed{% endtrans %}
                             </a>
                         </li>
                     </ul>
@@ -57,12 +57,12 @@
 {% endblock feeds %}
 
 {% block profile_current_actor %}
-<nav tabindex="0" class="profile-navigation" title="{{ 'Navigate through account related pages.' | trans }}">
-    <a title='{{ 'Access your account settings.' | trans }}' href="{{ path('person_actor_settings', {id: app.user.getId()}) }}" class='{{ active('settings') }}'>
+    <nav tabindex="0" class="profile-navigation" title="{% trans %}Navigate through account related pages{% endtrans %}">
+        <a title="{% trans %}Access your account settings{% endtrans %}" href="{{ path('person_actor_settings', {id: app.user.getId()}) }}" class='{{ active('settings') }}'>
         {% trans %}Settings{% endtrans %}
     </a>
 
-    <a title='{{ 'Logout from your account.' | trans }}' href='{{ path('security_logout') }}'>
+    <a title="{% trans %}Logout from your account{% endtrans %}" href='{{ path('security_logout') }}'>
         {% trans %}Logout{% endtrans %}
     </a>
 </nav>
