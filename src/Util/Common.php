@@ -67,6 +67,11 @@ abstract class Common
         self::$request = $req;
     }
 
+    public static function getRequest(): Request
+    {
+        return self::$request;
+    }
+
     public static function route()
     {
         return self::$request->attributes->get('_route');
