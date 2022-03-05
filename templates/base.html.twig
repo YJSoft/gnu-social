@@ -44,10 +44,10 @@
 <body>
 
 <aside class="accessibility-menu">
-    <strong class="accessibility-menu-title" tabindex="0">{{ 'Accessibility menu' | trans }}</strong>
+    <strong class="accessibility-menu-title" tabindex="0">{% trans %}Accessibility menu{% endtrans %}</strong>
     <br>
     <section tabindex="0">
-        <p>{{ 'Here you can find fast shortcuts to various page regions!' | trans }}</p>
+        <p>{% trans %}Here you can find fast shortcuts to various page regions!{% endtrans %}</p>
         <br>
         <p>{% trans %}Be mindful that a <em><kbd>Tab</kbd></em> followed by a <em><kbd>Space</kbd></em> is needed in order to focus each panel. Other anchors do only require a <em><kbd>Tab</kbd></em> however.{% endtrans %}</p>
     </section>
@@ -90,9 +90,9 @@
 
         <div class="header-instance">
             <a id="anchor-main-page" class="anchor-hidden"
-               title="{{ 'Press tab to access instance\'s main page.' | trans }}"></a>
+               title="{% trans %}Press tab to access instance's main page{% endtrans %}"></a>
             <a class="accessibility-target" href="{{ path('feed_public') }}" tabindex="0"
-               title="{{ 'This instance\'s name. Access public feed.' | trans }}">
+               title="{% trans %}This instance\'s name. Access public feed{% endtrans %}">
                 <h1>{{ icon('logo', 'icon icon-logo') | raw }}{{ config('site', 'name') }}</h1>
             </a>
         </div>
@@ -102,8 +102,8 @@
 {% endblock header %}
 
 <a role="navigation" rel="help" id="anchor-main-content" class="anchor-hidden"
-   title="{{ 'Anchor to main content' | trans }}"></a>
-<main class="page-content-wrapper" title="{{ 'Page main content' | trans }}">
+   title="{% trans %}Anchor to main content{% endtrans %}"></a>
+   <main class="page-content-wrapper" title="{% trans %}Page main content{% endtrans %}">
     <div class='page-content accessibility-target' role="presentation">
         {% block nav %}{% endblock %}
         {% block body %}{% endblock %}

@@ -1,6 +1,6 @@
 {% extends 'stdgrid.html.twig' %}
 
-{% block title %}Register{% endblock %}
+{% block title %}{% trans %}Register{% endtrans %}{% endblock %}
 
 {% block body %}
     <section class="frame-section">
@@ -9,7 +9,7 @@
             {{ form_errors(registration_form) }}
             <fieldset class="container-block">
                 <legend class="section-form-legend">
-                    <h1>{{ "Register" | trans }}</h1>
+                    <h1>{% trans %}Register{% endtrans %}</h1>
                 </legend>
 
                 {% for flashError in app.flashes('verify_email_error') %}

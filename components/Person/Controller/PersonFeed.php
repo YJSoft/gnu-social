@@ -80,7 +80,7 @@ class PersonFeed extends FeedController
             'actor'            => $person,
             'nickname'         => $person->getNickname(),
             'notes'            => E\Note::getAllNotesByActor($person),
-            'page_title'       => _m($person->getNickname() . '\'s profile'),
+            'page_title'       => _m('{nickname}\'s profile', ['{nickname}' => $person->getNickname()]),
             'notes_feed_title' => (new Heading(level: 2, classes: ['section-title'], text: 'Notes by ' . $person->getNickname())),
         ];
     }
