@@ -33,11 +33,14 @@ declare(strict_types = 1);
 namespace Plugin\ActivityPub;
 
 use ActivityPhp\Type;
+use ActivityPhp\Type\AbstractObject;
 use App\Core\DB\DB;
 use App\Core\Event;
 use App\Core\HTTPClient;
+use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Modules\Plugin;
+use App\Core\Queue\Queue;
 use App\Core\Router\RouteLoader;
 use App\Core\Router\Router;
 use App\Entity\Activity;
@@ -125,6 +128,30 @@ class ActivityPub extends Plugin
         Event::handle('ActivityStreamsTwoContext', [&self::$activity_streams_two_context]);
         self::$activity_streams_two_context = array_unique(self::$activity_streams_two_context, \SORT_REGULAR);
         return Event::next;
+    }
+
+    public function onQueueActivitypubInbox(ActivitypubActor $ap_actor, Actor $actor, string|AbstractObject $type): bool
+    {
+        // TODO: Check if Actor has authority over payload
+
+        // Store Activity
+        $ap_act = Model\Activity::fromJson($type, ['source' => 'ActivityPub']);
+        FreeNetworkActorProtocol::protocolSucceeded(
+            'activitypub',
+            $ap_actor->getActorId(),
+            Discovery::normalize($actor->getNickname() . '@' . parse_url($ap_actor->getInboxUri(), \PHP_URL_HOST)),
+        );
+        $already_known_ids = [];
+        if (!empty($ap_act->_object_mention_ids)) {
+            $already_known_ids = $ap_act->_object_mention_ids;
+        }
+
+        DB::flush();
+        if (Event::handle('ActivityPubNewNotification', [$actor, $ap_act->getActivity(), $already_known_ids, _m('{nickname} attentioned you.', ['{nickname}' => $actor->getNickname()])]) === Event::next) {
+            Event::handle('NewNotification', [$actor, $ap_act->getActivity(), $already_known_ids, _m('{nickname} attentioned you.', ['{nickname}' => $actor->getNickname()])]);
+        }
+
+        return Event::stop;
     }
 
     /**
@@ -291,6 +318,51 @@ class ActivityPub extends Plugin
         return false;
     }
 
+    public function onQueueActivitypubPostman(
+        Actor $sender,
+        Activity $activity,
+        string $inbox,
+        array $to_actors,
+        array &$retry_args,
+    ): bool
+    {
+        try {
+            $data = Model::toJson($activity);
+            if ($sender->isGroup()) {
+                // When the sender is a group, we have to wrap it in an Announce activity
+                $data = Type::create('Announce', ['object' => $data])->toJson();
+            }
+            $res = self::postman($sender, $data, $inbox);
+
+            // accumulate errors for later use, if needed
+            $status_code = $res->getStatusCode();
+            if (!($status_code === 200 || $status_code === 202 || $status_code === 409)) {
+                $res_body = json_decode($res->getContent(), true);
+                $retry_args['reason'] ??= [];
+                $retry_args['reason'][] = $res_body['error'] ?? 'An unknown error occurred.';
+                return Event::next;
+            } else {
+                foreach ($to_actors as $actor) {
+                    if ($actor->isPerson()) {
+                        FreeNetworkActorProtocol::protocolSucceeded(
+                            'activitypub',
+                            $actor,
+                            Discovery::normalize($actor->getNickname() . '@' . parse_url($inbox, \PHP_URL_HOST)),
+                        );
+                    }
+                }
+            }
+            return Event::stop;
+        } catch (Exception $e) {
+            Log::error('ActivityPub @ freeNetworkDistribute: ' . $e->getMessage(), [$e]);
+            $retry_args['reason'] ??= [];
+            $retry_args['reason'][] = "Got an exception: {$e->getMessage()}";
+            $retry_args['exception'] ??= [];
+            $retry_args['exception'][] = $e;
+            return Event::next;
+        }
+    }
+
     /**
      * The FreeNetwork component will call this function to distribute this instance's activities
      *
@@ -299,61 +371,30 @@ class ActivityPub extends Plugin
      * @throws ServerExceptionInterface
      * @throws TransportExceptionInterface
      */
-    public static function freeNetworkDistribute(Actor $sender, Activity $activity, array $targets, ?string $reason = null, array &$delivered = []): bool
+    public static function freeNetworkDistribute(Actor $sender, Activity $activity, array $targets, ?string $reason = null): void
     {
         $to_addr = [];
         foreach ($targets as $actor) {
             if (FreeNetworkActorProtocol::canIActor('activitypub', $actor->getId())) {
+                // Sometimes FreeNetwork can allow us to actor even though we don't have an internal representation of
+                // the actor, that could for example mean that OStatus handled this actor while we were deactivated
+                // On next interaction this should be resolved, for now continue
                 if (\is_null($ap_target = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()], return_null: true))) {
                     continue;
                 }
                 $to_addr[$ap_target->getInboxSharedUri() ?? $ap_target->getInboxUri()][] = $actor;
             } else {
-                return Event::next;
+                continue;
             }
         }
 
-        $errors = [];
-        //$to_failed = [];
-        foreach ($to_addr as $inbox => $dummy) {
-            try {
-                $data = Model::toJson($activity);
-                if ($sender->isGroup()) {
-                    // When the sender is a group, we have to wrap it in an Announce activity
-                    $data = Type::create('Announce', ['object' => $data])->toJson();
-                }
-                $res = self::postman($sender, $data, $inbox);
-
-                // accumulate errors for later use, if needed
-                $status_code = $res->getStatusCode();
-                if (!($status_code === 200 || $status_code === 202 || $status_code === 409)) {
-                    $res_body = json_decode($res->getContent(), true);
-                    $errors[] = $res_body['error'] ?? 'An unknown error occurred.';
-                //$to_failed[$inbox] = $activity;
-                } else {
-                    array_push($delivered, ...$dummy);
-                    foreach ($dummy as $actor) {
-                        if ($actor->isPerson()) {
-                            FreeNetworkActorProtocol::protocolSucceeded(
-                                'activitypub',
-                                $actor,
-                                Discovery::normalize($actor->getNickname() . '@' . parse_url($inbox, \PHP_URL_HOST)),
-                            );
-                        }
-                    }
-                }
-            } catch (Exception $e) {
-                Log::error('ActivityPub @ freeNetworkDistribute: ' . $e->getMessage(), [$e]);
-                //$to_failed[$inbox] = $activity;
-            }
+        foreach ($to_addr as $inbox => $to_actors) {
+            Queue::enqueue(
+                payload: [$sender, $activity, $inbox, $to_actors],
+                queue: 'activitypub_postman',
+                priority: false,
+            );
         }
-
-        if (!empty($errors)) {
-            Log::error(sizeof($errors) . ' instance/s failed to handle our activity!');
-            return false;
-        }
-
-        return true;
     }
 
     /**
