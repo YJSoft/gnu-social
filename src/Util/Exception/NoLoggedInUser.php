@@ -21,6 +21,8 @@ declare(strict_types = 1);
 
 namespace App\Util\Exception;
 
+use Symfony\Component\HttpFoundation\Request;
+
 /**
  * No user logged in
  *
@@ -31,6 +33,10 @@ namespace App\Util\Exception;
  * @copyright 2020-2021 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class NoLoggedInUser extends ClientException
+class NoLoggedInUser extends RedirectException
 {
+    public function __construct(Request $request)
+    {
+        parent::__construct('security_login', ['next' => $request->getRequestUri()]);
+    }
 }
