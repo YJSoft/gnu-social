@@ -27,15 +27,10 @@ namespace App\Core\Queue;
 
 class Message
 {
-    public $content;
-    public string $queue;
-
     /**
      * @codeCoverageIgnore
      */
-    public function __construct($content, string $queue)
+    public function __construct(public mixed $payload, public string $queue)
     {
-        $this->queue   = $queue;
-        $this->content = $content;
     }
 }

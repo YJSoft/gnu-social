@@ -48,12 +48,12 @@ abstract class Queue
      *
      * @codeCoverageIgnore
      */
-    public static function enqueue($message, string $queue, bool $high = false, array $stamps = [])
+    public static function enqueue($payload, string $queue, bool $priority = false, array $stamps = [])
     {
-        if ($high) {
-            self::$message_bus->dispatch(new MessageHigh($message, $queue), $stamps);
+        if ($priority) {
+            self::$message_bus->dispatch(new MessageHigh($payload, $queue), $stamps);
         } else {
-            self::$message_bus->dispatch(new MessageLow($message, $queue), $stamps);
+            self::$message_bus->dispatch(new MessageLow($payload, $queue), $stamps);
         }
     }
 }

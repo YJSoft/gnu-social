@@ -26,6 +26,7 @@ declare(strict_types = 1);
 namespace App\Core\Queue;
 
 use App\Core\Event;
+use App\Util\Formatting;
 use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
 
 class MessageHandler implements MessageHandlerInterface
@@ -35,6 +36,11 @@ class MessageHandler implements MessageHandlerInterface
      */
     public function __invoke(Message $message)
     {
-        Event::handle($message->queue, [$message->content]);
+        $retry_args = [];
+        $args       = \is_array($message->payload) ? $message->payload : [$message->payload];
+        Event::handle(
+            name: 'Queue' . Formatting::snakeCaseToCamelCase($message->queue),
+            args: [...$args, &$retry_args],
+        );
     }
 }
