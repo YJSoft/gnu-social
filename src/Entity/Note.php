@@ -324,7 +324,8 @@ class Note extends Entity
 
     public function getRenderedSplit(): array
     {
-        return preg_split('/(<\s*p\s*\/?>)|(<\s*br\s*\/?>)|(\s\s+)|(<\s*\/p\s*\/?>)/', $this->getRendered(), -1, PREG_SPLIT_NO_EMPTY);
+        $rendered = $this->getRendered();
+        return is_null($rendered) ? [] : preg_split('/(<\s*p\s*\/?>)|(<\s*br\s*\/?>)|(\s\s+)|(<\s*\/p\s*\/?>)/', $rendered, -1, PREG_SPLIT_NO_EMPTY);
     }
 
     public static function getAllNotesByActor(Actor $actor): array
