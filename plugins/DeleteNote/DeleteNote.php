@@ -170,6 +170,9 @@ class DeleteNote extends NoteHandlerPlugin
             && $actor->canModerate($note->getActor())) {
             $delete_action_url = Router::url('delete_note_action', ['note_id' => $note->getId()]);
             $query_string      = $request->getQueryString();
+            if (\is_null($query_string)) {
+                return Event::next;
+            }
             $delete_action_url .= '?from=' . mb_substr($query_string, 2);
             $actions[] = [
                 'title'   => _m('Delete note'),
