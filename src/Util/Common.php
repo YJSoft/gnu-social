@@ -148,11 +148,10 @@ abstract class Common
         return self::ensureLoggedIn()->getId();
     }
 
-    public static function ensureLoggedIn(): LocalUser
+    public static function ensureLoggedIn(?Request $request = null): LocalUser
     {
-        if (($user = self::user()) == null) {
-            throw new NoLoggedInUser(self::getRequest());
-        // TODO Maybe redirect to login page and back
+        if (\is_null($user = self::user())) {
+            throw new NoLoggedInUser($request ?? self::getRequest());
         } else {
             return $user;
         }

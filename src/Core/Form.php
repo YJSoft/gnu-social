@@ -47,7 +47,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface as SymfFormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 
 /**
  * This class converts our own form representation to Symfony's
@@ -221,18 +220,14 @@ abstract class Form
     public static function forceRedirect(SymfFormInterface $form, Request $request): RedirectResponse
     {
         $next = $form->get('_next')->getData();
-        try {
-            if ($pos = mb_strrpos($next, '#')) {
-                $fragment = mb_substr($next, $pos);
-                $next     = mb_substr($next, 0, $pos);
-            }
-            Router::match($next);
-            return new RedirectResponse(url: $next . ($fragment ?? ''));
-        } catch (ResourceNotFoundException $e) {
+        $url  = Router::sanitizeLocalURL($next, ['next' => false]);
+        if (!\is_null($url)) {
+            return new RedirectResponse(url: $url);
+        } else {
             $user    = Common::user();
             $user_id = !\is_null($user) ? $user->getId() : '(not logged in)';
             Log::warning("Suspicious activity: User with ID {$user_id} submitted a form where the `_next` parameter is not a valid local URL ({$next})");
-            throw new ClientException(_m('Invalid form submission'), $e);
+            throw new ClientException(_m('Invalid form submission'), previous: $e);
         }
     }
 }
