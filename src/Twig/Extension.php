@@ -38,14 +38,14 @@ use Twig\TwigTest;
 
 class Extension extends AbstractExtension
 {
-    public function getFilters()
+    public function getFilters(): array
     {
         return [
             // new TwigFilter('foo', [GSRuntime::class, 'foo']),
         ];
     }
 
-    public function getTests()
+    public function getTests(): array
     {
         return [
             new TwigTest('instanceof', [Runtime::class, 'isInstanceOf']),

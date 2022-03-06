@@ -219,16 +219,17 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     /**
      * @codeCoverageIgnore
      */
-    public function onKernelRequest(RequestEvent $event)
+    public function onKernelRequest(RequestEvent $event): RequestEvent
     {
         // Request is not a service, can't find a better way to get it
         $this->request = $event->getRequest();
+        return $event;
     }
 
     /**
      * @codeCoverageIgnore
      */
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [KernelEvents::REQUEST => 'onKernelRequest'];
     }

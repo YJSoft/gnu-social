@@ -187,7 +187,7 @@ class Client extends Entity implements ClientEntityInterface
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public function getIdentifier()
+    public function getIdentifier(): string
     {
         return $this->getId();
     }

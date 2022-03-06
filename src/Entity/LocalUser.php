@@ -408,7 +408,7 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
     /**
      * Returns the roles granted to the user
      */
-    public function getRoles()
+    public function getRoles(): array
     {
         return ActorLocalRoles::toArray($this->getActor()->getRoles());
     }
