@@ -34,23 +34,10 @@ class ControllerTest extends GNUsocialTestCase
     {
         // `server` will populate $_SERVER on the other side
         $client = static::createClient(options: [], server: ['HTTP_ACCEPT' => 'application/json']);
-        $client->request('GET', '/main/all');
+        $client->request('GET', '/feed/public');
         $this->assertResponseIsSuccessful();
         $response = $client->getResponse();
-        static::assertTrue($response->headers->contains('Content-Type', 'application/json'));
+        static::assertTrue(mb_strpos($response->headers->get('content-type'), 'json') !== false);
         static::assertJson($response->getContent());
-        $json = json_decode($response->getContent(), associative: true);
-        static::assertTrue(isset($json['notes']));
-        static::assertTrue(isset($json['notes'][0]['note']));
-        // TODO re-enable test
-        // static::assertSame($json['notes'][0]['note']['content'], 'some content');
-    }
-
-    public function testUnsupported()
-    {
-        $client = static::createClient(options: [], server: ['HTTP_ACCEPT' => 'application/xml']);
-        $client->request('GET', '/main/all');
-        // $this->assertResponseStatusCodeSame(406);
-        $this->assertSelectorTextContains('.stacktrace', 'ClientException');
     }
 }
