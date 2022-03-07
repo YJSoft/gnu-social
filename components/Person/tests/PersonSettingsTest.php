@@ -21,14 +21,14 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace App\Tests\Controller;
+namespace Component\Person\Tests;
 
 use App\Core\DB\DB;
 use App\Util\GNUsocialTestCase;
 use Functional as F;
 use Jchook\AssertThrows\AssertThrows;
 
-class UserPanelTest extends GNUsocialTestCase
+class PersonSettingsTest extends GNUsocialTestCase
 {
     use AssertThrows;
 

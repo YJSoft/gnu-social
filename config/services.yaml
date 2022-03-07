@@ -45,11 +45,11 @@ services:
 
     Plugin\:
       resource: '../plugins/*'
-      exclude: '../plugins/*/{scripts,classes,lib,actions,locale,doc}'
+      exclude: '../plugins/*/{scripts,classes,lib,actions,locale,doc,tests}'
       tags: ['controller.service_arguments']
 
     Component\:
       resource: '../components/*'
-      exclude: '../components/*/{scripts,classes,lib,actions,locale,doc}'
+      exclude: '../components/*/{scripts,classes,lib,actions,locale,doc,tests}'
       tags: ['controller.service_arguments']
 
