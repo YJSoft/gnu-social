@@ -21,10 +21,12 @@ declare(strict_types = 1);
 
 namespace App\Tests\Entity;
 
+use App\Core\Cache;
 use App\Core\DB\DB;
+use App\Entity\Actor;
 use App\Util\GNUsocialTestCase;
 use Component\Circle\Entity\ActorTag;
-use Functional as F;
+use Component\Tag\Tag as CompTag;
 use Jchook\AssertThrows\AssertThrows;
 
 class ActorTest extends GNUsocialTestCase
@@ -33,20 +35,43 @@ class ActorTest extends GNUsocialTestCase
 
     public function testGetAvatarUrl()
     {
-        $actor = DB::findOneBy('actor', ['nickname' => 'taken_user']);
+        $actor = DB::findOneBy(Actor::class, ['nickname' => 'taken_user']);
         static::assertSame('/avatar/default', $actor->getAvatarUrl());
     }
 
     public function testSelfTags()
     {
-        $actor = DB::findOneBy('actor', ['nickname' => 'taken_user']);
-        $tags  = $actor->getSelfTags();
-        $actor->setSelfTags(['foo'], $tags);
+        $actor = DB::findOneBy(Actor::class, ['nickname' => 'taken_user']);
+        // Start with no self-tags
+        static::assertSame(
+            expected: [],
+            actual: $actor->getSelfTags(),
+        );
+        // Add one self-tag 'foo'
+        $tag = CompTag::sanitize('foo');
+        DB::persist($actor_tag_foo = ActorTag::create([
+            'tagger' => $actor->getId(), // self tag means tagger = tagger in ActorTag
+            'tagged' => $actor->getId(),
+            'tag'    => $tag,
+        ]));
         DB::flush();
-        $get_tags = fn ($tags) => F\map($tags, fn (ActorTag $t) => $t->getTag());
-        static::assertSame(['foo'], $get_tags($tags = $actor->getSelfTags()));
-        $actor->setSelfTags(['bar'], $tags);
+        Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
+        static::assertSame(
+            expected: [$actor_tag_foo],
+            actual: $actor->getSelfTags(),
+        );
+        // Add a second self-tag 'foo'
+        $tag = CompTag::sanitize('bar');
+        DB::persist($actor_tag_bar = ActorTag::create([
+            'tagger' => $actor->getId(), // self tag means tagger = tagger in ActorTag
+            'tagged' => $actor->getId(),
+            'tag'    => $tag,
+        ]));
         DB::flush();
-        static::assertSame(['bar'], $get_tags($tags = $actor->getSelfTags()));
+        Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
+        static::assertSame(
+            expected: [$actor_tag_bar, $actor_tag_foo],
+            actual: $actor->getSelfTags(),
+        );
     }
 }
