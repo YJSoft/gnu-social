@@ -51,7 +51,7 @@ class UpdateListenerTest extends GNUsocialTestCase
     public function testPreUpdateDoesNotExist()
     {
         static::bootKernel();
-        $attention = DB::dql('SELECT att FROM Component\Notification\Entity\Attention att JOIN local_group lg WITH att.target_id = lg.actor_id WHERE lg.nickname = :nickname', ['nickname' => 'taken_group'])[0];
+        $attention = DB::dql('SELECT att FROM Component\Notification\Entity\Attention att JOIN local_group lg WITH att.target_id = lg.actor_id WHERE lg.nickname = :nickname', ['nickname' => 'taken_public_group'])[0];
         static::assertTrue(!method_exists($attention, 'setModified'));
 
         $em         = static::$container->get(EntityManagerInterface::class);

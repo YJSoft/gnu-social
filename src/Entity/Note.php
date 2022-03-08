@@ -441,38 +441,44 @@ class Note extends Entity
         // TODO: cache this
         switch ($this->getScope()) {
             case VisibilityScope::LOCAL: // The controller handles it if private
+                // no break;
             case VisibilityScope::EVERYWHERE:
                 return true;
+
             case VisibilityScope::ADDRESSEE:
+                // no break;
+            case VisibilityScope::COLLECTION:
+                // no break;
+            case VisibilityScope::MESSAGE:
                 // If the actor is logged in and
-                return (bool) (!\is_null($actor)
+                return (!\is_null($actor)
                     && (
                         // Is either the author Or
                         $this->getActorId() == $actor->getId()
                         // one of the targets
                         || \in_array($actor->getId(), $this->getNotificationTargetIds())
                     ));
+
             case VisibilityScope::GROUP:
                 if (\is_null($in)) {
                     return false; // If we don't have a context, don't risk leaking this note.
                 }
-                // Only for the group to see
+                // Only for the group members to see
                 return !\is_null($actor) && (
-                    !($in->getRoles() & ActorLocalRoles::PRIVATE_GROUP) // Public Group
-                        || DB::dql( // It's a member of the private group
-                            <<<'EOF'
+                    // Either is a Public Group OR
+                    !($in->getRoles() & ActorLocalRoles::PRIVATE_GROUP)
+                    // Both the actor and the note are elements that concern the group
+                    || DB::dql( // TODO: Fix this query, @see NoteTest.php
+                        <<<'EOF'
                                 SELECT m FROM \Component\Group\Entity\GroupMember m
                                 	JOIN \Component\Notification\Entity\Notification att WITH m.group_id = att.target_id
                                 	JOIN \App\Entity\Activity a WITH att.activity_id = a.id
-                                WHERE a.object_id = :note_id AND m.actor_id = :actor_id
+                                WHERE a.object_type = 'note' AND a.object_id = :note_id AND m.actor_id = :actor_id
                                 EOF,
-                            ['note_id' => $this->id, 'actor_id' => $in->getId()],
-                        ) !== []
+                        ['note_id' => $this->id, 'actor_id' => $in->getId()]
+                    ) !== []
                 );
-            case VisibilityScope::COLLECTION:
-            case VisibilityScope::MESSAGE:
-                // Only for the collection to see
-                return !\is_null($actor) && \in_array($actor->getId(), $this->getNotificationTargetIds());
+
             default:
                 Log::error("Unknown scope found: {$this->getScope()->value}.");
         }
