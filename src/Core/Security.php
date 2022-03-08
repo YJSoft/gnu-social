@@ -34,7 +34,10 @@ namespace App\Core;
 
 use App\Entity\LocalUser;
 use BadMethodCallException;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Core\Security as SymfonySecurity;
+use Symfony\Component\Security\Http\Event\LoginFailureEvent;
+use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
  * Forwards method calls to either Symfony\Component\Security\Core\Security or
@@ -45,13 +48,32 @@ use Symfony\Component\Security\Core\Security as SymfonySecurity;
  *
  * @method static LocalUser getUser()
  */
-abstract class Security
+class Security implements EventSubscriberInterface //implements AuthenticatorInterface
 {
     private static ?SymfonySecurity $security;
-
     public static function setHelper($sec): void
     {
         self::$security = $sec;
+    }
+
+    public function loginSucess(LoginSuccessEvent $event): LoginSuccessEvent
+    {
+        Event::handle('LoginSuccess', [$event]);
+        return $event;
+    }
+
+    public function loginFailure(LoginFailureEvent $event): LoginFailureEvent
+    {
+        Event::handle('LoginFailure', [$event]);
+        return $event;
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            LoginSuccessEvent::class => 'loginSucess',
+            LoginFailureEvent::class => 'loginFailure',
+        ];
     }
 
     public static function __callStatic(string $name, array $args)

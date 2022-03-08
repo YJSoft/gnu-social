@@ -14,8 +14,6 @@ use App\Core\Log;
 use App\Entity\Actor;
 use App\Entity\Feed;
 use App\Entity\LocalUser;
-use App\Security\Authenticator;
-use App\Security\EmailVerifier;
 use App\Util\Common;
 use App\Util\Exception\DuplicateFoundException;
 use App\Util\Exception\EmailException;
@@ -40,8 +38,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Security\Guard\GuardAuthenticatorHandler;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use Symfony\Component\Security\Http\Authentication\UserAuthenticatorInterface;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -95,8 +93,8 @@ class Security extends Controller
     public function register(
         Request $request,
         UserPasswordHasherInterface $user_password_hasher,
-        Authenticator $authenticator,
-        GuardAuthenticatorHandler $guard,
+        // \App\Core\Security $authenticator,
+        // UserAuthenticatorInterface $user_authenticator,
     ): array|Response {
         $form = Form::create([
             ['nickname', TextType::class, [
@@ -207,12 +205,7 @@ class Security extends Controller
                 $user->setIsEmailVerified(true);
             }
 
-            return $guard->authenticateUserAndHandleSuccess(
-                $user,
-                $request,
-                $authenticator,
-                'main',
-            );
+            // return $user_authenticator->authenticateUser($user, $authenticator, $request);
         }
 
         return [
