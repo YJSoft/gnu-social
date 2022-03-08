@@ -51,7 +51,7 @@ class Wallet extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public static function schemaDef()
+    public static function schemaDef(): array
     {
         return [
             'name'   => 'webmonetizationWallet',

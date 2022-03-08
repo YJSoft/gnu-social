@@ -56,10 +56,9 @@ class ActorTest extends GNUsocialTestCase
         ]));
         DB::flush();
         Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
-        static::assertSame(
-            expected: [$actor_tag_foo],
-            actual: $actor->getSelfTags(),
-        );
+        $actual = $actor->getSelfTags();
+        static::assertCount(1, $actual);
+        static::assertObjectEquals(expected: $actor_tag_foo, actual: $actual[0]);
         // Add a second self-tag 'foo'
         $tag = CompTag::sanitize('bar');
         DB::persist($actor_tag_bar = ActorTag::create([
@@ -69,9 +68,14 @@ class ActorTest extends GNUsocialTestCase
         ]));
         DB::flush();
         Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
-        static::assertSame(
-            expected: [$actor_tag_bar, $actor_tag_foo],
-            actual: $actor->getSelfTags(),
-        );
+        $actual = $actor->getSelfTags();
+        static::assertCount(2, $actual);
+        foreach ([$actor_tag_bar, $actor_tag_foo] as $expected) {
+            $a = array_shift($actual);
+            if ($expected->equals($a) !== true) {
+                dd($expected, $a);
+            }
+            static::assertObjectEquals($expected, $a);
+        }
     }
 }

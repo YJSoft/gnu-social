@@ -153,6 +153,11 @@ abstract class Formatting
         return implode('', F\map(preg_split('/[\b_]/', $str), F\ary('ucfirst', 1)));
     }
 
+    public static function snakeCaseToPascalCase(string $str): string
+    {
+        return ucfirst(self::snakeCaseToCamelCase($str));
+    }
+
     /**
      * Indent $in, a string or array, $level levels
      *

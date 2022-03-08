@@ -142,7 +142,7 @@ class NoteFavourite extends Entity
         return array_unique($target_ids);
     }
 
-    public static function schemaDef()
+    public static function schemaDef(): array
     {
         return [
             'name'   => 'note_favourite',

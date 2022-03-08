@@ -90,7 +90,7 @@ class WebMonetization extends Entity
         return $target_ids;
     }
 
-    public static function schemaDef()
+    public static function schemaDef(): array
     {
         return [
             'name'   => 'webmonetization',

@@ -52,7 +52,7 @@ class AttachmentCollection extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public static function schemaDef()
+    public static function schemaDef(): array
     {
         return [
             'name'   => 'attachment_collection',
