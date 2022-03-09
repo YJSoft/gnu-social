@@ -328,6 +328,18 @@ abstract class Common
 
     public static function currentLanguage(): Language
     {
-        return self::actor()?->getTopLanguage() ?? Language::getByLocale(self::$request->headers->has('accept-language') ? I18n::clientPreferredLanguage(self::$request->headers->get('accept-language')) : self::config('site', 'language'));
+        // Prefer the Actor's language, if set.
+        $language = self::actor()?->getTopLanguage();
+        if (!\is_null($language)) {
+            return $language;
+        }
+        if (
+            self::config('site', 'detect_language')
+            && !\is_null(self::$request?->headers)
+            && self::$request->headers->has('accept-language')
+        ) {
+            return Language::getByLocale(I18n::clientPreferredLanguage(self::$request->headers->get('accept-language')));
+        }
+        return Language::getByLocale(self::config('site', 'language'));
     }
 }

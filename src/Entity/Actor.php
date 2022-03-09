@@ -547,7 +547,7 @@ class Actor extends Entity
             if (\defined($const)) {
                 return $this->type === \constant($const);
             } else {
-                throw new BugFoundException("Actor cannot be a '{$type}', check your spelling");
+                throw new BugFoundException("Actor cannot be a '{$type}', check your spelling.");
             }
         } else {
             return parent::__call($name, $arguments);
