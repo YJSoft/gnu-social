@@ -280,6 +280,7 @@ class Favourite extends NoteHandlerPlugin
         if (!\in_array($type_activity->get('type'), ['Like', 'Undo'])) {
             return Event::next;
         }
+
         if ($type_activity->get('type') === 'Like') { // Favourite
             if ($type_object instanceof \ActivityPhp\Type\AbstractObject) {
                 if ($type_object->get('type') === 'Note' || $type_object->get('type') === 'ChatMessage' || $type_object->get('type') === 'Page') {
@@ -293,29 +294,30 @@ class Favourite extends NoteHandlerPlugin
             } else {
                 return Event::next;
             }
-        } elseif ($type_object instanceof \ActivityPhp\Type\AbstractObject) {
-            $ap_prev_favourite_act = \Plugin\ActivityPub\Util\Model\Activity::fromJson($type_object);
-            $prev_favourite_act    = $ap_prev_favourite_act->getActivity();
-            if ($prev_favourite_act->getVerb() === 'favourite' && $prev_favourite_act->getObjectType() === 'note') {
-                $note_id = $prev_favourite_act->getObjectId();
+            $activity = self::favourNote($note_id, $actor->getId(), source: 'ActivityPub');
+        } elseif ($type_activity->get('type') === 'Undo') {
+            if ($type_object instanceof \ActivityPhp\Type\AbstractObject) {
+                $ap_prev_favourite_act = \Plugin\ActivityPub\Util\Model\Activity::fromJson($type_object);
+                $prev_favourite_act    = $ap_prev_favourite_act->getActivity();
+                if ($prev_favourite_act->getVerb() === 'favourite' && $prev_favourite_act->getObjectType() === 'note') {
+                    $note_id = $prev_favourite_act->getObjectId();
+                } else {
+                    return Event::next;
+                }
+            } elseif ($type_object instanceof Activity) {
+                if ($type_object->getVerb() === 'favourite' && $type_object->getObjectType() === 'note') {
+                    $note_id = $type_object->getObjectId();
+                } else {
+                    return Event::next;
+                }
             } else {
                 return Event::next;
             }
-        } elseif ($type_object instanceof Activity) {
-            if ($type_object->getVerb() === 'favourite' && $type_object->getObjectType() === 'note') {
-                $note_id = $type_object->getObjectId();
-            } else {
-                return Event::next;
-            }
+            $activity = self::unfavourNote($note_id, $actor->getId(), source: 'ActivityPub');
         } else {
             return Event::next;
         }
 
-        if ($type_activity->get('type') === 'Like') {
-            $activity = self::favourNote($note_id, $actor->getId(), source: 'ActivityPub');
-        } else {
-            $activity = self::unfavourNote($note_id, $actor->getId(), source: 'ActivityPub');
-        }
         if (!\is_null($activity)) {
             // Store ActivityPub Activity
             $ap_act = \Plugin\ActivityPub\Entity\ActivitypubActivity::create([
