@@ -37,7 +37,6 @@ use function App\Core\I18n\_m;
 use App\Core\Router\Router;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
-use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -92,7 +91,7 @@ abstract class Form
      * Create a form with the given associative array $form as fields
      *
      * If the current request has a GET parameter `next`, adds `_next` hidden. Default values gotten
-     * from the request, but can be overriden by `$extra_data['_next']`
+     * from the request, but can be overridden by `$extra_data['_next']`
      */
     public static function create(
         array $form,
@@ -147,15 +146,16 @@ abstract class Form
     }
 
     /**
-     * Handle the full life cycle of a form. Creates it with @param array $form_definition
+     * Handle the full life cycle of a form
      *
-     * @param array $extra_args If specified, is used as $target->set($data[$key], $extra_args[$key])
+     * @param array       $form_definition Creates it with a definition
+     * @param null|object $target          Must be a persistent DB object
+     * @param array       $extra_args      If specified, is used as $target->set($data[$key], $extra_args[$key])
      *
-     * @throws RedirectException
+     * @throws \Doctrine\ORM\ORMException
      * @throws ServerException
      *
-     * @see
-     * self::create and inserts the submitted values into the database
+     * @see self::create and inserts the submitted values into the database
      */
     public static function handle(array $form_definition, Request $request, ?object $target, array $extra_args = [], ?callable $before_step = null, ?callable $after_step = null, array $create_args = [], ?SymfForm $testing_only_form = null): mixed
     {
@@ -196,7 +196,6 @@ abstract class Form
                     // @codeCoverageIgnoreEnd
                 }
 
-                DB::merge($target);
                 DB::flush();
             }
         }
@@ -208,6 +207,9 @@ abstract class Form
      * Force a redirect to the `_next` form field, which is either a page to go after filling a
      * form, or the page where the form was (given we use form actions). This prevents the browser
      * from attempting to resubmit the form when the user merely ment to refresh the page
+     *
+     * @throws ClientException
+     * @throws ServerException
      */
     public static function forceRedirect(SymfFormInterface $form, Request $request): RedirectResponse
     {
@@ -219,7 +221,7 @@ abstract class Form
             $user    = Common::user();
             $user_id = !\is_null($user) ? $user->getId() : '(not logged in)';
             Log::warning("Suspicious activity: User with ID {$user_id} submitted a form where the `_next` parameter is not a valid local URL ({$next})");
-            throw new ClientException(_m('Invalid form submission'), previous: $e);
+            throw new ClientException(_m('Invalid form submission'));
         }
     }
 }
