@@ -32,6 +32,7 @@ use App\Core\Log;
 use App\Core\Router\Router;
 use App\Core\VisibilityScope;
 use App\Util\Common;
+use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoSuchNoteException;
 use App\Util\Formatting;
@@ -468,19 +469,18 @@ class Note extends Entity
                     // Either is a Public Group OR
                     !($in->getRoles() & ActorLocalRoles::PRIVATE_GROUP)
                     // Both the actor and the note are elements that concern the group
-                    || DB::dql( // TODO: Fix this query, @see NoteTest.php
+                    || DB::dql(
                         <<<'EOF'
                                 SELECT m FROM \Component\Group\Entity\GroupMember m
                                 	JOIN \Component\Notification\Entity\Notification att WITH m.group_id = att.target_id
                                 	JOIN \App\Entity\Activity a WITH att.activity_id = a.id
-                                WHERE a.object_type = 'note' AND a.object_id = :note_id AND m.actor_id = :actor_id
+                                WHERE a.object_type = 'note' AND a.object_id = :note_id AND m.group_id = :group_id AND m.actor_id = :actor_id
                                 EOF,
-                        ['note_id' => $this->id, 'actor_id' => $in->getId()]
+                        ['note_id' => $this->getId(), 'group_id' => $in->getId(), 'actor_id' => $actor->getId()]
                     ) !== []
                 );
-
             default:
-                Log::error("Unknown scope found: {$this->getScope()->value}.");
+                throw new BugFoundException("Unknown scope found: {$this->getScope()->value}");
         }
         return false;
     }
