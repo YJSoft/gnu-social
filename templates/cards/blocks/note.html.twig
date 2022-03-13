@@ -94,9 +94,9 @@
 {% endblock note_info %}
 
 {% block note_context %}
-    {% set notification_targets = note.getNotificationTargets() %}
-    {% if notification_targets is not empty  %}
-        {% for target in notification_targets %}
+    {% set attentions = note.getAttentionTargets() %}
+    {% if attentions is not empty  %}
+        {% for target in attentions %}
             {% if target.isGroup() %}
                 <em tabindex="0"
                     class="note-replies-parent"
@@ -107,14 +107,24 @@
             {% else %}
                 <em tabindex="0"
                     class="note-replies-parent"
-                    title="{% trans %}Whom this is a reply to{% endtrans %}"
-                    aria-flowto="note-anchor-{{ note.getReplyTo() }}">
-                    {% set replyAnchor %}<a href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ note.getReplyTo() }}">{% endset %}
+                    title="{% trans %}The recipient to whom this note was addressed to{% endtrans %}">
                     {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
-                    {% trans %}%replyAnchor% in reply to %mentionAnchor%{% endtrans %}
+                    {% trans %}to %mentionAnchor%{% endtrans %}
                 </em>
             {% endif %}
         {% endfor %}
+    {% endif %}
+    {% set reply_to = note.getReplyTo() %}
+    {% if reply_to is not empty  %}
+        <em tabindex="0"
+            class="note-replies-parent"
+            title="{% trans %}Whom this is a reply to{% endtrans %}"
+            aria-flowto="note-anchor-{{ reply_to }}">
+            {% set replyAnchor %}<a href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ reply_to }}">{% endset %}
+            {% set target = note.getActor() %}
+            {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
+            {% trans %}%replyAnchor% in reply to %mentionAnchor%{% endtrans %}
+        </em>
     {% endif %}
 {% endblock note_context %}
 

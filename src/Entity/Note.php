@@ -39,7 +39,6 @@ use App\Util\Formatting;
 use Component\Avatar\Avatar;
 use Component\Conversation\Entity\Conversation;
 use Component\Language\Entity\Language;
-use Component\Notification\Entity\Attention;
 use const PREG_SPLIT_NO_EMPTY;
 use DateTimeInterface;
 use function App\Core\I18n\_m;
@@ -275,7 +274,7 @@ class Note extends Entity
 
     public function getConversation(): Conversation
     {
-        return Conversation::getByPK(['id' => $this->getConversationId()]);
+        return DB::findOneBy(Conversation::class, ['id' => $this->getConversationId()]);
     }
 
     public function getConversationUrl(int $type = Router::ABSOLUTE_URL): ?string
@@ -310,7 +309,7 @@ class Note extends Entity
 
     public static function getById(int $note_id): self
     {
-        return Cache::get(self::cacheKeys($note_id)['note'], fn () => DB::findOneBy('note', ['id' => $note_id]));
+        return Cache::get(self::cacheKeys($note_id)['note'], fn () => DB::findOneBy(self::class, ['id' => $note_id]));
     }
 
     public function getNoteLanguageShortDisplay(): ?string
@@ -457,7 +456,7 @@ class Note extends Entity
                         // Is either the author Or
                         $this->getActorId() == $actor->getId()
                         // one of the targets
-                        || \in_array($actor->getId(), $this->getNotificationTargetIds())
+                        || \in_array($actor->getId(), $this->getAttentionTargetIds())
                     ));
 
             case VisibilityScope::GROUP:
@@ -482,32 +481,12 @@ class Note extends Entity
             default:
                 throw new BugFoundException("Unknown scope found: {$this->getScope()->value}");
         }
-        return false;
+        //return false;
     }
 
-    // @return array of ids of Actors
-    public array $_object_mentions_ids = [];
-
-    public function setObjectMentionsIds(array $mentions): self
-    {
-        $this->_object_mentions_ids = $mentions;
-        return $this;
-    }
-
-    public function getAttentionTargetIds(?int $sender_id = null): array
-    {
-        $attentioned = [];
-        $attention_cc = DB::findBy(Attention::class, ['note_id' => $this->getId()]);
-        foreach ($attention_cc as $cc) {
-            $cc_id = $cc->getTargetId();
-            if ($cc_id === $sender_id) {
-                continue;
-            }
-            $attentioned[] = $cc_id;
-        }
-        return $attentioned;
-    }
-
+    /**
+     * @return array int[] of Actor's id
+     */
     public function getMentionTargetIds(): array
     {
         $target_ids = [];
@@ -524,50 +503,10 @@ class Note extends Entity
     }
 
     /**
-     * @see Entity->getNotificationTargetIds
+     * All the actors mentioned in this note.
+     *
+     * @return array Actor[]
      */
-    public function getNotificationTargetIds(array $ids_already_known = [], ?int $sender_id = null, bool $include_additional = true): array
-    {
-        $target_ids = $this->_object_mentions_ids ?? [];
-
-        // Parent
-        if (!\array_key_exists('object-related', $ids_already_known)) {
-            if (!\is_null($parent = $this->getReplyToNote())) {
-                $target_ids[] = $parent->getActorId();
-                array_push($target_ids, ...$parent->getNotificationTargetIds());
-            }
-        } else {
-            array_push($target_ids, ...$ids_already_known['object-related']);
-        }
-
-        // Mentions
-        if (!\array_key_exists('object', $ids_already_known)) {
-            array_push($target_ids, ...$this->getMentionTargetIds());
-        } else {
-            array_push($target_ids, ...$ids_already_known['object']);
-        }
-
-        // Attentions
-        if (!\array_key_exists('note-attention', $ids_already_known)) {
-            array_push($target_ids, ...$this->getAttentionTargetIds($sender_id));
-        } else {
-            array_push($target_ids, ...$ids_already_known['note-attention']);
-        }
-
-        // Additional actors that should know about this
-        if ($include_additional && \array_key_exists('additional', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['additional']);
-        }
-
-        return array_unique($target_ids);
-    }
-
-    public function getAttentionTargets(?int $sender_id = null): array
-    {
-        $attentioned = $this->getAttentionTargetIds();
-        return DB::findBy('actor', ['id' => $attentioned]);
-    }
-
     public function getMentionTargets(): array
     {
         $mentioned = [];
@@ -578,49 +517,6 @@ class Note extends Entity
             }
         }
         return $mentioned;
-    }
-
-    /**
-     * @return array of Actors
-     */
-    public function getNotificationTargets(array $ids_already_known = [], ?int $sender_id = null, bool $include_additional = true): array
-    {
-        // Additional (if we have additional, we will just return all the actors from ids)
-        if ($include_additional && \array_key_exists('additional', $ids_already_known)) {
-            $target_ids = $this->getNotificationTargetIds($ids_already_known, $sender_id);
-            return $target_ids === [] ? [] : DB::findBy(Actor::class, ['id' => $target_ids]);
-        }
-
-        $targets = $this->_object_mentions_ids === [] ? [] : DB::findBy(Actor::class, ['id' => $this->_object_mentions_ids]);
-
-        // Parent
-        if (!\array_key_exists('object-related', $ids_already_known)) {
-            if (!\is_null($parent = $this->getReplyToNote())) {
-                $targets[] = $parent->getActor();
-                array_push($targets, ...$parent->getNotificationTargets());
-            }
-        } else {
-            array_push($targets, ...$ids_already_known['object-related']);
-        }
-
-        // Mentions
-        if (!\array_key_exists('object', $ids_already_known)) {
-            array_push($targets, ...$this->getMentionTargets());
-        } elseif ($ids_already_known['object'] !== []) {
-            array_push($targets, ...DB::findBy('actor', ['id' => $ids_already_known['object']]));
-        }
-
-        // Attentions
-        if (!\array_key_exists('note-attention', $ids_already_known)) {
-            array_push($targets, ...$this->getAttentionTargets($sender_id));
-        } else {
-            $attentioned = $ids_already_known['note-attention'] ?? [];
-            if ($attentioned !== []) {
-                array_push($targets, ...DB::findBy('actor', ['id' => $attentioned]));
-            }
-        }
-
-        return $targets;
     }
 
     public function delete(?Actor $actor = null, string $source = 'web'): Activity

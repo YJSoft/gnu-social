@@ -141,14 +141,12 @@ class ActivityPub extends Plugin
             $ap_actor->getActorId(),
             Discovery::normalize($actor->getNickname() . '@' . parse_url($ap_actor->getInboxUri(), \PHP_URL_HOST)),
         );
-        $already_known_ids = [];
-        if (!empty($ap_act->_object_mention_ids)) {
-            $already_known_ids = $ap_act->_object_mention_ids;
-        }
 
         DB::flush();
-        if (Event::handle('ActivityPubNewNotification', [$actor, $ap_act->getActivity(), $already_known_ids, _m('{nickname} attentioned you.', ['{nickname}' => $actor->getNickname()])]) === Event::next) {
-            Event::handle('NewNotification', [$actor, $ap_act->getActivity(), $already_known_ids, _m('{nickname} attentioned you.', ['{nickname}' => $actor->getNickname()])]);
+        if ($ap_act->getToNotifyTargets() !== []) {
+            if (Event::handle('ActivityPubNewNotification', [$actor, $ap_act->getActivity(), $ap_act->getAttentionTargets(), _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
+                Event::handle('NewNotification', [$actor, $ap_act->getActivity(), $ap_act->getAttentionTargets(), _m('{actor_id} triggered a notification via ActivityPub.', ['{nickname}' => $actor->getId()])]);
+            }
         }
 
         return Event::stop;
@@ -324,8 +322,7 @@ class ActivityPub extends Plugin
         string $inbox,
         array $to_actors,
         array &$retry_args,
-    ): bool
-    {
+    ): bool {
         try {
             $data = Model::toJson($activity);
             if ($sender->isGroup()) {
@@ -391,7 +388,7 @@ class ActivityPub extends Plugin
         foreach ($to_addr as $inbox => $to_actors) {
             Queue::enqueue(
                 payload: [$sender, $activity, $inbox, $to_actors],
-                queue: 'activitypub_postman',
+                queue: 'ActivitypubPostman',
                 priority: false,
             );
         }
@@ -530,7 +527,7 @@ class ActivityPub extends Plugin
      *
      * @return null|Actor|mixed|Note got from URI
      */
-    public static function getObjectByUri(string $resource, bool $try_online = true)
+    public static function getObjectByUri(string $resource, bool $try_online = true): mixed
     {
         // Try known object
         $known_object = DB::findOneBy(ActivitypubObject::class, ['object_uri' => $resource], return_null: true);
@@ -544,18 +541,6 @@ class ActivityPub extends Plugin
             return $known_activity->getActivity();
         }
 
-        // Try local Note
-        if (Common::isValidHttpUrl($resource)) {
-            $resource_parts = parse_url($resource);
-            // TODO: Use URLMatcher
-            if ($resource_parts['host'] === Common::config('site', 'server')) {
-                $local_note = DB::findOneBy('note', ['url' => $resource], return_null: true);
-                if (!\is_null($local_note)) {
-                    return $local_note;
-                }
-            }
-        }
-
         // Try Actor
         try {
             return Explorer::getOneFromUri($resource, try_online: false);
@@ -563,20 +548,50 @@ class ActivityPub extends Plugin
             // Ignore, this is brute forcing, it's okay not to find
         }
 
-        // Try remote
-        if (!$try_online) {
-            return;
+        // Is it a HTTP URL?
+        if (Common::isValidHttpUrl($resource)) {
+            $resource_parts = parse_url($resource);
+            // If it is local
+            if ($resource_parts['host'] === Common::config('site', 'server')) {
+                // Try Local Note
+                $local_note = DB::findOneBy(Note::class, ['url' => $resource], return_null: true);
+                if (!\is_null($local_note)) {
+                    return $local_note;
+                }
+
+                // Try local Activity
+                try {
+                    $match          = Router::match($resource_parts['path']);
+                    $local_activity = DB::findOneBy(Activity::class, ['id' => $match['id']], return_null: true);
+                    if (!\is_null($local_activity)) {
+                        return $local_activity;
+                    } else {
+                        throw new InvalidArgumentException('Tried to retrieve a non-existent local activity.');
+                    }
+                } catch (\Exception) {
+                    // Ignore, this is brute forcing, it's okay not to find
+                }
+
+                throw new BugFoundException('ActivityPub failed to retrieve local resource: "' . $resource . '". This is a big issue.');
+            } else {
+                // Then it's remote
+                if (!$try_online) {
+                    throw new Exception("Remote resource {$resource} not found without online resources.");
+                }
+
+                $response = HTTPClient::get($resource, ['headers' => self::HTTP_CLIENT_HEADERS]);
+                // If it was deleted
+                if ($response->getStatusCode() == 410) {
+                    //$obj = Type::create('Tombstone', ['id' => $resource]);
+                    return null;
+                } elseif (!HTTPClient::statusCodeIsOkay($response)) { // If it is unavailable
+                    throw new Exception('Non Ok Status Code for given Object id.');
+                } else {
+                    return Model::jsonToType($response->getContent());
+                }
+            }
         }
 
-        $response = HTTPClient::get($resource, ['headers' => self::HTTP_CLIENT_HEADERS]);
-        // If it was deleted
-        if ($response->getStatusCode() == 410) {
-            //$obj = Type::create('Tombstone', ['id' => $resource]);
-            return;
-        } elseif (!HTTPClient::statusCodeIsOkay($response)) { // If it is unavailable
-            throw new Exception('Non Ok Status Code for given Object id.');
-        } else {
-            return Model::jsonToType($response->getContent());
-        }
+        return null;
     }
 }

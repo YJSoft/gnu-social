@@ -44,8 +44,9 @@ use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Nickname;
+use Component\Notification\Entity\Attention;
 use DateTime;
-use Plugin\Favourite\Entity\NoteFavourite as FavouriteEntity;
+use Plugin\Favourite\Entity\NoteFavourite;
 use Symfony\Component\HttpFoundation\Request;
 
 class Favourite extends NoteHandlerPlugin
@@ -53,8 +54,6 @@ class Favourite extends NoteHandlerPlugin
     /**
      * Creates a new Favourite Entity, upon the given Actor performs a Favourite
      * action on the given Note object
-     *
-     * A new notification is then handled, informing all interested Actors of this action
      *
      * @param int $note_id  Note id being favoured
      * @param int $actor_id Actor performing favourite Activity
@@ -65,13 +64,13 @@ class Favourite extends NoteHandlerPlugin
     {
         $opts                  = ['note_id' => $note_id, 'actor_id' => $actor_id];
         $note_already_favoured = Cache::get(
-            FavouriteEntity::cacheKeys($note_id, $actor_id)['favourite'],
-            fn () => DB::findOneBy('note_favourite', $opts, return_null: true),
+            NoteFavourite::cacheKeys($note_id, $actor_id)['favourite'],
+            fn () => DB::findOneBy(NoteFavourite::class, $opts, return_null: true),
         );
         $activity = null;
         if (\is_null($note_already_favoured)) {
-            DB::persist(FavouriteEntity::create($opts));
-            Cache::delete(FavouriteEntity::cacheKeys($note_id, $actor_id)['favourite']);
+            DB::persist(NoteFavourite::create($opts));
+            Cache::delete(NoteFavourite::cacheKeys($note_id, $actor_id)['favourite']);
             $activity = Activity::create([
                 'actor_id'    => $actor_id,
                 'verb'        => 'favourite',
@@ -80,14 +79,13 @@ class Favourite extends NoteHandlerPlugin
                 'source'      => $source,
             ]);
             DB::persist($activity);
+            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => Note::getById($note_id)->getActorId()]));
         }
         return $activity;
     }
 
     /**
      * Removes the Favourite Entity created beforehand, by the same Actor, and on the same Note
-     *
-     * Informs all interested Actors of this action, handling out the NewNotification event
      *
      * @param int $note_id  Note id being unfavoured
      * @param int $actor_id Actor undoing favourite Activity
@@ -97,15 +95,15 @@ class Favourite extends NoteHandlerPlugin
     public static function unfavourNote(int $note_id, int $actor_id, string $source = 'web'): ?Activity
     {
         $note_already_favoured = Cache::get(
-            FavouriteEntity::cacheKeys($note_id, $actor_id)['favourite'],
-            static fn () => DB::findOneBy('note_favourite', ['note_id' => $note_id, 'actor_id' => $actor_id], return_null: true),
+            NoteFavourite::cacheKeys($note_id, $actor_id)['favourite'],
+            static fn () => DB::findOneBy(NoteFavourite::class, ['note_id' => $note_id, 'actor_id' => $actor_id], return_null: true),
         );
         $activity = null;
         if (!\is_null($note_already_favoured)) {
-            DB::removeBy(FavouriteEntity::class, ['note_id' => $note_id, 'actor_id' => $actor_id]);
+            DB::removeBy(NoteFavourite::class, ['note_id' => $note_id, 'actor_id' => $actor_id]);
 
-            Cache::delete(FavouriteEntity::cacheKeys($note_id, $actor_id)['favourite']);
-            $favourite_activity = DB::findBy('activity', ['verb' => 'favourite', 'object_type' => 'note', 'actor_id' => $actor_id, 'object_id' => $note_id], order_by: ['created' => 'DESC'])[0];
+            Cache::delete(NoteFavourite::cacheKeys($note_id, $actor_id)['favourite']);
+            $favourite_activity = DB::findBy(Activity::class, ['verb' => 'favourite', 'object_type' => 'note', 'actor_id' => $actor_id, 'object_id' => $note_id], order_by: ['created' => 'DESC'])[0];
             $activity           = Activity::create([
                 'actor_id'    => $actor_id,
                 'verb'        => 'undo', // 'undo_favourite',
@@ -114,6 +112,7 @@ class Favourite extends NoteHandlerPlugin
                 'source'      => $source,
             ]);
             DB::persist($activity);
+            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => Note::getById($note_id)->getActorId()]));
         }
         return $activity;
     }
@@ -137,8 +136,8 @@ class Favourite extends NoteHandlerPlugin
         $opts         = ['note_id' => $note->getId(), 'actor_id' => $user->getId()];
         $is_favourite = !\is_null(
             Cache::get(
-                FavouriteEntity::cacheKeys($note->getId(), $user->getId())['favourite'],
-                static fn () => DB::findOneBy('note_favourite', $opts, return_null: true),
+                NoteFavourite::cacheKeys($note->getId(), $user->getId())['favourite'],
+                static fn () => DB::findOneBy(NoteFavourite::class, $opts, return_null: true),
             ),
         );
 
@@ -184,7 +183,7 @@ class Favourite extends NoteHandlerPlugin
 
         // Will have actors array, and action string
         // Actors are the subjects, action is the verb (in the final phrase)
-        $favourite_actors = FavouriteEntity::getNoteFavouriteActors($note);
+        $favourite_actors = NoteFavourite::getNoteFavouriteActors($note);
 
         if (\count($favourite_actors) < 1) {
             return Event::next;
@@ -201,7 +200,7 @@ class Favourite extends NoteHandlerPlugin
      */
     public function onNoteDeleteRelated(Note &$note, Actor $actor): bool
     {
-        $note_favourites_list = FavouriteEntity::getNoteFavourites($note);
+        $note_favourites_list = NoteFavourite::getNoteFavourites($note);
         foreach ($note_favourites_list as $favourite_entity) {
             DB::remove($favourite_entity);
         }
@@ -331,17 +330,17 @@ class Favourite extends NoteHandlerPlugin
         return Event::stop;
     }
 
-    public function onActivityPubNewNotification(Actor $sender, Activity $activity, array $ids_already_known = [], ?string $reason = null): bool
+    public function onActivityPubNewNotification(Actor $sender, Activity $activity, array $targets, ?string $reason = null): bool
     {
         switch ($activity->getVerb()) {
             case 'favourite':
-                Event::handle('NewNotification', [$sender, $activity, [], _m('{nickname} favoured note {note_id}.', ['{nickname}' => $sender->getNickname(), '{note_id}' => $activity->getObjectId()])]);
+                Event::handle('NewNotification', [$sender, $activity, $targets, _m('{actor_id} favoured note {note_id}.', ['{nickname}' => $sender->getId(), '{note_id}' => $activity->getObjectId()])]);
                 return Event::stop;
             case 'undo':
                 if ($activity->getObjectType() === 'activity') {
                     $undone_favourite = $activity->getObject();
                     if ($undone_favourite->getVerb() === 'favourite') {
-                        Event::handle('NewNotification', [$sender, $activity, [], _m('{nickname} unfavoured note {note_id}.', ['{nickname}' => $sender->getNickname(), '{note_id}' => $activity->getObjectId()])]);
+                        Event::handle('NewNotification', [$sender, $activity, $targets, _m('{actor_id} unfavoured note {note_id}.', ['{nickname}' => $sender->getId(), '{note_id}' => $activity->getObjectId()])]);
                         return Event::stop;
                     }
                 }

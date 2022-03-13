@@ -75,21 +75,6 @@ class WebMonetization extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public function getNotificationTargetIds(array $ids_already_known = [], ?int $sender_id = null, bool $include_additional = true): array
-    {
-        if (\array_key_exists('object', $ids_already_known)) {
-            $target_ids = $ids_already_known['object'];
-        } else {
-            $target_ids = [$this->getReceiver()];
-        }
-        // Additional actors that should know about this
-        if ($include_additional && \array_key_exists('additional', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['additional']);
-            return array_unique($target_ids);
-        }
-        return $target_ids;
-    }
-
     public static function schemaDef(): array
     {
         return [

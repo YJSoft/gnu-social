@@ -74,10 +74,10 @@ abstract class Log
     /**
      * Simple static wrappers around Monolog's functions
      */
-    public static function __callStatic(string $name, array $args)
+    public static function __callStatic(string $name, array $arguments)
     {
         if (isset(self::$logger)) {
-            return self::$logger->{$name}(...$args);
+            return self::$logger->{$name}(...$arguments);
         } else {
             // @codeCoverageIgnoreStart
             return;

@@ -30,6 +30,8 @@ use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Router\Router;
 use App\Entity\Actor;
+use App\Entity\LocalUser;
+use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\InvalidFormException;
@@ -55,7 +57,7 @@ class Favourite extends FeedController
         $user               = Common::ensureLoggedIn();
         $actor_id           = $user->getId();
         $opts               = ['id' => $id];
-        $add_favourite_note = DB::find('note', $opts);
+        $add_favourite_note = DB::findOneBy(Note::class, $opts);
         if (\is_null($add_favourite_note)) {
             throw new NoSuchNoteException();
         }
@@ -76,7 +78,7 @@ class Favourite extends FeedController
         if ($form_add_to_favourite->isSubmitted()) {
             if (!\is_null($activity = \Plugin\Favourite\Favourite::favourNote(note_id: $id, actor_id: $actor_id))) {
                 DB::flush();
-                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, [], _m('{nickname} favoured note {note_id}.', ['{nickname}' => $actor->getNickname(), '{note_id}' => $activity->getObjectId()])]);
+                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, [], _m('{actor_id} favoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
             } else {
                 throw new ClientException(_m('Note already favoured!'));
             }
@@ -116,7 +118,7 @@ class Favourite extends FeedController
         $user                  = Common::ensureLoggedIn();
         $actor_id              = $user->getId();
         $opts                  = ['id' => $id];
-        $remove_favourite_note = DB::find('note', $opts);
+        $remove_favourite_note = DB::findOneBy(Note::class, $opts);
         if (\is_null($remove_favourite_note)) {
             throw new NoSuchNoteException();
         }
@@ -136,7 +138,7 @@ class Favourite extends FeedController
         if ($form_remove_favourite->isSubmitted()) {
             if (!\is_null($activity = \Plugin\Favourite\Favourite::unfavourNote(note_id: $id, actor_id: $actor_id))) {
                 DB::flush();
-                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, [], _m('{nickname} unfavoured note {note_id}.', ['{nickname}' => $actor->getNickname(), '{note_id}' => $activity->getObjectId()])]);
+                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, [], _m('{actor_id} unfavoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
             } else {
                 throw new ClientException(_m('Note already unfavoured!'));
             }
@@ -157,7 +159,7 @@ class Favourite extends FeedController
             }
         }
 
-        $note = DB::find('note', ['id' => $id]);
+        $note = DB::findOneBy(Note::class, ['id' => $id]);
         return [
             '_template'        => 'favourite/remove_from_favourites.html.twig',
             'note'             => $note,
@@ -186,7 +188,7 @@ class Favourite extends FeedController
 
     public function favouritesViewByActorNickname(Request $request, string $nickname)
     {
-        $user = DB::findOneBy('local_user', ['nickname' => $nickname]);
+        $user = DB::findOneBy(LocalUser::class, ['nickname' => $nickname]);
         return self::favouritesViewByActorId($request, $user->getId());
     }
 
@@ -219,7 +221,7 @@ class Favourite extends FeedController
 
     public function reverseFavouritesViewByActorNickname(Request $request, string $nickname)
     {
-        $user = DB::findOneBy('local_user', ['nickname' => $nickname]);
+        $user = DB::findOneBy(LocalUser::class, ['nickname' => $nickname]);
         return self::reverseFavouritesViewByActorId($request, $user->getId());
     }
 }

@@ -94,7 +94,6 @@ class ActivityCreate extends Activity
             'modified'     => new DateTime(),
         ]);
         DB::persist($ap_act);
-        $ap_act->setObjectMentionIds($note->_object_mentions_ids);
         return $ap_act;
     }
 }

@@ -101,27 +101,17 @@ class ActivitypubActivity extends Entity
 
     public function getActivity(): Activity
     {
-        return DB::findOneBy('activity', ['id' => $this->getActivityId()]);
+        return DB::findOneBy(Activity::class, ['id' => $this->getActivityId()]);
     }
 
-    public array $_object_mention_ids = [];
-    public function setObjectMentionIds(array $mentions): self
+    public function getAttentionTargetIds(): array
     {
-        $this->_object_mention_ids = $mentions;
-        return $this;
+        return $this->getActivity()->getAttentionTargetIds();
     }
 
-    /**
-     * @see Entity->getNotificationTargetIds
-     */
-    public function getNotificationTargetIds(array $ids_already_known = [], ?int $sender_id = null, bool $include_additional = true): array
+    public function getAttentionTargets(): array
     {
-        // Additional actors that should know about this
-        if (\array_key_exists('additional', $ids_already_known)) {
-            return $ids_already_known['additional'];
-        } else {
-            return $this->_object_mention_ids;
-        }
+        return $this->getActivity()->getAttentionTargets();
     }
 
     public static function schemaDef(): array

@@ -153,6 +153,6 @@ abstract class HTML
             return self::$sanitizer->{$name}(...$args);
         }
 
-        throw new BadMethodCallException("Method Security::{$name} doesn't exist");
+        throw new BadMethodCallException("Method HTML::{$name} doesn't exist.");
     }
 }

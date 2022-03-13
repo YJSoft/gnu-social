@@ -25,6 +25,7 @@ namespace App\Entity;
 
 use App\Core\DB\DB;
 use App\Core\Entity;
+use Component\Notification\Entity\Attention;
 use Component\Notification\Entity\Notification;
 use DateTimeInterface;
 use Functional as F;
@@ -143,48 +144,33 @@ class Activity extends Entity
     }
 
     /**
-     * Who should be notified about this object?
+     * Actors that should be informed about this object.
      *
-     * @return array of ids of Actors
+     * @return array int[] of Actor's id
      */
-    public function getNotificationTargetIds(array $ids_already_known = [], ?int $sender_id = null, bool $include_additional = true): array
+    public function getAttentionTargetIds(): array
     {
-        $target_ids = [];
-
-        // Notifications
-        if (\array_key_exists('notification_activity', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['notification_activity']);
-        } else {
-            array_push($target_ids, ...Notification::getNotificationTargetIdsByActivity($this->getId()));
+        $answer = [];
+        switch($this->getVerb()) {
+            case 'undo':
+                $answer = $this->getObject()->getAttentionTargetIds();
+                break;
+            case 'create':
+                $object_attention = $this->getObject()->getAttentionTargetIds();
+                foreach ($object_attention as $att) {
+                    $answer[$att] = $att;
+                }
+                // no break
+            default:
+                $attention = DB::findBy(Attention::class, [
+                    'object_type' => static::schemaName(),
+                    'object_id' => $this->getId(),
+                ]);
+                foreach ($attention as $att) {
+                    $answer[$att->getTargetId()] = $att->getTargetId();
+                }
         }
-
-        // Object's targets
-        $object_included_already = false;
-        if (\array_key_exists('object', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['object']);
-        } else {
-            if (!\is_null($author = $this->getObject()?->getActorId()) && $author !== $sender_id) {
-                $target_ids[] = $this->getObject()->getActorId();
-            }
-            array_push($target_ids, ...$this->getObject()->getNotificationTargetIds($ids_already_known, include_additional: false));
-            $object_included_already = true;
-        }
-
-        // Object's related targets
-        if (\array_key_exists('object-related', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['object-related']);
-        } else {
-            if (!$object_included_already) {
-                array_push($target_ids, ...$this->getObject()->getNotificationTargetIds($ids_already_known, include_additional: false));
-            }
-        }
-
-        // Additional actors that should know about this
-        if (\array_key_exists('additional', $ids_already_known)) {
-            array_push($target_ids, ...$ids_already_known['additional']);
-        }
-
-        return array_unique($target_ids);
+        return $answer;
     }
 
     public static function getAllActivitiesByActor(Actor $actor): array

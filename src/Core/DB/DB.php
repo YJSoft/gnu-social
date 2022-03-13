@@ -52,23 +52,31 @@ use Functional as F;
  * @mixin EntityManager
  * @template T of Entity
  *
- * // Finds an Entity by its identifier. You probably want to use DB::findBy instead
+ * Finds an Entity by its identifier. You probably want to use DB::findBy instead.
  *
  * @method static ?T find(string $class, array<string, mixed> $values)
- *                                                                             // Special cases: It's like find but does not load the object if it has not been loaded yet, it only returns a proxy to the object. (https://www.doctrine-project.org/projects/doctrine-orm/en/2.10/reference/unitofwork.html)
+ *
+ * It's like find but does not load the object if it has not been loaded yet (can be helpful in special cases),
+ * it only returns a proxy to the object. (https://www.doctrine-project.org/projects/doctrine-orm/en/2.10/reference/unitofwork.html)
  * @method static ?T getReference(string $class, array<string, mixed> $values)
- *                                                                             // Removes an entity instance.
+ *
+ * Removes an entity instance.
  * @method static void remove(object $entity)
- *                                                                             // Refreshes the persistent state of a managed entity, i.e., overriding any local changes
+ *
+ * Refreshes the persistent state of a managed entity, i.e., overriding any local changes
  * @method static void refresh(object $entity)
- *                                                                             // Tells the EntityManager to make an instance managed and persistent.
+ *
+ * Tells the EntityManager to make an instance managed and persistent.
  * @method static void persist(object $entity)
- *                                                                             // Determines whether an entity instance is managed in this EntityManager.
+ *
+ * Determines whether an entity instance is managed in this EntityManager.
  * @method static bool contains(object $entity)
- *                                                                             // Flushes the in-memory state of persisted objects to the database.
+ *
+ * Flushes the in-memory state of persisted objects to the database.
  * @method static void flush()
- *                                                                             // Executes a function in a transaction. Warning: suppresses exceptions. Returns the result of the callable.
- * @method mixed  wrapInTransaction(callable $func)
+ *
+ * Executes a function in a transaction. Warning: suppresses exceptions. Returns the result of the callable.
+ * @method mixed wrapInTransaction(callable $func)
  */
 class DB
 {

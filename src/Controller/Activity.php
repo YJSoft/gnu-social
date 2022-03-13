@@ -36,9 +36,9 @@ class Activity extends Controller
      */
     private function activity(int $id, callable $handle)
     {
-        $activity = DB::findOneBy('activity', ['id' => $id]);
-        if (empty($activity)) {
-            throw new ClientException(_m('No such activity.'), 404);
+        $activity = DB::findOneBy('activity', ['id' => $id], return_null: true);
+        if (\is_null($activity)) {
+            throw new ClientException(_m('No such activity.'), code: 404);
         } else {
             return $handle($activity);
         }

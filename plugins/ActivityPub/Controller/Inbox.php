@@ -38,7 +38,6 @@ use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Queue\Queue;
 use App\Core\Router\Router;
-use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Exception;
@@ -164,7 +163,7 @@ class Inbox extends Controller
 
         Queue::enqueue(
             payload: [$ap_actor, $actor, $type],
-            queue: 'activitypub_inbox',
+            queue: 'ActivitypubInbox',
             priority: false,
         );
 
