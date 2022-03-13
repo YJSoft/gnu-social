@@ -111,16 +111,14 @@ abstract class Form
                 Log::critical($m = "It's generally a bad idea to use {$key} as a form name, because it can conflict with other forms in the same page");
                 throw new ServerException($m);
             }
-            if ($target != null && empty($options['data']) && (mb_strstr($key, 'password') == false) && $class != SubmitType::class) {
-                if (isset($extra_data[$key])) {
-                    // @codeCoverageIgnoreStart
-                    $options['data'] = $extra_data[$key];
-                // @codeCoverageIgnoreEnd
-                } else {
-                    $method = 'get' . ucfirst(Formatting::snakeCaseToCamelCase($key));
-                    if (method_exists($target, $method)) {
-                        $options['data'] = $target->{$method}();
-                    }
+            if (isset($extra_data[$key])) {
+                // @codeCoverageIgnoreStart
+                $options['data'] = $extra_data[$key];
+            // @codeCoverageIgnoreEnd
+            } elseif (!\is_null($target)) {
+                $method = 'get' . ucfirst(Formatting::snakeCaseToCamelCase($key));
+                if (method_exists($target, $method)) {
+                    $options['data'] = $target->{$method}();
                 }
             }
             unset($options['hide']);

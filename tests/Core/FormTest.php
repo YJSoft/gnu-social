@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Core;
 
+use App\Core\ActorLocalRoles;
 use App\Core\DB\DB;
 use App\Core\Form;
 use App\Entity\Actor;
@@ -110,7 +111,8 @@ class FormTest extends GNUsocialTestCase
         parent::bootKernel();
         $data         = ['fullname' => 'Full Name', 'homepage' => 'gnu.org'];
         $mock_request = static::createMock(Request::class);
-        $mock_form    = static::createMock(SymfForm::class);
+        $mock_request->method('getMethod')->willReturn('POST');
+        $mock_form = static::createMock(SymfForm::class);
         $mock_form->method('handleRequest');
         $mock_form->method('isSubmitted')->willReturn(true);
         $mock_form->method('isValid')->willReturn(true);
@@ -118,7 +120,7 @@ class FormTest extends GNUsocialTestCase
         $ret = Form::handle(form_definition: [/* not normal usage */], request: $mock_request, target: null, extra_args: [], before_step: null, after_step: null, create_args: [], testing_only_form: $mock_form);
         static::assertSame($data, $ret);
 
-        $actor = Actor::create(['nickname' => 'form_testing_new_user', 'is_local' => false]);
+        $actor = Actor::create(['nickname' => 'form_testing_new_user', 'is_local' => false, 'roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON]);
         DB::persist($actor);
         $ret = Form::handle(form_definition: [/* not normal usage */], request: $mock_request, target: $actor, extra_args: [], before_step: null, after_step: null, create_args: [], testing_only_form: $mock_form);
         static::assertSame($mock_form, $ret);
