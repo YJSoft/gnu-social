@@ -24,12 +24,12 @@ declare(strict_types = 1);
 namespace Plugin\ActivityPub\tests\Objects;
 
 use App\Entity\Actor;
+use App\Util\GNUsocialTestCase;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
-use Plugin\ActivityPub\tests\ActivityPubTestCase;
 use Plugin\ActivityPub\Util\Explorer;
 
-class GSPersonTest extends ActivityPubTestCase
+class GSPersonTest extends GNUsocialTestCase
 {
     public function testPersonFromJson()
     {
