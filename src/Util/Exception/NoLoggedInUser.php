@@ -37,6 +37,6 @@ class NoLoggedInUser extends RedirectException
 {
     public function __construct(Request $request)
     {
-        parent::__construct('security_login', ['next' => $request->getRequestUri()]);
+        parent::__construct('security_login', ['_target_path' => $request->getRequestUri()]);
     }
 }

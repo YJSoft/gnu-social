@@ -41,8 +41,8 @@
                         <input type="checkbox" name="_remember_me" id="inputRememberMe">
                     </span>
 
-                    {% if app.request.query.has('next') %}
-                        <input type="hidden" name="_next" value="{{ app.request.query.get('next') }}">
+                    {% if app.request.query.has('next') or app.request.query.has('_next') or app.request.query.has('_target_path') %}
+                        <input type="hidden" name="_target_path" value="{{ (app.request.query.get('next') ?? app.request.query.get('_next') ?? app.request.query.get('_target_path')) | url_encode }}">
                     {% endif %}
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                     <div>
