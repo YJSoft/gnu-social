@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\DataFixtures;
+namespace App\Test\Fixtures;
 
 use App\Core\ActorLocalRoles;
 use App\Core\VisibilityScope;
