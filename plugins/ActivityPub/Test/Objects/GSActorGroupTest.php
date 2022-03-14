@@ -21,7 +21,7 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace Plugin\ActivityPub\tests\Objects;
+namespace Plugin\ActivityPub\Test\Objects;
 
 use App\Entity\Actor;
 use App\Util\GNUsocialTestCase;
@@ -29,16 +29,18 @@ use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Plugin\ActivityPub\Util\Explorer;
 
-class GSGroupTest extends GNUsocialTestCase
+class GSActorGroupTest extends GNUsocialTestCase
 {
     public function testGroupFromJson()
     {
-        $group    = Explorer::getOneFromUri('https://testv3.gnusocial.rocks/actor/21', try_online: false);
+        self::bootKernel();
+
+        $group    = Explorer::getOneFromUri('https://instance.gnusocial.test/actor/21', try_online: false);
         $ap_group = ActivitypubActor::getByPK(['actor_id' => $group->getId()]);
-        static::assertSame('https://testv3.gnusocial.rocks/actor/21/inbox.json', $ap_group->getInboxUri());
-        static::assertSame('https://testv3.gnusocial.rocks/inbox.json', $ap_group->getInboxSharedUri());
+        static::assertSame('https://instance.gnusocial.test/actor/21/inbox.json', $ap_group->getInboxUri());
+        static::assertSame('https://instance.gnusocial.test/inbox.json', $ap_group->getInboxSharedUri());
         $group = $ap_group->getActor();
-        static::assertSame('https://testv3.gnusocial.rocks/actor/21', $group->getUri());
+        static::assertSame('https://instance.gnusocial.test/actor/21', $group->getUri());
         static::assertSame(Actor::GROUP, $group->getType());
         static::assertSame('hackers', $group->getNickname());
         static::assertSame('Hackers!', $group->getFullname());

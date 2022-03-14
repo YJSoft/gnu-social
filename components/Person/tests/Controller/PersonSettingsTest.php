@@ -55,13 +55,13 @@ class PersonSettingsTest extends GNUsocialTestCase
         ]);
         $changed_user = DB::findOneBy(LocalUser::class, ['id' => $user->getId()]);
         $actor        = $changed_user->getActor();
-        static::assertSame($changed_user->getNickname(), 'form_test_user_new_nickname');
-        static::assertSame($actor->getNickname(), 'form_test_user_new_nickname');
-        static::assertSame($actor->getFullName(), 'Form User');
-        static::assertSame($actor->getHomepage(), 'https://gnu.org');
-        static::assertSame($actor->getBio(), 'I was born at a very young age');
-        static::assertSame($actor->getLocation(), 'right here');
-//        static::assertSame($changed_user->getPhoneNumber()->getNationalNumber(), '908555842');
+        static::assertSame('form_test_user_new_nickname', $changed_user->getNickname());
+        static::assertSame('form_test_user_new_nickname', $actor->getNickname());
+        static::assertSame('Form User', $actor->getFullName());
+        static::assertSame('https://gnu.org', $actor->getHomepage());
+        static::assertSame('I was born at a very young age', $actor->getBio());
+        static::assertSame('right here', $actor->getLocation());
+//        static::assertSame('908555842', $changed_user->getPhoneNumber()->getNationalNumber());
     }
 
     /**

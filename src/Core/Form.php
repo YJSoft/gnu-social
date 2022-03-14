@@ -196,6 +196,8 @@ abstract class Form
                 }
 
                 DB::flush();
+            } else {
+                throw new ClientException('Invalid Form submitted.');
             }
         }
 

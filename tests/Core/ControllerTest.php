@@ -21,7 +21,7 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace App\Tests\Core;
+namespace App\Test\Core;
 
 use App\Util\GNUsocialTestCase;
 use Jchook\AssertThrows\AssertThrows;

@@ -19,22 +19,23 @@
       }
     }
   ],
-  "id": "https://testv3.gnusocial.rocks/object/note/1337",
-  "published": "2022-03-10T23:07:50+00:00",
-  "attributedTo": "https://testv3.gnusocial.rocks/actor/42",
-  "content": "<p>hello, world.</p>",
+  "id": "https://instance.gnusocial.test/object/note/1339",
+  "published": "2022-03-01T21:00:16+00:00",
+  "attributedTo": "https://instance.gnusocial.test/actor/42",
+  "content": "<p>yay ^^</p>",
   "mediaType": "text/html",
   "source": {
-    "content": "hello, world.",
+    "content": "yay ^^",
     "mediaType": "text/plain"
   },
   "attachment": [],
   "tag": [],
-  "inConversation": "https://testv3.gnusocial.rocks/conversation/1337",
+  "inReplyTo": "https://instance.gnusocial.test/object/note/1338",
+  "inConversation": "https://instance.gnusocial.test/conversation/1338",
   "to": [
     "https://www.w3.org/ns/activitystreams#Public"
   ],
   "cc": [
-    "https://testv3.gnusocial.rocks/actor/42/subscribers"
+    "https://instance.gnusocial.test/actor/42/subscribers"
   ]
 }

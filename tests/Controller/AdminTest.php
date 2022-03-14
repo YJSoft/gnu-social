@@ -21,7 +21,7 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace App\Tests\Controller;
+namespace App\Test\Controller;
 
 use App\Core\DB\DB;
 use App\Entity\LocalUser;

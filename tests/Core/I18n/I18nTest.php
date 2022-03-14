@@ -19,15 +19,15 @@ declare(strict_types = 1);
 // along with GNU social.  If not, see <http://www.gnu.org/licenses/>.
 // }}}
 
-namespace App\Tests\Core\I18n;
+namespace App\Test\Core\I18n;
 
 use function App\Core\I18n\_m;
 use App\Core\I18n\I18n;
+use App\Util\GNUsocialTestCase;
 use InvalidArgumentException;
 use Jchook\AssertThrows\AssertThrows;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-class I18nTest extends KernelTestCase
+class I18nTest extends GNUsocialTestCase
 {
     use AssertThrows;
 

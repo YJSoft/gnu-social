@@ -36,12 +36,14 @@ use App\Core\GNUsocial;
 use Functional as F;
 use ReflectionClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 class GNUsocialTestCase extends WebTestCase
 {
     private static GNUsocial $social;
+    protected static TestContainer|null $container = null;
 
     /**
      * Provide our own initialization for testing
@@ -62,10 +64,10 @@ class GNUsocialTestCase extends WebTestCase
 
     private static function do_setup()
     {
-        $container = self::$kernel->getContainer()->get('test.service_container');
-        $services  = F\map(
+        static::$container = self::$kernel->getContainer()->get('test.service_container');
+        $services          = F\map(
             (new ReflectionClass(GNUsocial::class))->getMethod('__construct')->getParameters(),
-            fn ($p) => $container->get((string) $p->getType()),
+            fn ($p) => static::$container->get((string) $p->getType()),
         );
         self::$social = new GNUsocial(...$services);
     }

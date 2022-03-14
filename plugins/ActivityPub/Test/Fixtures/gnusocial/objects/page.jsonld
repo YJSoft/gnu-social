@@ -19,9 +19,9 @@
       }
     }
   ],
-  "id": "https://testv3.gnusocial.rocks/object/note/1338",
+  "id": "https://instance.gnusocial.test/object/note/1338",
   "published": "2022-03-01T22:44:29+00:00",
-  "attributedTo": "https://testv3.gnusocial.rocks/actor/42",
+  "attributedTo": "https://instance.gnusocial.test/actor/42",
   "name": "hello, world.",
   "content": "<p>This is an interesting page.</p>",
   "mediaType": "text/html",
@@ -31,12 +31,12 @@
   },
   "attachment": [],
   "tag": [],
-  "inConversation": "https://testv3.gnusocial.rocks/conversation/1338",
+  "inConversation": "https://instance.gnusocial.test/conversation/1338",
   "to": [
     "https://www.w3.org/ns/activitystreams#Public"
   ],
   "cc": [
-    "https://testv3.gnusocial.rocks/actor/42/subscribers",
-    "https://testv3.gnusocial.rocks/actor/21"
+    "https://instance.gnusocial.test/actor/42/subscribers",
+    "https://instance.gnusocial.test/actor/21"
   ]
 }

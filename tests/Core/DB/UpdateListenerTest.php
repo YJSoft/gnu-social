@@ -19,7 +19,7 @@ declare(strict_types = 1);
 // along with GNU social.  If not, see <http://www.gnu.org/licenses/>.
 // }}}
 
-namespace App\Tests\Core\DB;
+namespace App\Test\Core\DB;
 
 use App\Core\DB\DB;
 use App\Core\DB\UpdateListener;

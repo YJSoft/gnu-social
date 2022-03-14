@@ -19,7 +19,7 @@ declare(strict_types = 1);
 // along with GNU social.  If not, see <http://www.gnu.org/licenses/>.
 // }}}
 
-namespace App\Tests\Core\DB;
+namespace App\Test\Core\DB;
 
 use App\Core\ActorLocalRoles;
 use App\Core\DB\DB;
@@ -66,7 +66,7 @@ class DBTest extends GNUsocialTestCase
     {
         static::bootKernel();
         $actor = DB::findOneBy('actor', ['nickname' => 'taken_user']);
-        static::assertTrue($actor instanceof Actor);
+        static::assertInstanceOf(Actor::class, $actor);
 
         static::assertThrows(DuplicateFoundException::class, fn () => DB::findOneBy('actor', ['is_null' => 'bio']));
         static::assertThrows(NotFoundException::class, fn () => DB::findOneBy('actor', ['nickname' => 'nickname_not_in_use']));
@@ -86,6 +86,6 @@ class DBTest extends GNUsocialTestCase
         $id    = DB::persistWithSameId($actor, $user, fn ($id) => $id);
         static::assertTrue($id != 0);
         static::assertTrue($actor->getId() == $id);
-        static::assertTrue($user->getId() == $id);
+        static::assertTrue($user->getId()  == $id);
     }
 }
