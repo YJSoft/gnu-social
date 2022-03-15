@@ -32,6 +32,9 @@ class ActivityPubFixtures extends Fixture
         $person_path = self::fixturesPath('objects/person.jsonld', $ontology);
         $person      = Actor::fromJson(fread(fopen($person_path, 'r'), filesize($person_path)));
         DB::flush();
+        $another_person_path = self::fixturesPath('objects/another_person.jsonld', $ontology);
+        $another_person      = Actor::fromJson(fread(fopen($another_person_path, 'r'), filesize($another_person_path)));
+        DB::flush();
         $group_path = self::fixturesPath('objects/group.jsonld', $ontology);
         $group      = Actor::fromJson(fread(fopen($group_path, 'r'), filesize($group_path)));
         DB::flush();
@@ -45,6 +48,9 @@ class ActivityPubFixtures extends Fixture
         DB::flush();
         $reply_path = self::fixturesPath('objects/reply.jsonld', $ontology);
         $reply      = Note::fromJson(fread(fopen($reply_path, 'r'), filesize($reply_path)));
+        DB::flush();
+        $note_with_mention_path = self::fixturesPath('objects/note_with_mention.jsonld', $ontology);
+        $note_with_mention      = Note::fromJson(fread(fopen($note_with_mention_path, 'r'), filesize($note_with_mention_path)));
         DB::flush();
 
         // Load Activities
