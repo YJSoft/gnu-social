@@ -435,7 +435,7 @@ abstract class Formatting
      *
      * @return array [partially-rendered HTML, array of mentions]
      */
-    public static function linkifyMentions(string $text, Actor $author, string $locale): array
+    public static function linkifyMentions(string $text, Actor $author, ?string $locale): array
     {
         $mentions = self::findMentions($text, $author);
 
