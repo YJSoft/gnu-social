@@ -104,7 +104,7 @@ class Group extends Component
                 case 'group_actor_view_nickname':
                     return LocalGroup::getActorByNickname($identifier);
                 case 'group_actor_view_id':
-                    return Actor::getById($identifier);
+                    return Actor::getById((int) $identifier);
             }
         }
         return null;
