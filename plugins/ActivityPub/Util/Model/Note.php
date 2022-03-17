@@ -466,6 +466,9 @@ class Note extends Model
             ];
         }
 
+        // Language
+        $attr['@context'][] = ['@language' => $object->getLanguageLocale() ?? 'und'];
+
         $type = self::jsonToType($attr);
         Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
         return $type->toJson($options);
