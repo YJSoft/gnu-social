@@ -38,11 +38,12 @@ class GSObjectPageTest extends GNUsocialTestCase
 
         $actor_uri  = 'https://instance.gnusocial.test/actor/42';
         $object_uri = 'https://instance.gnusocial.test/object/note/1338';
+        $group_uri  = 'https://instance.gnusocial.test/actor/21';
         $page       = ActivityPub::getObjectByUri($object_uri, try_online: false);
         static::assertInstanceOf(Note::class, $page);
 
         static::assertSame(Explorer::getOneFromUri($actor_uri)->getId(), $page->getActorId());
-        static::assertSame('text/plain', $page->getContentType());
+        static::assertSame('text/markdown', $page->getContentType());
         static::assertSame('This is an interesting page.', $page->getContent());
         static::assertSame('<p>This is an interesting page.</p>', $page->getRendered());
         static::assertSame('ActivityPub', $page->getSource());
@@ -50,7 +51,7 @@ class GSObjectPageTest extends GNUsocialTestCase
         static::assertFalse($page->getIsLocal());
         static::assertSame(VisibilityScope::EVERYWHERE, $page->getScope());
         static::assertSame($object_uri, $page->getUrl());
-        static::assertNull($page->getLanguageId());
+        static::assertSame('en', $page->getLanguageLocale());
         static::assertSame('page', $page->getType());
         static::assertSame('hello, world.', $page->getTitle());
 
@@ -59,6 +60,8 @@ class GSObjectPageTest extends GNUsocialTestCase
         static::assertSame($object_uri, $ap_object->getObjectUri());
         static::assertSame($page->getId(), $ap_object->getObjectId());
 
-        //dd($page->getAttentionTargets(), $page->getMentionTargets());
+        static::assertCount(1, $attT = $page->getAttentionTargets());
+        static::assertObjectEquals(Explorer::getOneFromUri($group_uri, try_online: false), $attT[0]);
+        static::assertSame([], $page->getMentionTargets());
     }
 }
