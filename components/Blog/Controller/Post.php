@@ -146,7 +146,6 @@ class Post extends Controller
                         locale: $data['language'],
                         scope: VisibilityScope::from($data['visibility']),
                         attentions: [(int) $data['in']],
-                        reply_to: $data['reply_to_id'],
                         attachments: $data['attachments'],
                         process_note_content_extra_args: $extra_args,
                         title: $data['title'],
