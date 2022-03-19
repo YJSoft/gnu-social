@@ -13,16 +13,24 @@ use App\Entity\Note;
 use Component\Conversation\Conversation;
 use Component\Group\Entity\GroupMember;
 use Component\Group\Entity\LocalGroup;
+use Component\Language\Entity\Language;
 use Component\Notification\Entity\Attention;
 use Component\Notification\Entity\Notification;
 use Component\Subscription\Entity\ActorSubscription;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\Intl\Locales;
 
 class CoreFixtures extends Fixture
 {
     public function load(ObjectManager $manager)
     {
+        // Populate Initial Language values
+        foreach (Locales::getNames() as $key => $name) {
+            $manager->persist(Language::create(['locale' => $key, 'short_display' => $key, 'long_display' => $name]));
+        }
+        $manager->flush();
+
         $actors         = [];
         $local_entities = [];
         foreach ([
