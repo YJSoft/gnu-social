@@ -63,5 +63,8 @@ class ActivityPubFixtures extends Fixture
         $create_reply_path = self::fixturesPath('activities/create_reply.jsonld', $ontology);
         $create_reply      = Activity::fromJson(fread(fopen($create_reply_path, 'r'), filesize($create_reply_path)));
         DB::flush();
+        $like_note_path = self::fixturesPath('activities/like_note.jsonld', $ontology);
+        $like_note      = Activity::fromJson(fread(fopen($like_note_path, 'r'), filesize($like_note_path)));
+        DB::flush();
     }
 }
