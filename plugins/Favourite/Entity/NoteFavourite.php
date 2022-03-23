@@ -110,11 +110,11 @@ class NoteFavourite extends Entity
             self::cacheKeys($note)['favourites-actors'],
             fn () => DB::dql(
                 <<<'EOF'
-                       select a from actor a
-                       inner join note_favourite nf
-                       with a.id = nf.actor_id
-                       where nf.note_id = :note_id
-                       order by nf.created DESC
+                       SELECT a FROM actor AS a
+                       INNER JOIN note_favourite AS nf
+                       WITH a.id = nf.actor_id
+                       WHERE nf.note_id = :note_id
+                       ORDER BY nf.created DESC
                     EOF,
                 ['note_id' => $note->getId()],
             ),

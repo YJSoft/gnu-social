@@ -143,9 +143,9 @@ class ActivityPub extends Plugin
         );
 
         DB::flush();
-        if ($ap_act->getToNotifyTargets() !== []) {
-            if (Event::handle('ActivityPubNewNotification', [$actor, $ap_act->getActivity(), $ap_act->getAttentionTargets(), _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
-                Event::handle('NewNotification', [$actor, $ap_act->getActivity(), $ap_act->getAttentionTargets(), _m('{actor_id} triggered a notification via ActivityPub.', ['{nickname}' => $actor->getId()])]);
+        if (($att_targets = $ap_act->getAttentionTargets()) !== []) {
+            if (Event::handle('ActivityPubNewNotification', [$actor, ($act = $ap_act->getActivity()), $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
+                Event::handle('NewNotification', [$actor, $act, $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{nickname}' => $actor->getId()])]);
             }
         }
 
@@ -468,7 +468,7 @@ class ActivityPub extends Plugin
         try {
             if (FreeNetworkActorProtocol::canIAddr('activitypub', $addr = Discovery::normalize($target))) {
                 $ap_actor = DB::wrapInTransaction(fn () => ActivitypubActor::getByAddr($addr));
-                $actor    = Actor::getById($ap_actor->getActorId());
+                $actor = Actor::getById($ap_actor->getActorId());
                 FreeNetworkActorProtocol::protocolSucceeded('activitypub', $actor->getId(), $addr);
                 return Event::stop;
             } else {
