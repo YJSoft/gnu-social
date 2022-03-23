@@ -12,5 +12,5 @@
 	"cc": [
 		"https://instance.gnusocial.test/actor/42"
 	],
-	"object": "https://ds9.lemmy.ml/post/11202"
+	"object": "https://instance.gnusocial.test/object/note/1337"
 }

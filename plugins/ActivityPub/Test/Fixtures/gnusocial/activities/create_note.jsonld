@@ -17,6 +17,9 @@
         "@id": "gs:inConversation",
         "@type": "@id"
       }
+    },
+    {
+        "@language": "en"
     }
   ],
   "id": "https://instance.gnusocial.test/activity/1337",

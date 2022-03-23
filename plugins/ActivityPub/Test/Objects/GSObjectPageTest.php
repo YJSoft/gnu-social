@@ -51,7 +51,7 @@ class GSObjectPageTest extends GNUsocialTestCase
         static::assertFalse($page->getIsLocal());
         static::assertSame(VisibilityScope::EVERYWHERE, $page->getScope());
         static::assertSame($object_uri, $page->getUrl());
-        static::assertSame('en', $page->getLanguageLocale());
+        static::assertNull($page->getLanguageLocale());
         static::assertSame('page', $page->getType());
         static::assertSame('hello, world.', $page->getTitle());
 
