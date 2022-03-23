@@ -51,7 +51,7 @@ class OEmbed extends Controller
     /**
      * Handle OEmbed server requests
      */
-    protected function handle(Request $request)
+    public function handle(Request $request)
     {
         throw new NotImplementedException();
         // $url      = $this->trimmed('url');

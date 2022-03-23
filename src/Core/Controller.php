@@ -81,13 +81,25 @@ abstract class Controller extends AbstractController implements EventSubscriberI
      */
     public function __invoke(Request $request)
     {
-        $class         = static::class;
-        $method        = 'on' . ucfirst(mb_strtolower($request->getMethod()));
-        $attributes    = array_diff_key($request->attributes->get('_route_params'), array_flip(['_format', '_fragment', '_locale', 'template', 'accept', 'is_system_path']));
+        $class      = static::class;
+        $method     = 'on' . ucfirst(mb_strtolower($request->getMethod()));
+        $attributes = array_diff_key($request->attributes->get('_route_params'), array_flip(['_format', '_fragment', '_locale', 'template', 'accept', 'is_system_path']));
         if (method_exists($class, $method)) {
             return $this->{$method}($request, ...$attributes);
         }
 
+        return $this->handle($request, ...$attributes);
+    }
+
+    public function handle(Request $request)
+    {
+        $class  = static::class;
+        $method = 'on' . ucfirst(mb_strtolower($request->getMethod()));
+        if (method_exists($class, $method)) {
+            return $this->{$method}($request);
+        }
+
+        $attributes = array_diff_key($request->attributes->get('_route_params'), array_flip(['_format', '_fragment', '_locale', 'template', 'accept', 'is_system_path']));
         return $this->handle($request, ...$attributes);
     }
 
