@@ -135,6 +135,9 @@ parameters:
       max_px: 64000
       max_file_size: 4000000
 
+    plugin_webhooks:
+      method: post
+
     theme:
       server:
       ssl:
