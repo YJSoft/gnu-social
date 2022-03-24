@@ -112,8 +112,9 @@ class Subscription extends Component
                 \is_int($subject) ? $subject : Actor::getById($subscriber_id),
                 $activity,
                 [$subscribed_id],
-                _m('{subject} subscribed to {object}.', ['{subject}' => $activity->getActorId(), '{object}' => $activity->getObjectId()]),
+                $reason = _m('{subject} subscribed to {object}.', ['{subject}' => $activity->getActorId(), '{object}' => $activity->getObjectId()]),
             ]);
+            Event::handle('NewSubscriptionEnd', [$subject, $activity, $object, $reason]);
         }
         return $activity;
     }
