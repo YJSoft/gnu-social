@@ -376,6 +376,7 @@ class Note extends Model
                 default => throw new Exception('Unsupported note type.')
             }),
             'id'             => $object->getUrl(),
+            'url'            => $object->getUrl(),
             'published'      => $object->getCreated()->format(DateTimeInterface::RFC3339),
             'attributedTo'   => $object->getActor()->getUri(Router::ABSOLUTE_URL),
             'name'           => $object->getTitle(),
