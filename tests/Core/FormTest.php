@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace App\Test\Core;
 
 use App\Core\ActorLocalRoles;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Form;
 use App\Entity\Actor;
 use App\Util\Exception\ServerException;

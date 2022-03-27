@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace Component\Circle\Controller;
 
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Router\Router;
 use App\Entity\Actor;
 use App\Entity\LocalUser;

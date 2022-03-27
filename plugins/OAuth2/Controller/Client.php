@@ -34,7 +34,7 @@ declare(strict_types = 1);
 namespace Plugin\OAuth2\Controller;
 
 use App\Core\Controller;
-use App\Core\DB\DB;
+use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Util\Exception\ClientException;

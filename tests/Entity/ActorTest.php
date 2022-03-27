@@ -22,7 +22,7 @@ declare(strict_types = 1);
 namespace App\Tests\Entity;
 
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Entity\Actor;
 use App\Util\GNUsocialTestCase;
 use Component\Circle\Entity\ActorTag;

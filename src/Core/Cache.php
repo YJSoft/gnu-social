@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;

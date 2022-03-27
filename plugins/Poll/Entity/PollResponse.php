@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\Entity;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Entity;
 use DateTimeInterface;
 

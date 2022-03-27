@@ -44,7 +44,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\I18n\I18n;
 use App\Core\Queue\Queue;
 use App\Core\Router\Router;

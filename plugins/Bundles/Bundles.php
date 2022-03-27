@@ -22,7 +22,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Modules\Plugin;
 use App\Entity\Actor;
 use Component\Collection\Util\MetaCollectionTrait;

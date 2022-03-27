@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\AttachmentShowRelated;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Util\Common;

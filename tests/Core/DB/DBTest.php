@@ -22,7 +22,7 @@ declare(strict_types = 1);
 namespace App\Test\Core\DB;
 
 use App\Core\ActorLocalRoles;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Util\Exception\DuplicateFoundException;

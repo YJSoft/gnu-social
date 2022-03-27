@@ -33,7 +33,7 @@ declare(strict_types = 1);
 
 namespace Plugin\OAuth2\Repository;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use Plugin\OAuth2\Entity;

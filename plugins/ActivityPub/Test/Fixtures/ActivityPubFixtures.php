@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Test\Fixtures;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Plugin\ActivityPub\Util\Model\Activity;

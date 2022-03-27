@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ProfileColor\Controller;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Util\Common;

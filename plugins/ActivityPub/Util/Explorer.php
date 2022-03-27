@@ -32,7 +32,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\HTTPClient;
 use App\Core\Log;
 use App\Entity\Actor;

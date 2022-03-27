@@ -22,7 +22,7 @@ declare(strict_types = 1);
 namespace Plugin\RelatedTags;
 
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use Component\Circle\Entity\ActorTag;

@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Test\Core;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use BadMethodCallException;

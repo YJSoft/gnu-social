@@ -23,7 +23,7 @@ declare(strict_types = 1);
 namespace Plugin\ProfileColor;
 
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router\RouteLoader;

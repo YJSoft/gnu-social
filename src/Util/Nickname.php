@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Util;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Entity\LocalUser;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\DuplicateFoundException;

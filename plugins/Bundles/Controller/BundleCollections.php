@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles\Controller;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Router\Router;
 use Component\Collection\Util\Controller\MetaCollectionController;
 use Plugin\Bundles\Entity\BundleCollection;

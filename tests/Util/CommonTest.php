@@ -21,7 +21,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Security;
 use App\Entity\Actor;
 use App\Entity\LocalUser;

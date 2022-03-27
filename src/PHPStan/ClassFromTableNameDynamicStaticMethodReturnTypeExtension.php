@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\PHPStan;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
@@ -22,7 +22,7 @@ class ClassFromTableNameDynamicStaticMethodReturnTypeExtension implements Dynami
 
     public function getClass(): string
     {
-        return \App\Core\DB\DB::class;
+        return \App\Core\DB::class;
     }
 
     public function isStaticMethodSupported(MethodReflection $methodReflection): bool

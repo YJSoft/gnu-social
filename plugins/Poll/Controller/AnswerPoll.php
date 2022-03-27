@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\Controller;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Form;
 use App\Util\Common;
 use App\Util\Exception\InvalidFormException;

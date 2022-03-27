@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use App\Core\Controller;
-use App\Core\DB\DB;
+use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Entity\Activity;
 use App\Util\Common;

@@ -23,7 +23,7 @@ namespace Plugin\DeleteNote;
 
 use ActivityPhp\Type\AbstractObject;
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Event;
 use function App\Core\I18n\_m;
 use App\Core\Modules\NoteHandlerPlugin;

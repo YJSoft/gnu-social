@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Directory\Controller;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Entity\Actor;
 use App\Util\Common;
@@ -110,7 +110,7 @@ class Directory extends CircleController
         // -------- *** --------
 
         // -------- Start setting up the queries --------
-        $actor_query_fn  = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit, offset: $offset);
+        $actor_query_fn = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit, offset: $offset);
         $minmax_query_fn = $general_query_fn_fn(func: $order_by_op === 'ASC' ? 'MAX' : 'MIN', order: $order_by_op);
         $count_query_fn  = $general_query_fn_fn(func: 'COUNT', order: $order_by_op);
         // -------- *** --------

@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Test\Fixtures;
 
 use App\Core\ActorLocalRoles;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\GSFile;
 use App\Entity\Activity;
 use App\Entity\Actor;

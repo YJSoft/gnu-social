@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Entity;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Entity;
 use Component\Notification\Entity\Attention;
 use Component\Notification\Entity\Notification;

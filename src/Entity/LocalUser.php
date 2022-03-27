@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace App\Entity;
 
 use App\Core\Cache;
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Entity;
 use App\Core\ActorLocalRoles;
 use App\Util\Common;

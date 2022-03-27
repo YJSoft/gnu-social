@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Util\Common;
 use App\Util\Exception\DuplicateFoundException;

@@ -31,7 +31,7 @@ declare(strict_types = 1);
 
 namespace Component\Collection\Util;
 
-use App\Core\DB\DB;
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
@@ -137,7 +137,7 @@ trait MetaCollectionTrait
         if ($add_form->isSubmitted() && $add_form->isValid()) {
             $selected = $add_form->getData()['collections'];
             $removed  = array_filter($already_selected, fn ($x) => !\in_array($x, $selected));
-            $added    = array_filter($selected, fn ($x) => !\in_array($x, $already_selected));
+            $added = array_filter($selected, fn ($x) => !\in_array($x, $already_selected));
             if (\count($removed) > 0) {
                 $this->removeItem($user, $vars, $removed, $collections);
             }
