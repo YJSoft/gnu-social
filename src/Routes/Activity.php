@@ -35,12 +35,12 @@ declare(strict_types = 1);
 namespace App\Routes;
 
 use App\Controller as C;
-use App\Core\Router\RouteLoader;
+use App\Core\Router;
 
 abstract class Activity
 {
     public const LOAD_ORDER = 11;
-    public static function load(RouteLoader $r): void
+    public static function load(Router $r): void
     {
         $r->connect('activity_view', '/activity/{id<\d+>}', [C\Activity::class, 'ActivityShow']);
     }

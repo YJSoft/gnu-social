@@ -33,7 +33,7 @@ declare(strict_types = 1);
 namespace App\Twig;
 
 use App\Core\Event;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\Feed;
 use App\Entity\Note;

@@ -35,7 +35,7 @@ declare(strict_types = 1);
 namespace App\Util;
 
 use App\Core\I18n\I18n;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Core\Security;
 use App\Entity\Actor;
 use App\Entity\LocalUser;

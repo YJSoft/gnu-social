@@ -23,8 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Test\Core;
 
-use App\Core\Router\RouteLoader;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Util\GNUsocialTestCase;
 use ReflectionClass;
 use Symfony\Component\Routing\Route as SRoute;
@@ -34,7 +33,7 @@ class RouterTest extends GNUsocialTestCase
     public function testRouter()
     {
         parent::bootKernel();
-        $rl = new RouteLoader();
+        $rl = new Router();
         $rl->load('', null); // parameters ignored
 
         $rl->connect(id: 'test_route', uri_path: '/test/{id<\d+>}', target: []);

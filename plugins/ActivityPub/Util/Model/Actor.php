@@ -39,7 +39,7 @@ use App\Core\Event;
 use App\Core\GSFile;
 use App\Core\HTTPClient;
 use App\Core\Log;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Actor as GSActor;
 use App\Util\Exception\ServerException;
 use App\Util\TemporaryFile;

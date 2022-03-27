@@ -36,12 +36,12 @@ declare(strict_types = 1);
 namespace App\Routes;
 
 use App\Controller as C;
-use App\Core\Router\RouteLoader;
+use App\Core\Router;
 
 abstract class Note
 {
     public const LOAD_ORDER = 40;
-    public static function load(RouteLoader $r): void
+    public static function load(Router $r): void
     {
         $r->connect('note_view', '/object/note/{id<\d+>}', [C\Note::class, 'NoteShow']);
     }

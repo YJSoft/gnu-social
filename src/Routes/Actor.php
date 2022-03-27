@@ -36,13 +36,13 @@ declare(strict_types = 1);
 namespace App\Routes;
 
 use App\Controller as C;
-use App\Core\Router\RouteLoader;
+use App\Core\Router;
 
 abstract class Actor
 {
     public const LOAD_ORDER = 30;
 
-    public static function load(RouteLoader $r): void
+    public static function load(Router $r): void
     {
         $r->connect(id: 'actor_view_id', uri_path: '/actor/{id<\d+>}', target: [C\ActorProfile::class, 'actorViewId']);
     }

@@ -37,7 +37,7 @@ use ActivityPhp\Type\AbstractObject;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Log;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Activity as GSActivity;
 use App\Util\Common;
 use App\Util\Exception\ClientException;

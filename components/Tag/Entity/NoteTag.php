@@ -24,7 +24,7 @@ namespace Component\Tag\Entity;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\Note;
 use Component\Language\Entity\Language;

@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use App\Core\Controller;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Actor;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Request;

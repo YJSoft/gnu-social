@@ -26,7 +26,7 @@ use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Event;
 use function App\Core\I18n\_m;
-use App\Core\Router\Router;
+use App\Core\Router;
 use DateTimeInterface;
 
 /**

@@ -31,7 +31,7 @@ declare(strict_types = 1);
  * @author    Miguel Dantas
  * @author    Hugo Sales <hugo@hsal.es>
  * @author    Diogo Peralta Cordeiro <mail@diogo.site>
- * @copyright 2014-2021 Free Software Foundation, Inc http://www.fsf.org
+ * @copyright 2014-2022 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 
@@ -45,8 +45,7 @@ use App\Core\HTTPClient;
 use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Modules\Plugin;
-use App\Core\Router\RouteLoader;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -108,11 +107,11 @@ class Embed extends Plugin
      * This code executes when GNU social creates the page routing, and we hook
      * on this event to add our action handler for Embed.
      *
-     * @param RouteLoader $m the router that was initialized
+     * @param Router $m the router that was initialized
      *
      * @throws Exception
      */
-    public function onAddRoute(RouteLoader $m): bool
+    public function onAddRoute(Router $m): bool
     {
         $m->connect('oembed', 'main/oembed', Controller\OEmbed::class);
         return Event::next;

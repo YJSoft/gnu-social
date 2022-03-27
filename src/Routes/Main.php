@@ -37,14 +37,14 @@ declare(strict_types = 1);
 namespace App\Routes;
 
 use App\Controller as C;
-use App\Core\Router\RouteLoader;
+use App\Core\Router;
 use Symfony\Bundle\FrameworkBundle\Controller\RedirectController;
 
 abstract class Main
 {
     public const LOAD_ORDER = 10;
 
-    public static function load(RouteLoader $r): void
+    public static function load(Router $r): void
     {
         $r->connect('security_login', '/main/login', [C\Security::class, 'login']);
         $r->connect('security_logout', '/main/logout', [C\Security::class, 'logout']);

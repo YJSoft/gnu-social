@@ -28,7 +28,7 @@ use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Event;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\NicknameException;
 use App\Util\Exception\NotFoundException;

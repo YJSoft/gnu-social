@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace Component\Person\tests\Controller;
 
 use App\Core\DB;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use Jchook\AssertThrows\AssertThrows;

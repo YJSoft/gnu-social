@@ -29,7 +29,7 @@ use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Event;
 use App\Core\Log;
-use App\Core\Router\Router;
+use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Util\Common;
 use App\Util\Exception\BugFoundException;

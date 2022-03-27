@@ -25,7 +25,7 @@ namespace Component\Conversation\Entity;
 
 use App\Core\DB;
 use App\Core\Entity;
-use App\Core\Router\Router;
+use App\Core\Router;
 
 /**
  * Entity class for Conversations

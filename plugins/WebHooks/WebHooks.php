@@ -27,7 +27,7 @@ use App\Core\HTTPClient;
 use App\Core\Log;
 use App\Core\Modules\Plugin;
 use App\Core\Queue;
-use App\Core\Router\RouteLoader;
+use App\Core\Router;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
@@ -43,7 +43,7 @@ class WebHooks extends Plugin
 {
     public const controller_route = 'webhook';
 
-    public function onAddRoute(RouteLoader $r)
+    public function onAddRoute(Router $r)
     {
         $r->connect(self::controller_route, '/webhook-settings', C\WebHooks::class);
     }
