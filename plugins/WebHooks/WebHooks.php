@@ -26,7 +26,7 @@ use App\Core\Event;
 use App\Core\HTTPClient;
 use App\Core\Log;
 use App\Core\Modules\Plugin;
-use App\Core\Queue\Queue;
+use App\Core\Queue;
 use App\Core\Router\RouteLoader;
 use App\Entity\Activity;
 use App\Entity\Actor;

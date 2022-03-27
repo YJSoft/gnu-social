@@ -26,12 +26,14 @@ declare(strict_types = 1);
  * @category Wrapper
  *
  * @author    Hugo Sales <hugo@hsal.es>
- * @copyright 2020-2021 Free Software Foundation, Inc http://www.fsf.org
+ * @copyright 2020-2022 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 
-namespace App\Core\Queue;
+namespace App\Core;
 
+use App\Core\Queue\MessageHigh;
+use App\Core\Queue\MessageLow;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 abstract class Queue
