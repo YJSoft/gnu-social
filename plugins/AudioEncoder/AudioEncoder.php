@@ -43,7 +43,7 @@ use SplFileInfo;
 
 class AudioEncoder extends Plugin
 {
-    public function version(): string
+    public static function version(): string
     {
         return '0.1.0';
     }

@@ -49,7 +49,7 @@ use SplFileInfo;
 
 class VideoEncoder extends Plugin
 {
-    public function version(): string
+    public static function version(): string
     {
         return '1.0.0';
     }

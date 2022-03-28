@@ -16,7 +16,7 @@ abstract class Plugin extends Module
 {
     public const MODULE_TYPE = 'plugin';
 
-    public function version(): string
+    public static function version(): string
     {
         return GNUSOCIAL_BASE_VERSION;
     }
