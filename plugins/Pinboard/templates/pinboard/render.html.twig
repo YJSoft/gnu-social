@@ -1,4 +1,5 @@
-<details>
-    <summary><a href="{{ url }}" rel="noopener noreferrer" title="{{ title }}"></a></summary> {# User provided title, do not translate #}
-    {{ description }} {# Likewise for the description, which may be empty#}
+<details class="details-summary-title">
+    <summary>{{ title }}</summary> {# User provided title, do not translate #}
+    <a href="{{ url }}" rel="noopener noreferrer">{{ url }}</a>
+    <p>{{ description }}</p> {# Likewise for the description, which may be empty #}
 </details>

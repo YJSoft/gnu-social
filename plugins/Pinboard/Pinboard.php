@@ -44,13 +44,37 @@ class Pinboard extends Plugin
         $r->connect(
             'pinboard_posts_update',
             '/pinboard/v1/posts/update',
-            [C\API::class, 'posts_update'],
+            [C\APIv1::class, 'posts_update'],
         );
 
         $r->connect(
             'pinboard_posts_add',
             '/pinboard/v1/posts/add',
-            [C\API::class, 'posts_add'],
+            [C\APIv1::class, 'posts_add'],
+        );
+
+        $r->connect(
+            'pinboard_posts_delete',
+            '/pinboard/v1/posts/delete',
+            [C\APIv1::class, 'posts_delete'],
+        );
+
+        $r->connect(
+            'pinboard_posts_get',
+            '/pinboard/v1/posts/get',
+            [C\APIv1::class, 'posts_get'],
+        );
+
+        $r->connect(
+            'pinboard_posts_recent',
+            '/pinboard/v1/posts/recent',
+            [C\APIv1::class, 'posts_recent'],
+        );
+
+        $r->connect(
+            'pinboard_posts_all',
+            '/pinboard/v1/posts/all',
+            [C\APIv1::class, 'posts_all'],
         );
 
         return Event::next;
