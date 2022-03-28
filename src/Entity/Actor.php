@@ -385,14 +385,14 @@ class Actor extends Entity
         EOF, ['self' => $this->getId()]);
     }
 
-    public function getSubscriptionsUrl(): string
+    public function getSubscriptionsUrl(int $type = Router::ABSOLUTE_PATH): string
     {
-        return Router::url('actor_subscriptions_id', ['id' => $this->getId()]);
+        return Router::url(id: 'actor_subscriptions_id', args: ['id' => $this->getId()], type: $type);
     }
 
-    public function getSubscribersUrl(): string
+    public function getSubscribersUrl(int $type = Router::ABSOLUTE_PATH): string
     {
-        return Router::url('actor_subscribers_id', ['id' => $this->getId()]);
+        return Router::url(id: 'actor_subscribers_id', args: ['id' => $this->getId()], type: $type);
     }
 
     /**

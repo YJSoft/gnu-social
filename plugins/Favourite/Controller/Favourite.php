@@ -29,6 +29,7 @@ use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Router\Router;
+use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;
@@ -40,6 +41,7 @@ use App\Util\Exception\NoSuchNoteException;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use Component\Collection\Util\Controller\FeedController;
+use Component\Notification\Entity\Attention;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -77,8 +79,14 @@ class Favourite extends FeedController
 
         if ($form_add_to_favourite->isSubmitted()) {
             if (!\is_null($activity = \Plugin\Favourite\Favourite::favourNote(note_id: $id, actor_id: $actor_id))) {
+                $actor = Actor::getById($actor_id);
+                foreach ($actor->getSubscribers() as $subscriber) {
+                    $target_id = $subscriber->getId();
+                    DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $target_id]));
+                    $effective_attentions[$target_id] = $subscriber;
+                }
                 DB::flush();
-                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, $activity->getAttentionTargets(), _m('{actor_id} favoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
+                Event::handle('NewNotification', [$actor, $activity, $activity->getAttentionTargets(), _m('{actor_id} favoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
             } else {
                 throw new ClientException(_m('Note already favoured!'));
             }
@@ -137,8 +145,14 @@ class Favourite extends FeedController
         $form_remove_favourite->handleRequest($request);
         if ($form_remove_favourite->isSubmitted()) {
             if (!\is_null($activity = \Plugin\Favourite\Favourite::unfavourNote(note_id: $id, actor_id: $actor_id))) {
+                $actor = Actor::getById($actor_id);
+                foreach ($actor->getSubscribers() as $subscriber) {
+                    $target_id = $subscriber->getId();
+                    DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $target_id]));
+                    $effective_attentions[$target_id] = $subscriber;
+                }
                 DB::flush();
-                Event::handle('NewNotification', [$actor = Actor::getById($actor_id), $activity, $activity->getAttentionTargets(), _m('{actor_id} unfavoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
+                Event::handle('NewNotification', [$actor, $activity, $activity->getAttentionTargets(), _m('{actor_id} unfavoured note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
             } else {
                 throw new ClientException(_m('Note already unfavoured!'));
             }
