@@ -21,7 +21,7 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace Component\Blog\Controller;
+namespace Plugin\Blog\Controller;
 
 use App\Core\ActorLocalRoles;
 use App\Core\Controller;

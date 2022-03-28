@@ -20,18 +20,31 @@ declare(strict_types = 1);
 
 // }}}
 
-namespace Component\Blog;
+namespace Plugin\Blog;
 
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
-use Component\Blog\Controller as C;
+use App\Util\Common;
+use App\Util\HTML;
+use Plugin\Blog\Controller as C;
+use function App\Core\I18n\_m;
 
 class Blog extends Plugin
 {
     public function onAddRoute(Router $r): bool
     {
         $r->connect(id: 'blog_post', uri_path: '/blog/post', target: [C\Post::class, 'makePost']);
+        return Event::next;
+    }
+
+    public function onAppendCardProfile(array $vars, array &$res): bool
+    {
+        $actor = Common::actor();
+        $group = $vars['actor'];
+        if (!\is_null($actor) && $group->isGroup()) {
+            $res[] = HTML::html(['a' => ['attrs' => ['href' => Router::url('blog_post', ['in' => $group->getId()]), 'title' => _m('Make a new blog post'), 'class' => 'profile-extra-actions'], _m('Post in blog')]]);
+        }
         return Event::next;
     }
 }
