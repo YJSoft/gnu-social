@@ -97,8 +97,8 @@ class Circle extends Component
     {
         if ($section === 'profile' && \in_array($request->get('_route'), ['person_actor_settings', 'group_actor_settings'])) {
             $tabs[] = [
-                'title'      => 'Self tags',
-                'desc'       => 'Add or remove tags on yourself',
+                'title'      => _m('Self tags'),
+                'desc'       => _m('Add or remove tags to this actor'),
                 'id'         => 'settings-self-tags',
                 'controller' => CircleController\SelfTagsSettings::settingsSelfTags($request, Actor::getById((int) $request->get('id')), 'settings-self-tags-details'),
             ];
