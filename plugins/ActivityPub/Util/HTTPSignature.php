@@ -30,6 +30,7 @@ namespace Plugin\ActivityPub\Util;
 use App\Entity\Actor;
 use DateTime;
 use Exception;
+use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
 
 class HTTPSignature
@@ -91,7 +92,7 @@ class HTTPSignature
             'Date'             => $date->format('D, d M Y H:i:s \G\M\T'),
             'Host'             => parse_url($url, \PHP_URL_HOST),
             'Accept'           => 'application/ld+json; profile="https://www.w3.org/ns/activitystreams", application/activity+json, application/json',
-            'User-Agent'       => 'GNU social ActivityPub Plugin - ' . GNUSOCIAL_ENGINE_URL,
+            'User-Agent'       => 'GNU social ActivityPub Plugin - v' . ActivityPub::version() . ' - ' . GNUSOCIAL_ENGINE_URL,
             'Content-Type'     => 'application/activity+json',
         ];
 

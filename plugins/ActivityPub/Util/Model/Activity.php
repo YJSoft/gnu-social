@@ -175,8 +175,12 @@ class Activity extends Model
         }
 
         $attr = [
-            'type'      => $gs_verb_to_activity_streams_two_verb,
-            '@context'  => ActivityPub::$activity_streams_two_context,
+            'type'       => $gs_verb_to_activity_streams_two_verb,
+            '@context'   => ActivityPub::$activity_streams_two_context,
+            'instrument' => Type::create('Service', [
+                'name' => 'GNU social ActivityPub Plugin - v' . ActivityPub::version(),
+                'url'  => GNUSOCIAL_ENGINE_URL,
+            ]),
             'id'        => Router::url('activity_view', ['id' => $object->getId()], Router::ABSOLUTE_URL),
             'published' => $object->getCreated()->format(DateTimeInterface::RFC3339),
             'actor'     => $object->getActor()->getUri(Router::ABSOLUTE_URL),
