@@ -51,12 +51,12 @@ class EntityTest extends GNUsocialTestCase
 
     public function testCreateOrUpdate()
     {
-        [$user, $is_update] = LocalUser::createOrUpdate(['nickname' => 'taken_user']);
+        [$user, $is_update] = LocalUser::checkExistingAndCreateOrUpdate(['nickname' => 'taken_user']);
         static::assertNotNull($user);
         static::assertTrue($is_update);
-        [, $is_update] = LocalUser::createOrUpdate(['nickname' => 'taken_user', 'outgoing_email' => 'foo@bar']);
+        [, $is_update] = LocalUser::checkExistingAndCreateOrUpdate(['nickname' => 'taken_user', 'outgoing_email' => 'foo@bar']);
         static::assertFalse($is_update);
-        [$user, $is_update] = LocalUser::createOrUpdate(['nickname' => 'taken_user', 'outgoing_email' => 'foo@bar'], find_by_keys: ['nickname']);
+        [$user, $is_update] = LocalUser::checkExistingAndCreateOrUpdate(['nickname' => 'taken_user', 'outgoing_email' => 'foo@bar'], find_by_keys: ['nickname']);
         static::assertSame('foo@bar', $user->getOutgoingEmail());
         static::assertTrue($is_update);
     }

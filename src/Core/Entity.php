@@ -23,8 +23,8 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB;
 use App\Entity\Actor;
+use App\Util\Exception\BugFoundException;
 use App\Util\Exception\NotFoundException;
 use App\Util\Formatting;
 use BadMethodCallException;
@@ -33,10 +33,11 @@ use DateTime;
 use DateTimeInterface;
 use Exception;
 use Functional as F;
-use InvalidArgumentException;
 
 /**
  * Base class to all entities, with some utilities
+ *
+ * @method int getId() // Not strictly true
  */
 abstract class Entity
 {
@@ -67,22 +68,39 @@ abstract class Entity
      * properties of $obj with the associative array $args. Doesn't
      * persist the result
      */
-    public static function create(array $args, mixed $obj = null)
+    public static function create(array $args, bool $_delegated_call = false): static
     {
+        $date  = new DateTime();
         $class = static::class;
+        $obj   = new $class();
+        foreach (['created', 'modified'] as $prop) {
+            if (property_exists($class, $prop) && !isset($args[$prop])) {
+                $args[$prop] = $date;
+            }
+        }
 
-        $date = new DateTime();
-        if (!\is_null($obj)) { // Update modified
-            if (property_exists($class, 'modified')) {
+        if (!$_delegated_call) {
+            return static::createOrUpdate($obj, $args, _delegated_call: true);
+        } else {
+            return $obj;
+        }
+    }
+
+    /**
+     * @param ?static $obj
+     */
+    public static function createOrUpdate(?self $obj, array $args, bool $_delegated_call = false): static
+    {
+        $date  = new DateTime();
+        $class = static::class;
+        if (!$_delegated_call) {
+            if (property_exists($class, 'modified') && !isset($args['modified'])) {
                 $args['modified'] = $date;
             }
-        } else {
-            $obj = new $class();
-            foreach (['created', 'modified'] as $prop) {
-                if (property_exists($class, $prop)) {
-                    $args[$prop] = $date;
-                }
-            }
+        }
+
+        if (\is_null($obj)) {
+            $obj = static::create($args, _delegated_call: true);
         }
 
         foreach ($args as $prop => $val) {
@@ -90,8 +108,7 @@ abstract class Entity
                 $set = 'set' . ucfirst(Formatting::snakeCaseToCamelCase($prop));
                 $obj->{$set}($val);
             } else {
-                Log::error($m = "Property {$class}::{$prop} doesn't exist");
-                throw new InvalidArgumentException($m);
+                throw new BugFoundException("Property {$class}::{$prop} doesn't exist");
             }
         }
 
@@ -105,12 +122,11 @@ abstract class Entity
      *
      * @return array [$obj, $is_update]
      */
-    public static function createOrUpdate(array $args, array $find_by_keys = []): array
+    public static function checkExistingAndCreateOrUpdate(array $args, array $find_by_keys = []): array
     {
-        $table   = DB::getTableForClass(static::class);
         $find_by = $find_by_keys === [] ? $args : array_intersect_key($args, array_flip($find_by_keys));
         try {
-            $obj = DB::findOneBy($table, $find_by);
+            $obj = DB::findOneBy(static::class, $find_by, return_null: false);
         } catch (NotFoundException) {
             $obj = null;
             // @codeCoverageIgnoreStart
@@ -118,8 +134,8 @@ abstract class Entity
             Log::unexpected_exception($e);
             // @codeCoverageIgnoreEnd
         }
-        $is_update = $obj !== null;
-        return [self::create($args, $obj), $is_update];
+        $is_update = !\is_null($obj);
+        return [self::createOrUpdate($obj, $args), $is_update];
     }
 
     /**
