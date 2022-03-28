@@ -236,6 +236,19 @@ abstract class Formatting
     }
 
     /**
+     * Like \explode, but with multiple options for the delimiter. Will use the first one present
+     */
+    public static function explode(array $separators, string $string)
+    {
+        foreach ($separators as $sep) {
+            if (str_contains($string, $sep)) {
+                return explode($sep, $string);
+            }
+        }
+        return $string;
+    }
+
+    /**
      * Render a plain text note content into HTML, extracting links and tags
      */
     public static function renderPlainText(string $text, ?string $language = null): string
