@@ -115,23 +115,35 @@ abstract class Model
     abstract public static function fromJson(string|Type\AbstractObject $json, array $options = []): Entity;
 
     /**
+     * Get a Type
+     *
+     * @throws \App\Util\Exception\ServerException
+     * @throws ClientException
+     */
+    public static function toType(mixed $object): Type\AbstractObject
+    {
+        switch ($object::class) {
+            case \App\Entity\Activity::class:
+                return Activity::toType($object);
+            case \App\Entity\Note::class:
+                return Note::toType($object);
+            default:
+                $type = self::jsonToType($object);
+                Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
+                return $type;
+        }
+    }
+
+    /**
      * Get a JSON
      *
-     * @param ?int $options PHP JSON options
+     * @param int $options PHP JSON options
      *
+     * @throws \App\Util\Exception\ServerException
      * @throws ClientException
      */
     public static function toJson(mixed $object, int $options = \JSON_UNESCAPED_SLASHES): string
     {
-        switch ($object::class) {
-            case \App\Entity\Activity::class:
-                return Activity::toJson($object, $options);
-            case \App\Entity\Note::class:
-                return Note::toJson($object, $options);
-            default:
-                $type = self::jsonToType($object);
-                Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
-                return $type->toJson($options);
-        }
+        return self::toType($object)->toJson($options);
     }
 }

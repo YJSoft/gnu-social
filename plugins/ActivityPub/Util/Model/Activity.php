@@ -39,6 +39,7 @@ use App\Core\Event;
 use App\Core\Log;
 use App\Core\Router\Router;
 use App\Entity\Activity as GSActivity;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoSuchActorException;
 use App\Util\Exception\NotFoundException;
@@ -46,7 +47,6 @@ use App\Util\Exception\NotImplementedException;
 use DateTimeInterface;
 use Exception;
 use InvalidArgumentException;
-use const JSON_UNESCAPED_SLASHES;
 use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
 use Plugin\ActivityPub\Util\Explorer;
@@ -90,9 +90,14 @@ class Activity extends Model
         // Find Actor and Object
         $actor       = Explorer::getOneFromUri($type_activity->get('actor'));
         $type_object = $type_activity->get('object');
-        if (\is_string($type_object)) { // Retrieve it
-            $type_object = ActivityPub::getObjectByUri($type_object, try_online: true);
-        } else { // Encapsulated, if we have it locally, prefer it
+        if (\is_string($type_object)) {
+            if (Common::isValidHttpUrl($type_object)) { // Retrieve it
+                $type_object = ActivityPub::getObjectByUri($type_object, try_online: true);
+            } else {
+                $type_object = Type::fromJson($type_object);
+            }
+        }
+        if ($type_object instanceof AbstractObject) { // Encapsulated, if we have it locally, prefer it
             // TODO: Test authority of activity over object
             try {
                 $type_object = ActivityPub::getObjectByUri($type_object->get('id'), try_online: false);
@@ -153,7 +158,7 @@ class Activity extends Model
      *
      * @throws ClientException
      */
-    public static function toJson(mixed $object, int $options = JSON_UNESCAPED_SLASHES): string
+    public static function toType(mixed $object): AbstractObject
     {
         if ($object::class !== GSActivity::class) {
             throw new InvalidArgumentException('First argument type must be an Activity.');
@@ -186,7 +191,8 @@ class Activity extends Model
         // Get object or Tombstone
         try {
             $child          = $object->getObject(); // Throws NotFoundException
-            $attr['object'] = ($attr['type'] === 'Create') ? self::jsonToType(Model::toJson($child)) : ActivityPub::getUriByObject($child);
+            $prefer_embed   = ['Create', 'Undo'];
+            $attr['object'] = \in_array($attr['type'], $prefer_embed) ? self::jsonToType(Model::toJson($child)) : ActivityPub::getUriByObject($child);
         } catch (NotFoundException) {
             // It seems this object was deleted, refer to it as a Tombstone
             $uri = match ($object->getObjectType()) {
@@ -203,6 +209,6 @@ class Activity extends Model
         }
         $type = self::jsonToType($attr);
         Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
-        return $type->toJson($options);
+        return $type;
     }
 }

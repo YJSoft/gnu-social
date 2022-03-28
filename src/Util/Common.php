@@ -263,9 +263,9 @@ abstract class Common
     public static function getPreferredPhpUploadLimit(): int
     {
         return min(
-            self::sizeStrToInt(ini_get('post_max_size')),
-            self::sizeStrToInt(ini_get('upload_max_filesize')),
-            self::sizeStrToInt(ini_get('memory_limit')),
+            self::sizeStrToInt(\ini_get('post_max_size')),
+            self::sizeStrToInt(\ini_get('upload_max_filesize')),
+            self::sizeStrToInt(\ini_get('memory_limit')),
         );
     }
 
@@ -295,10 +295,6 @@ abstract class Common
      */
     public static function isValidHttpUrl(string $url, bool $ensure_secure = false)
     {
-        if (empty($url)) {
-            return false;
-        }
-
         // (if false, we use '?' in 'https?' to say the 's' is optional)
         $regex = $ensure_secure ? '/^https$/' : '/^https?$/';
         return filter_var($url, \FILTER_VALIDATE_URL) !== false

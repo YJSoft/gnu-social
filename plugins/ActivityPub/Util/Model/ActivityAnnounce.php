@@ -33,6 +33,8 @@ declare(strict_types = 1);
 namespace Plugin\ActivityPub\Util\Model;
 
 use ActivityPhp\Type\AbstractObject;
+use Exception;
+use InvalidArgumentException;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
 
 /**
@@ -45,27 +47,15 @@ class ActivityAnnounce extends Activity
 {
     protected static function handle_core_activity(\App\Entity\Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): ActivitypubActivity
     {
-        // The only core Announce we recognise is for (transitive) activities coming from Group actors
+        // The only core Announce we recognise is for (transient) activities coming from Group actors
         if ($actor->isGroup()) {
             if ($type_object instanceof AbstractObject) {
-                $actual_to                               = array_flip(\is_string($type_object->get('to')) ? [$type_object->get('to')] : $type_object->get('to'));
-                $actual_cc                               = array_flip(\is_string($type_object->get('cc')) ? [$type_object->get('cc')] : $type_object->get('cc'));
-                $actual_cc[$type_activity->get('actor')] = true; // Add group to targets
-                foreach (\is_string($type_activity->get('to')) ? [$type_activity->get('to')] : $type_activity->get('to') as $to) {
-                    if ($to !== 'https://www.w3.org/ns/activitystreams#Public') {
-                        $actual_to[$to] = true;
-                    }
-                }
-                foreach (\is_string($type_activity->get('cc')) ? [$type_activity->get('cc')] : $type_activity->get('cc') as $cc) {
-                    if ($cc !== 'https://www.w3.org/ns/activitystreams#Public') {
-                        $actual_cc[$cc] = true;
-                    }
-                }
-                $type_object->set('to', array_keys($actual_to));
-                $type_object->set('cc', array_keys($actual_cc));
-                $ap_act = self::fromJson($type_object);
+                return $ap_act = Activity::fromJson($type_object);
+            } else {
+                throw new Exception('Already handled.');
             }
+        } else {
+            throw new InvalidArgumentException('Unsupported Announce Activity.');
         }
-        return $ap_act ?? ($ap_act = $type_object);
     }
 }

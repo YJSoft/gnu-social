@@ -324,12 +324,16 @@ class ActivityPub extends Plugin
         array &$retry_args,
     ): bool {
         try {
-            $data = Model::toJson($activity);
-            if ($sender->isGroup()) {
-                // When the sender is a group, we have to wrap it in an Announce activity
-                $data = Type::create('Announce', ['object' => $data])->toJson();
+            $data = Model::toType($activity);
+            if ($sender->isGroup() && ($activity->getVerb() !== 'subscribe' || !($activity->getVerb() === 'undo' && $data->get('object')->get('type') === 'Follow'))) {
+                // When the sender is a group, we have to wrap it in a transient Announce activity
+                $data = Type::create('Announce', [
+                    '@context' => 'https:\/\/www.w3.org\/ns\/activitystreams',
+                    'actor'    => $sender->getUri(type: Router::ABSOLUTE_URL),
+                    'object'   => $data,
+                ]);
             }
-            $res = self::postman($sender, $data, $inbox);
+            $res = self::postman($sender, $data->toJson(), $inbox);
 
             // accumulate errors for later use, if needed
             $status_code = $res->getStatusCode();
@@ -377,6 +381,7 @@ class ActivityPub extends Plugin
                 // the actor, that could for example mean that OStatus handled this actor while we were deactivated
                 // On next interaction this should be resolved, for now continue
                 if (\is_null($ap_target = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()], return_null: true))) {
+                    Log::info('FreeNetwork wrongly told ActivityPub that it can handle actor id: ' . $actor->getId() . ' you might want to keep an eye on it.');
                     continue;
                 }
                 $to_addr[$ap_target->getInboxSharedUri() ?? $ap_target->getInboxUri()][] = $actor;
