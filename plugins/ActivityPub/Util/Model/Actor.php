@@ -198,6 +198,7 @@ class Actor extends Model
             }
         }
 
+        Event::handle('ActivityPubCreateOrUpdateActor', [$object, &$actor, &$ap_actor]);
         return $ap_actor;
     }
 

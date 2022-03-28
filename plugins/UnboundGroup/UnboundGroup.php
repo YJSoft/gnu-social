@@ -32,10 +32,13 @@ declare(strict_types = 1);
 
 namespace Plugin\UnboundGroup;
 
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Entity\Actor;
+use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\UnboundGroup\Controller\GroupSettings;
+use Plugin\UnboundGroup\Entity\activitypubGroupUnbound;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -50,11 +53,54 @@ class UnboundGroup extends Plugin
     {
         if ($section === 'profile' && $request->get('_route') === 'group_actor_settings') {
             $tabs[] = [
+                'title'      => 'Unbound',
+                'desc'       => 'Unbound Group state.',
+                'id'         => 'settings-group-unbound-details',
+                'controller' => GroupSettings::groupUnbound($request, Actor::getById((int) $request->get('id')), 'settings-group-unbound-details'),
+            ];
+            $tabs[] = [
                 'title'      => 'Linked',
                 'desc'       => 'Link to this Group from another Group.',
                 'id'         => 'settings-group-links-details',
                 'controller' => GroupSettings::groupLinks($request, Actor::getById((int) $request->get('id')), 'settings-group-links-details'),
             ];
+        }
+        return Event::next;
+    }
+
+    public function onActivityStreamsTwoContext(array &$activity_streams_two_context): bool
+    {
+        $activity_streams_two_context[] = [
+            'unbound' => [
+                '@id'   => 'gs:unbound',
+                '@type' => '@id',
+            ],
+        ];
+        return Event::next;
+    }
+
+    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): bool
+    {
+        if ($type_name === 'Group' || $type_name === 'Organization') {
+            $actor   = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->getId());
+            $unbound = DB::findOneBy(activitypubGroupUnbound::class, ['actor_id' => $actor->getId()], return_null: true);
+
+            if (!\is_null($unbound_value = $unbound?->getUnbound())) {
+                $type->set('unbound', $unbound_value);
+            }
+        }
+        return Event::next;
+    }
+
+    public function onActivityPubCreateOrUpdateActor(\ActivityPhp\Type\AbstractObject $object, Actor $actor, ActivitypubActor $ap_actor): bool
+    {
+        if ($object->has('unbound')) {
+            $obj        = DB::findOneBy(activitypubGroupUnbound::class, ['actor_id' => $actor->getId()], return_null: true);
+            $update_obj = activitypubGroupUnbound::createOrUpdate(obj: $obj, args: ['actor_id' => $actor->getId(), 'unbound' => $object->get('unbound')]);
+            if (\is_null($obj)) {
+                DB::persist($update_obj);
+            }
+            DB::flush();
         }
         return Event::next;
     }

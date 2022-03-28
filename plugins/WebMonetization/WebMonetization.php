@@ -43,6 +43,7 @@ use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\RedirectException;
 use App\Util\Formatting;
+use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\WebMonetization\Entity\Wallet;
 use Plugin\WebMonetization\Entity\WebMonetization as Monetization;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -66,7 +67,7 @@ class WebMonetization extends Plugin
 
         if ($vars['path'] === 'settings') {
             $is_self = true;
-        } elseif ($vars['path']                              === 'actor_view_nickname') {
+        } elseif ($vars['path'] === 'actor_view_nickname') {
             $is_self = $request->attributes->get('nickname') === $user->getNickname();
             if (!$is_self) {
                 $receiver_id = DB::findOneBy(LocalUser::class, [
@@ -260,6 +261,16 @@ class WebMonetization extends Plugin
             if (!\is_null($address = $wallet?->getAddress())) {
                 $type->set('webmonetizationWallet', $address);
             }
+        }
+        return Event::next;
+    }
+
+    public function onActivityPubCreateOrUpdateActor(\ActivityPhp\Type\AbstractObject $object, Actor $actor, ActivitypubActor $ap_actor): bool
+    {
+        if ($object->has('webmonetizationWallet')) {
+            $attr = ['actor_id' => $actor->getId(), 'address' => $object->get('webmonetizationWallet')];
+            $obj  = DB::findOneBy(Wallet::class, $attr, return_null: true);
+            DB::persist(Wallet::createOrUpdate(obj: $obj, args: $attr));
         }
         return Event::next;
     }

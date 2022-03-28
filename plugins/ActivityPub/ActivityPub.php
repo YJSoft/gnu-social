@@ -324,13 +324,19 @@ class ActivityPub extends Plugin
     ): bool {
         try {
             $data = Model::toType($activity);
-            if ($sender->isGroup() && ($activity->getVerb() !== 'subscribe' || !($activity->getVerb() === 'undo' && $data->get('object')->get('type') === 'Follow'))) {
-                // When the sender is a group, we have to wrap it in a transient Announce activity
-                $data = Type::create('Announce', [
-                    '@context' => 'https:\/\/www.w3.org\/ns\/activitystreams',
-                    'actor'    => $sender->getUri(type: Router::ABSOLUTE_URL),
-                    'object'   => $data,
-                ]);
+            if ($sender->isGroup()) { // When the sender is a group,
+                if ($activity->getVerb() === 'subscribe') {
+                    // Regular postman happens
+                } elseif ($activity->getVerb() === 'undo' && $data->get('object')->get('type') === 'Follow') {
+                    // Regular postman happens
+                } else {
+                    // For every other activity sent by a Group, we have to wrap it in a transient Announce activity
+                    $data = Type::create('Announce', [
+                        '@context' => 'https:\/\/www.w3.org\/ns\/activitystreams',
+                        'actor'    => $sender->getUri(type: Router::ABSOLUTE_URL),
+                        'object'   => $data,
+                    ]);
+                }
             }
             $res = self::postman($sender, $data->toJson(), $inbox);
 
