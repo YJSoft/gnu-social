@@ -30,7 +30,7 @@ use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubObject;
 use Plugin\ActivityPub\Util\Explorer;
 
-class GSObjectPageTest extends GNUsocialTestCase
+class GSObjectArticleTest extends GNUsocialTestCase
 {
     public function testNoteFromJson()
     {
@@ -39,29 +39,29 @@ class GSObjectPageTest extends GNUsocialTestCase
         $actor_uri  = 'https://instance.gnusocial.test/actor/42';
         $object_uri = 'https://instance.gnusocial.test/object/note/1338';
         $group_uri  = 'https://instance.gnusocial.test/actor/21';
-        $page       = ActivityPub::getObjectByUri($object_uri, try_online: false);
-        static::assertInstanceOf(Note::class, $page);
+        $article    = ActivityPub::getObjectByUri($object_uri, try_online: false);
+        static::assertInstanceOf(Note::class, $article);
 
-        static::assertSame(Explorer::getOneFromUri($actor_uri)->getId(), $page->getActorId());
-        static::assertSame('text/markdown', $page->getContentType());
-        static::assertSame('This is an interesting page.', $page->getContent());
-        static::assertSame('<p>This is an interesting page.</p>', $page->getRendered());
-        static::assertSame('ActivityPub', $page->getSource());
-        static::assertNull($page->getReplyTo());
-        static::assertFalse($page->getIsLocal());
-        static::assertSame(VisibilityScope::EVERYWHERE, $page->getScope());
-        static::assertSame($object_uri, $page->getUrl());
-        static::assertNull($page->getLanguageLocale());
-        static::assertSame('page', $page->getType());
-        static::assertSame('hello, world.', $page->getTitle());
+        static::assertSame(Explorer::getOneFromUri($actor_uri)->getId(), $article->getActorId());
+        static::assertSame('text/markdown', $article->getContentType());
+        static::assertSame('This is an interesting article.', $article->getContent());
+        static::assertSame('<p>This is an interesting article.</p>', $article->getRendered());
+        static::assertSame('ActivityPub', $article->getSource());
+        static::assertNull($article->getReplyTo());
+        static::assertFalse($article->getIsLocal());
+        static::assertSame(VisibilityScope::EVERYWHERE, $article->getScope());
+        static::assertSame($object_uri, $article->getUrl());
+        static::assertNull($article->getLanguageLocale());
+        static::assertSame('article', $article->getType());
+        static::assertSame('hello, world.', $article->getTitle());
 
         $ap_object = ActivitypubObject::getByPK(['object_uri' => $object_uri]);
         static::assertSame(Note::schemaName(), $ap_object->getObjectType());
         static::assertSame($object_uri, $ap_object->getObjectUri());
-        static::assertSame($page->getId(), $ap_object->getObjectId());
+        static::assertSame($article->getId(), $ap_object->getObjectId());
 
-        static::assertCount(1, $attT = $page->getAttentionTargets());
+        static::assertCount(1, $attT = $article->getAttentionTargets());
         static::assertObjectEquals(Explorer::getOneFromUri($group_uri, try_online: false), $attT[0]);
-        static::assertSame([], $page->getMentionTargets());
+        static::assertSame([], $article->getMentionTargets());
     }
 }

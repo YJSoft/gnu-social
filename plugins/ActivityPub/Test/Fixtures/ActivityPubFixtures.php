@@ -43,8 +43,8 @@ class ActivityPubFixtures extends Fixture
         $note_path = self::fixturesPath('objects/note.jsonld', $ontology);
         $note      = Note::fromJson(fread(fopen($note_path, 'r'), filesize($note_path)));
         DB::flush();
-        $page_path = self::fixturesPath('objects/page.jsonld', $ontology);
-        $page      = Note::fromJson(fread(fopen($page_path, 'r'), filesize($page_path)));
+        $article_path = self::fixturesPath('objects/article.jsonld', $ontology);
+        $article      = Note::fromJson(fread(fopen($article_path, 'r'), filesize($article_path)));
         DB::flush();
         $reply_path = self::fixturesPath('objects/reply.jsonld', $ontology);
         $reply      = Note::fromJson(fread(fopen($reply_path, 'r'), filesize($reply_path)));
@@ -57,8 +57,8 @@ class ActivityPubFixtures extends Fixture
         $create_note_path = self::fixturesPath('activities/create_note.jsonld', $ontology);
         $create_note      = Activity::fromJson(fread(fopen($create_note_path, 'r'), filesize($create_note_path)));
         DB::flush();
-        $create_page_path = self::fixturesPath('activities/create_page.jsonld', $ontology);
-        $create_page      = Activity::fromJson(fread(fopen($create_page_path, 'r'), filesize($create_page_path)));
+        $create_article_path = self::fixturesPath('activities/create_article.jsonld', $ontology);
+        $create_article      = Activity::fromJson(fread(fopen($create_article_path, 'r'), filesize($create_article_path)));
         DB::flush();
         $create_reply_path = self::fixturesPath('activities/create_reply.jsonld', $ontology);
         $create_reply      = Activity::fromJson(fread(fopen($create_reply_path, 'r'), filesize($create_reply_path)));
