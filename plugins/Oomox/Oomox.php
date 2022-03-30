@@ -59,7 +59,7 @@ class Oomox extends Plugin
 
     /**
      * Populates an additional profile user panel section
-     * Used in templates/settings/base.html.twig
+     * Used in 'person/settings.html.twig'
      *
      * @throws \App\Util\Exception\NoLoggedInUser
      * @throws RedirectException
