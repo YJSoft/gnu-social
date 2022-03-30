@@ -50,7 +50,7 @@ class WebHooks extends Plugin
 
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
     {
-        if ($section === 'others') {
+        if ($section === 'api') {
             $tabs[] = [
                 'title'      => 'Web Hooks',
                 'desc'       => 'Add hooks that run when an internal event occurs, allowing your third party resource to react',
