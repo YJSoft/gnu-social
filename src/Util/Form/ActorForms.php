@@ -35,6 +35,7 @@ declare(strict_types = 1);
 namespace App\Util\Form;
 
 use App\Core\Cache;
+use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Entity\Actor;
@@ -116,10 +117,11 @@ class ActorForms
             }
 
             // Delete related cache
-            $cache_keys = Actor::cacheKeys($target->getId());
-            foreach (['id', 'nickname', 'fullname'] as $key) {
-                Cache::delete($cache_keys[$key]);
+            $cache_keys = array_intersect(Actor::cacheKeys($target->getId()), array_flip(['id', 'nickname', 'fullname']));
+            foreach ($cache_keys as $key) {
+                Cache::delete($key);
             }
+            Event::handle('ActorFormInvalidateRelated', [$target, $local]);
         };
 
         return Form::handle(

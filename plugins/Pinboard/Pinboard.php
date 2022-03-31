@@ -35,7 +35,10 @@ namespace Plugin\Pinboard;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
+use App\Entity\Actor;
+use App\Entity\LocalUser;
 use Plugin\Pinboard\Controller as C;
+use Plugin\Pinboard\Entity\Token;
 use Symfony\Component\HttpFoundation\Request;
 
 class Pinboard extends Plugin
@@ -100,6 +103,19 @@ class Pinboard extends Plugin
                 'controller' => C\Settings::setup(),
             ];
         }
+        return Event::next;
+    }
+
+    public function onActorFormInvalidateRelated(Actor $actor, ?LocalUser $user)
+    {
+        $user ??= $actor->getLocal();
+        if (!$user instanceof LocalUser) {
+            return Event::next;
+        }
+        Cache::delete(Token::cacheKeys($user->getNickname())['user-token']);
+        DB::remove(DB::refetch(Token::get(nickname: null, token: null, user: $user)));
+        DB::flush();
+        // TODO notify user that their token got invalidated
         return Event::next;
     }
 }
