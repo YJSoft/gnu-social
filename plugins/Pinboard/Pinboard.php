@@ -87,6 +87,12 @@ class Pinboard extends Plugin
             [C\APIv1::class, 'posts_all'],
         );
 
+        $r->connect(
+            'pinboard_tags_get',
+            '/pinboard/v1/tags/get',
+            [C\APIv1::class, 'tags_get'],
+        );
+
         return Event::next;
     }
 
