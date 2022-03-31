@@ -42,6 +42,7 @@ use Component\Group\Entity\LocalGroup;
 use Component\Language\Entity\ActorLanguage;
 use Component\Language\Entity\Language;
 use Component\Subscription\Entity\ActorSubscription;
+use Component\Tag\Tag;
 use Functional as F;
 
 /**
@@ -263,7 +264,8 @@ class Actor extends Entity
             'id' => "actor-id-{$actor_id}",
             'nickname' => "actor-nickname-id-{$actor_id}",
             'fullname' => "actor-fullname-id-{$actor_id}",
-            'self-tags' =>  "actor-self-tags-{$actor_id}",
+            'self-tags' => "actor-self-tags-{$actor_id}",
+            'note-tags' => "actor-note-tags-{$actor_id}-{$other}", // $other is note type
             'circles' => "actor-circles-{$actor_id}",
             'subscribers' => "subscribers-{$actor_id}",
             'subscribed' => "subscribed-{$actor_id}",
@@ -345,6 +347,14 @@ class Actor extends Entity
             self::cacheKeys($this->getId())['circles'],
             fn() => DB::findBy('actor_circle', ['tagger' => $this->getId()]),
         );
+    }
+
+    /**
+     * @return NoteTag[]
+     */
+    public function getNoteTags(?string $note_type = null): array
+    {
+        return Tag::getNoteTags($this->getId(), $note_type);
     }
 
     private function getSubCount(string $which, string $column): int
