@@ -36,11 +36,21 @@ use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
 use Plugin\Pinboard\Controller as C;
+use Symfony\Component\HttpFoundation\Request;
 
 class Pinboard extends Plugin
 {
+    public const controller_route = 'pinboard_settings';
+
     public function onAddRoute(Router $r): bool
     {
+        $r->connect(
+            self::controller_route,
+            '/pinboard/settings',
+            C\Settings::class,
+            options: ['method' => 'post'],
+        );
+
         $r->connect(
             'pinboard_posts_update',
             '/pinboard/v1/posts/update',
@@ -77,6 +87,19 @@ class Pinboard extends Plugin
             [C\APIv1::class, 'posts_all'],
         );
 
+        return Event::next;
+    }
+
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    {
+        if ($section === 'api') {
+            $tabs[] = [
+                'title'      => 'Pinboard',
+                'desc'       => 'Pinboard API settings',
+                'id'         => 'settings-pinboard-api',
+                'controller' => C\Settings::setup(),
+            ];
+        }
         return Event::next;
     }
 }

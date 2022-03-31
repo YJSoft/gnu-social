@@ -45,7 +45,7 @@ class WebHooks extends Plugin
 
     public function onAddRoute(Router $r)
     {
-        $r->connect(self::controller_route, '/webhook-settings', C\WebHooks::class);
+        $r->connect(self::controller_route, '/webhook-settings', C\WebHooks::class, options: ['method' => 'post']);
     }
 
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool

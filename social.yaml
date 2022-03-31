@@ -138,6 +138,9 @@ parameters:
     plugin_webhooks:
       method: post
 
+    plugin_pinboard:
+      token_length: 64
+
     theme:
       server:
       ssl:

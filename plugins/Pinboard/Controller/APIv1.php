@@ -23,7 +23,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Functional as F;
 use Plugin\Pinboard\Entity\Pin;
-use Plugin\Pinboard\Util;
+use Plugin\Pinboard\Entity\Token;
 use SimpleXMLElement;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +50,7 @@ class APIv1 extends Controller
             return new Response('API requires authentication', status: 401);
         }
 
-        if (\is_null($user = Util::validateToken($auth_token))) {
+        if (\is_null($user = $this->validateToken($auth_token))) {
             return new Response('401 Forbidden', status: 401);
         }
 
@@ -72,6 +72,15 @@ class APIv1 extends Controller
             dd($xml);
             return new Response(content: $xml, status: $statis);
         }
+    }
+
+    private function validateToken(string $input): ?LocalUser
+    {
+        if (!str_contains($input, ':')) {
+            return null;
+        }
+        [$nickame, $token] = explode(':', $input);
+        return Token::get($nickame, $token)?->getUser();
     }
 
     private function deleteNoteAndMaybePin(LocalUser $user, Note $note, ?Pin $pin): void
