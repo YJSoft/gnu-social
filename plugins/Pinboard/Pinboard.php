@@ -44,54 +44,26 @@ class Pinboard extends Plugin
 
     public function onAddRoute(Router $r): bool
     {
-        $r->connect(
-            self::controller_route,
-            '/pinboard/settings',
-            C\Settings::class,
-            options: ['method' => 'post'],
-        );
+        $r->connect(self::controller_route, '/pinboard/settings', C\Settings::class, options: ['method' => 'post']);
 
-        $r->connect(
-            'pinboard_posts_update',
-            '/pinboard/v1/posts/update',
-            [C\APIv1::class, 'posts_update'],
-        );
+        $r->connect('pinboard_posts_update', '/pinboard/v1/posts/update', [C\APIv1::class, 'posts_update']);
+        $r->connect('pinboard_posts_add', '/pinboard/v1/posts/add', [C\APIv1::class, 'posts_add']);
+        $r->connect('pinboard_posts_delete', '/pinboard/v1/posts/delete', [C\APIv1::class, 'posts_delete']);
+        $r->connect('pinboard_posts_get', '/pinboard/v1/posts/get', [C\APIv1::class, 'posts_get']);
+        $r->connect('pinboard_posts_recent', '/pinboard/v1/posts/recent', [C\APIv1::class, 'posts_recent']);
+        $r->connect('pinboard_posts_all', '/pinboard/v1/posts/all', [C\APIv1::class, 'posts_all']);
 
-        $r->connect(
-            'pinboard_posts_add',
-            '/pinboard/v1/posts/add',
-            [C\APIv1::class, 'posts_add'],
-        );
+        $r->connect('pinboard_posts_dates', '/pinboard/v1/posts/dates', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_posts_suggest', '/pinboard/v1/posts/suggest', [C\APIv1::class, 'unimplemented']);
 
-        $r->connect(
-            'pinboard_posts_delete',
-            '/pinboard/v1/posts/delete',
-            [C\APIv1::class, 'posts_delete'],
-        );
+        $r->connect('pinboard_tags_get', '/pinboard/v1/tags/get', [C\APIv1::class, 'tags_get']);
 
-        $r->connect(
-            'pinboard_posts_get',
-            '/pinboard/v1/posts/get',
-            [C\APIv1::class, 'posts_get'],
-        );
-
-        $r->connect(
-            'pinboard_posts_recent',
-            '/pinboard/v1/posts/recent',
-            [C\APIv1::class, 'posts_recent'],
-        );
-
-        $r->connect(
-            'pinboard_posts_all',
-            '/pinboard/v1/posts/all',
-            [C\APIv1::class, 'posts_all'],
-        );
-
-        $r->connect(
-            'pinboard_tags_get',
-            '/pinboard/v1/tags/get',
-            [C\APIv1::class, 'tags_get'],
-        );
+        $r->connect('pinboard_tags_delete', '/pinboard/v1/tags/delete', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_tags_rename', '/pinboard/v1/tags/rename', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_user_secret', '/pinboard/v1/user/secret', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_user_api_token', '/pinboard/v1/user/api_token', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_notes_list', '/pinboard/v1/notes/list', [C\APIv1::class, 'unimplemented']);
+        $r->connect('pinboard_notes_id', '/pinboard/v1/notes/{id}', [C\APIv1::class, 'unimplemented']);
 
         return Event::next;
     }
