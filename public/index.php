@@ -33,7 +33,7 @@ declare(strict_types = 1);
 
 use App\CacheKernel;
 use App\Kernel;
-use App\Util\Formatting;
+use App\Core\Security;
 use Symfony\Component\ErrorHandler\Debug;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -70,11 +70,9 @@ if ('prod' === $kernel->getEnvironment() || isset($_ENV['CONFIG_USE_CACHE_KERNEL
 }
 
 $request = Request::createFromGlobals();
-$_ENV    = array_filter(
-    $_ENV,
-    fn (string $key) => Formatting::startsWith($key, ['HTTP', 'APP', 'CONFIG']) && $key !== 'APP_SECRET',
-    \ARRAY_FILTER_USE_KEY,
-);
+
+Security::harden();
+
 $response = $kernel->handle($request);
 $response->send();
 $kernel->terminate($request, $response);

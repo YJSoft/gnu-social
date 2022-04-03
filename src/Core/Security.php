@@ -33,7 +33,10 @@ declare(strict_types = 1);
 namespace App\Core;
 
 use App\Entity\LocalUser;
+use App\Util\Common;
+use App\Util\Formatting;
 use BadMethodCallException;
+use Functional as F;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Core\Security as SymfonySecurity;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
@@ -74,6 +77,32 @@ class Security implements EventSubscriberInterface //implements AuthenticatorInt
             LoginSuccessEvent::class => 'loginSucess',
             LoginFailureEvent::class => 'loginFailure',
         ];
+    }
+
+    /**
+     * Harden running instance. Called once from `index.php`
+     */
+    public static function harden(): void
+    {
+        // Remove sensitive information from the
+        [$_ENV, $to_remove] = F\partition(
+            $_ENV,
+            fn ($_, string $key) => Formatting::startsWith($key, ['HTTP', 'APP', 'CONFIG']) && $key !== 'APP_SECRET',
+        );
+        F\each($to_remove, fn (mixed $value, string $key) => putenv($key)); // Unset
+        // Disable stream wrappers, that could be used in things like
+        // `file_get_contents('https://gnu.org')`. This is done
+        // because this is a unexpected feature for most developers,
+        // and some wrappers can be abused. For instance, `phar://`
+        // can be used to essentially override any class when such a
+        // file is opened and thus provide code execution to an
+        // attacker. Not a complete solution, since `file://`,
+        // `php://` and `glob://` get used _somewhere_, so we can't
+        // disable them
+        F\each(
+            ['http', 'https', 'ftp', 'ftps', 'compress.zlib', 'data', 'phar'], // Making this configurable might be a nice feature, but it's tricky because this happens before general initialization
+            fn (string $protocol) => \stream_wrapper_unregister($protocol)
+        );;
     }
 
     public static function __callStatic(string $name, array $args)
