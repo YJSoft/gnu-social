@@ -6,6 +6,7 @@ namespace App\Core\Modules;
 
 use App\Core\Event;
 use function App\Core\I18n\_m;
+use EventResult;
 
 /**
  * TODO Plugins aren't tested yet
@@ -21,7 +22,7 @@ abstract class Plugin extends Module
         return GNUSOCIAL_BASE_VERSION;
     }
 
-    public function onPluginVersion(array &$versions): bool
+    public function onPluginVersion(array &$versions): EventResult
     {
         $name = $this->name();
 

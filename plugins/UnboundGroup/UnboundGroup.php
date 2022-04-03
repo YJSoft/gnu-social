@@ -36,6 +36,7 @@ use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Entity\Actor;
+use EventResult;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\UnboundGroup\Controller\GroupSettings;
 use Plugin\UnboundGroup\Entity\activitypubGroupUnbound;
@@ -49,7 +50,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class UnboundGroup extends Plugin
 {
-    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'profile' && $request->get('_route') === 'group_actor_settings') {
             $tabs[] = [
@@ -68,7 +69,7 @@ class UnboundGroup extends Plugin
         return Event::next;
     }
 
-    public function onActivityStreamsTwoContext(array &$activity_streams_two_context): bool
+    public function onActivityStreamsTwoContext(array &$activity_streams_two_context): EventResult
     {
         $activity_streams_two_context[] = [
             'unbound' => [
@@ -79,7 +80,7 @@ class UnboundGroup extends Plugin
         return Event::next;
     }
 
-    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): bool
+    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): EventResult
     {
         if ($type_name === 'Group' || $type_name === 'Organization') {
             $actor   = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->getId());
@@ -92,7 +93,7 @@ class UnboundGroup extends Plugin
         return Event::next;
     }
 
-    public function onActivityPubCreateOrUpdateActor(\ActivityPhp\Type\AbstractObject $object, Actor $actor, ActivitypubActor $ap_actor): bool
+    public function onActivityPubCreateOrUpdateActor(\ActivityPhp\Type\AbstractObject $object, Actor $actor, ActivitypubActor $ap_actor): EventResult
     {
         if ($object->has('unbound')) {
             $obj        = DB::findOneBy(activitypubGroupUnbound::class, ['actor_id' => $actor->getId()], return_null: true);

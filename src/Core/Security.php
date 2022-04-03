@@ -33,7 +33,6 @@ declare(strict_types = 1);
 namespace App\Core;
 
 use App\Entity\LocalUser;
-use App\Util\Common;
 use App\Util\Formatting;
 use BadMethodCallException;
 use Functional as F;
@@ -97,12 +96,12 @@ class Security implements EventSubscriberInterface //implements AuthenticatorInt
         // can be used to essentially override any class when such a
         // file is opened and thus provide code execution to an
         // attacker. Not a complete solution, since `file://`,
-        // `php://` and `glob://` get used _somewhere_, so we can't
+        // `php://` and `glob://`, 'compress.zlib' (symfony profiler) get used _somewhere_, so we can't
         // disable them
         F\each(
-            ['http', 'https', 'ftp', 'ftps', 'compress.zlib', 'data', 'phar'], // Making this configurable might be a nice feature, but it's tricky because this happens before general initialization
-            fn (string $protocol) => \stream_wrapper_unregister($protocol)
-        );;
+            ['http', 'https', 'ftp', 'ftps', 'data', 'phar'], // Making this configurable might be a nice feature, but it's tricky because this happens before general initialization
+            fn (string $protocol) => stream_wrapper_unregister($protocol),
+        );
     }
 
     public static function __callStatic(string $name, array $args)

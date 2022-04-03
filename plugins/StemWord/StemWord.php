@@ -25,12 +25,13 @@ namespace Plugin\StemWord;
 
 use App\Core\Event;
 use App\Core\Modules\Plugin;
+use EventResult;
 use Wamania\Snowball\NotFoundException;
 use Wamania\Snowball\StemmerFactory;
 
 class StemWord extends Plugin
 {
-    public function onStemWord(string $language, string $word, ?string &$out)
+    public function onStemWord(string $language, string $word, ?string &$out): EventResult
     {
         $language = explode('_', $language)[0];
         try {

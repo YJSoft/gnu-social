@@ -31,6 +31,7 @@ use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use Component\Group\Controller as ComponentGroupController;
+use EventResult;
 use Symfony\Component\HttpFoundation\Request;
 
 class Directory extends Plugin
@@ -40,7 +41,7 @@ class Directory extends Plugin
      *
      * @return bool
      */
-    public function onAddRoute(Router $r)
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect('directory_people', '/directory/people', [Controller\Directory::class, 'people']);
         $r->connect('directory_groups', '/directory/groups', [Controller\Directory::class, 'groups']);
@@ -55,7 +56,7 @@ class Directory extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onAddMainNavigationItem(array $vars, array &$res): bool
+    public function onAddMainNavigationItem(array $vars, array &$res): EventResult
     {
         $res[] = ['title' => 'People', 'path' => Router::url($path_id = 'directory_people', []), 'path_id' => $path_id];
         $res[] = ['title' => 'Groups', 'path' => Router::url($path_id = 'directory_groups', []), 'path_id' => $path_id];
@@ -72,7 +73,7 @@ class Directory extends Plugin
      *
      * @return bool EventHook
      */
-    public function onPrependActorsCollection(Request $request, array &$elements): bool
+    public function onPrependActorsCollection(Request $request, array &$elements): EventResult
     {
         if (\is_null($actor = Common::actor())) {
             return Event::next;

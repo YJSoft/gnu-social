@@ -26,6 +26,7 @@ use App\Core\Modules\Plugin;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Formatting;
+use EventResult;
 use Symfony\Component\HttpFoundation\Request;
 
 class TreeNotes extends Plugin
@@ -34,7 +35,7 @@ class TreeNotes extends Plugin
      * Formatting notes without taking a direct reply out of context
      * Show whole conversation in conversation related routes.
      */
-    public function onFormatNoteList(array $notes_in, array &$notes_out, Request $request)
+    public function onFormatNoteList(array $notes_in, array &$notes_out, Request $request): EventResult
     {
         if (str_starts_with($request->get('_route'), 'conversation')) {
             $parents   = $this->conversationFormat($notes_in);
@@ -42,6 +43,7 @@ class TreeNotes extends Plugin
         } else {
             $notes_out = $this->feedFormatTree($notes_in);
         }
+        return Event::stop;
     }
 
     /**
@@ -122,7 +124,7 @@ class TreeNotes extends Plugin
         ];
     }
 
-    public function onAppendNoteBlock(Request $request, array $conversation, array &$res): bool
+    public function onAppendNoteBlock(Request $request, array $conversation, array &$res): EventResult
     {
         if (\array_key_exists('replies', $conversation)) {
             $res[] = Formatting::twigRenderFile(

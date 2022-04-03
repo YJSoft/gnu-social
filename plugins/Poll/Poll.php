@@ -34,6 +34,7 @@ use App\Util\Exception\InvalidFormException;
 use App\Util\Exception\NotFoundException;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
+use EventResult;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -57,7 +58,7 @@ class Poll extends NoteHandlerPlugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect('newpoll', 'main/poll/new/{num<\\d+>?3}', [Controller\NewPoll::class, 'newpoll']);
 
@@ -69,7 +70,7 @@ class Poll extends NoteHandlerPlugin
      *
      * @return bool hook value; true means continue processing, false means stop.
      *
-     * public function onStartTwigPopulateVars(array &$vars): bool
+     * public function onStartTwigPopulateVars(array &$vars): \EventResult
      * {
      * $vars['tabs'][] = ['title' => 'Poll',
      * 'href'                 => 'newpoll',
@@ -84,7 +85,7 @@ class Poll extends NoteHandlerPlugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onStartShowStyles(array &$styles): bool
+    public function onStartShowStyles(array &$styles): EventResult
     {
         $styles[] = 'poll/poll.css';
         return Event::next;
@@ -102,7 +103,7 @@ class Poll extends NoteHandlerPlugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onShowNoteContent(Request $request, Note $note, array &$otherContent): bool
+    public function onShowNoteContent(Request $request, Note $note, array &$otherContent): EventResult
     {
         $responses = null;
         $formView  = null;

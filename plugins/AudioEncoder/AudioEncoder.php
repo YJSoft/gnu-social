@@ -38,6 +38,7 @@ use function App\Core\I18n\_m;
 use App\Core\Modules\Plugin;
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
+use EventResult;
 use FFMpeg\FFProbe as ffprobe;
 use SplFileInfo;
 
@@ -53,7 +54,7 @@ class AudioEncoder extends Plugin
         return GSFile::mimetypeMajor($mimetype) === 'audio';
     }
 
-    public function onFileMetaAvailable(array &$event_map, string $mimetype): bool
+    public function onFileMetaAvailable(array &$event_map, string $mimetype): EventResult
     {
         if (!self::shouldHandle($mimetype)) {
             return Event::next;
@@ -90,7 +91,7 @@ class AudioEncoder extends Plugin
     /**
      * Generates the view for attachments of type Video
      */
-    public function onViewAttachment(array $vars, array &$res): bool
+    public function onViewAttachment(array $vars, array &$res): EventResult
     {
         if (!self::shouldHandle($vars['attachment']->getMimetype())) {
             return Event::next;
@@ -110,7 +111,7 @@ class AudioEncoder extends Plugin
     /**
      * @throws ServerException
      */
-    public function onPluginVersion(array &$versions): bool
+    public function onPluginVersion(array &$versions): EventResult
     {
         $versions[] = [
             'name'           => 'AudioEncoder',

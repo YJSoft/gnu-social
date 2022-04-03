@@ -40,6 +40,7 @@ use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
 use App\Util\Formatting;
 use App\Util\Functional as GSF;
+use EventResult;
 use Functional as F;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -94,7 +95,7 @@ class NoteTypeFeedFilter extends Plugin
      *
      * Includes if any positive type matches, but removes if any negated matches
      */
-    public function onFilterNoteList(?Actor $actor, array &$notes, Request $request): bool
+    public function onFilterNoteList(?Actor $actor, array &$notes, Request $request): EventResult
     {
         $types = $this->normalizeTypesList(\is_null($request->get('note-types')) ? [] : explode(',', $request->get('note-types')));
         $notes = F\select(
@@ -108,7 +109,7 @@ class NoteTypeFeedFilter extends Plugin
                 $include = false;
                 foreach ($types as $type) {
                     $is_negate = $type[0] === '!';
-                    $type = Formatting::removePrefix($type, '!');
+                    $type      = Formatting::removePrefix($type, '!');
                     switch ($type) {
                     case 'text':
                         $ret = !\is_null($note->getContent());
@@ -139,7 +140,7 @@ class NoteTypeFeedFilter extends Plugin
     /**
      * Draw the media feed navigation.
      */
-    public function onAddFeedActions(Request $request, bool $is_not_empty, &$res): bool
+    public function onAddFeedActions(Request $request, bool $is_not_empty, &$res): EventResult
     {
         $qs           = [];
         $query_string = $request->getQueryString();
@@ -184,7 +185,7 @@ class NoteTypeFeedFilter extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onEndShowStyles(array &$styles, string $route): bool
+    public function onEndShowStyles(array &$styles, string $route): EventResult
     {
         $styles[] = 'plugins/NoteTypeFeedFilter/assets/css/noteTypeFeedFilter.css';
         return Event::next;

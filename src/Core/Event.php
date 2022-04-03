@@ -33,20 +33,22 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
+use App\Core\Event\GSEvent;
+use App\Util\Exception\BugFoundException;
+use EventResult;
 use ReflectionFunction;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Symfony\Component\EventDispatcher\GenericEvent;
 
 abstract class Event
 {
     /**
-     * Constants to be returned from event handlers, for increased clarity
+     * Constants to be returned from event handlers
      *
-     * bool stop - Stop other handlers from processing the event
-     * bool next - Allow the other handlers to process the event
+     * EventResult::stop - Stop other handlers from processing the event
+     * EventResult::next - Allow the other handlers to process the event
      */
-    public const stop = false;
-    public const next = true;
+    public const stop = EventResult::stop;
+    public const next = EventResult::next;
 
     private static EventDispatcherInterface $dispatcher;
 
@@ -83,20 +85,18 @@ abstract class Event
     ): void {
         self::$dispatcher->addListener(
             $ns . $name,
-            function ($event, $event_name, $dispatcher) use ($handler, $name) {
-                // Old style of events (preferred)
-                if ($event instanceof GenericEvent) {
-                    if ($handler(...$event->getArguments()) === self::stop) {
-                        $event->stopPropagation();
-                    }
-                    return $event;
+            function ($event, $event_name, $dispatcher) use ($handler) {
+                $result = $handler(...$event->getArguments());
+                if (\is_null($result) || !isset($result)) {
+                    dd($handler, $event_name);
+                    throw new BugFoundException("Events must return an \\EventResult, which a handler for {$event_name} does not");
                 }
-                // @codeCoverageIgnoreStart
-                // Symfony style of events
-                Log::warning("Event::addHandler for {$name} doesn't Conform to GNU social guidelines. Use of this style of event is discouraged.");
-                $handler($event, $event_name, $dispatcher);
 
-            // @codeCoverageIgnoreEnd
+                $event->setResult($result);
+                if ($result === EventResult::stop) {
+                    $event->stopPropagation();
+                }
+                return $event;
             },
             $priority,
         );
@@ -119,9 +119,9 @@ abstract class Event
      * @return bool flag saying whether to continue processing, based
      *              on results of handlers
      */
-    public static function handle(string $name, array $args = [], string $ns = 'GNUsocial.'): bool
+    public static function handle(string $name, array $args = [], string $ns = 'GNUsocial.'): EventResult
     {
-        return !(self::$dispatcher->dispatch(new GenericEvent($name, $args), $ns . $name)->isPropagationStopped());
+        return self::$dispatcher->dispatch(new GSEvent($name, $args), $ns . $name)->getResult();
     }
 
     /**

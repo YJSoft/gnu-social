@@ -35,6 +35,7 @@ namespace Plugin\Pinboard;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
+use EventResult;
 use Plugin\Pinboard\Controller as C;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -42,7 +43,7 @@ class Pinboard extends Plugin
 {
     public const controller_route = 'pinboard_settings';
 
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect(self::controller_route, '/pinboard/settings', C\Settings::class, options: ['method' => 'post']);
 
@@ -68,7 +69,7 @@ class Pinboard extends Plugin
         return Event::next;
     }
 
-    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'api') {
             $tabs[] = [

@@ -33,17 +33,18 @@ namespace Plugin\LatexNotes;
 
 use App\Core\Event;
 use App\Core\Modules\Plugin;
+use EventResult;
 use PhpLatex_Parser;
 use PhpLatex_Renderer_Html;
 
 class LatexNotes extends Plugin
 {
-    public function onPostingAvailableContentTypes(array &$types): bool
+    public function onPostingAvailableContentTypes(array &$types): EventResult
     {
         $types['LaTeX'] = 'application/x-latex';
         return Event::next;
     }
-    public function onRenderNoteContent($content, $content_type, &$rendered): bool
+    public function onRenderNoteContent($content, $content_type, &$rendered): EventResult
     {
         if ($content_type !== 'application/x-latex') {
             return Event::next;

@@ -27,6 +27,7 @@ use App\Core\Event;
 use App\Core\Modules\Plugin;
 use Component\Circle\Entity\ActorTag;
 use Component\Tag\Entity\NoteTag;
+use EventResult;
 use Symfony\Component\HttpFoundation\Request;
 
 class RelatedTags extends Plugin
@@ -34,7 +35,7 @@ class RelatedTags extends Plugin
     /**
      * Add a pinnned block containing tags related to the current page, be it note tags or actor tags
      */
-    public function onAddPinnedFeedContent(Request $request, array &$pinned)
+    public function onAddPinnedFeedContent(Request $request, array &$pinned): EventResult
     {
         // Lets not use language, probably wouldn't make it more helpful
         //$locale = $request->attributes->get('locale');

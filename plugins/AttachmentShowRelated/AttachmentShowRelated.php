@@ -28,11 +28,12 @@ use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Util\Common;
 use App\Util\Formatting;
+use EventResult;
 use Symfony\Component\HttpFoundation\Request;
 
 class AttachmentShowRelated extends Plugin
 {
-    public function onAppendRightPanelBlock(Request $request, $vars, &$res): bool
+    public function onAppendRightPanelBlock(Request $request, $vars, &$res): EventResult
     {
         if ($vars['path'] === 'note_attachment_show') {
             $related_notes = DB::dql('select n from attachment_to_note an '
@@ -54,7 +55,7 @@ class AttachmentShowRelated extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onEndShowStyles(array &$styles, string $path): bool
+    public function onEndShowStyles(array &$styles, string $path): EventResult
     {
         if ($path === 'note_attachment_show') {
             $styles[] = '/assets/default_theme/pages/feeds.css';

@@ -45,6 +45,7 @@ use App\Util\Common;
 use App\Util\Nickname;
 use Component\Notification\Entity\Attention;
 use DateTime;
+use EventResult;
 use Plugin\Favourite\Entity\NoteFavourite;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -125,7 +126,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @return bool Event hook, Event::next (true) is returned to allow Event to be handled by other handlers
      */
-    public function onAddNoteActions(Request $request, Note $note, array &$actions): bool
+    public function onAddNoteActions(Request $request, Note $note, array &$actions): EventResult
     {
         if (\is_null($user = Common::user())) {
             return Event::next;
@@ -171,7 +172,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @return bool Event hook, Event::next (true) is returned to allow Event to be handled by other handlers
      */
-    public function onAppendCardNote(array $vars, array &$result): bool
+    public function onAppendCardNote(array $vars, array &$result): EventResult
     {
         // If note is the original and user isn't the one who repeated, append on end "user repeated this"
         // If user is the one who repeated, append on end "you repeated this, remove repeat?"
@@ -197,7 +198,7 @@ class Favourite extends NoteHandlerPlugin
     /**
      * Deletes every favourite entity in table related to a deleted Note
      */
-    public function onNoteDeleteRelated(Note &$note, Actor $actor): bool
+    public function onNoteDeleteRelated(Note &$note, Actor $actor): EventResult
     {
         $note_favourites_list = NoteFavourite::getNoteFavourites($note);
         foreach ($note_favourites_list as $favourite_entity) {
@@ -210,7 +211,7 @@ class Favourite extends NoteHandlerPlugin
     /**
      * Maps Routes to their respective Controllers
      */
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         // Add/remove note to/from favourites
         $r->connect(id: 'favourite_add', uri_path: '/object/note/{id<\d+>}/favour', target: [Controller\Favourite::class, 'favouriteAddNote']);
@@ -233,7 +234,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @throws \App\Util\Exception\ServerException
      */
-    public function onCreateDefaultFeeds(int $actor_id, LocalUser $user, int &$ordering): bool
+    public function onCreateDefaultFeeds(int $actor_id, LocalUser $user, int &$ordering): EventResult
     {
         DB::persist(Feed::create([
             'actor_id' => $actor_id,
@@ -329,7 +330,7 @@ class Favourite extends NoteHandlerPlugin
         return Event::stop;
     }
 
-    public function onActivityPubNewNotification(Actor $sender, Activity $activity, array $targets, ?string $reason = null): bool
+    public function onActivityPubNewNotification(Actor $sender, Activity $activity, array $targets, ?string $reason = null): EventResult
     {
         switch ($activity->getVerb()) {
             case 'favourite':
@@ -366,7 +367,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
-    public function onNewActivityPubActivity(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, \ActivityPhp\Type\AbstractObject $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): bool
+    public function onNewActivityPubActivity(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, \ActivityPhp\Type\AbstractObject $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): EventResult
     {
         return $this->activitypub_handler($actor, $type_activity, $type_object, $ap_act);
     }
@@ -390,7 +391,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
-    public function onNewActivityPubActivityWithObject(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, mixed $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): bool
+    public function onNewActivityPubActivityWithObject(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, mixed $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): EventResult
     {
         return $this->activitypub_handler($actor, $type_activity, $type_object, $ap_act);
     }
@@ -403,7 +404,7 @@ class Favourite extends NoteHandlerPlugin
      *
      * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
-    public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &$gs_verb_to_activity_stream_two_verb): bool
+    public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &$gs_verb_to_activity_stream_two_verb): EventResult
     {
         if ($verb === 'favourite') {
             $gs_verb_to_activity_stream_two_verb = 'Like';

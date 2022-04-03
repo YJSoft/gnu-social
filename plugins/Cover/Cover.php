@@ -27,6 +27,7 @@ use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
 use App\Util\Common;
+use EventResult;
 use Plugin\Cover\Controller as C;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -47,14 +48,14 @@ class Cover extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect('settings_profile_cover', 'settings/cover', [Controller\Cover::class, 'coversettings']);
         $r->connect('cover', '/cover', [Controller\Cover::class, 'cover']);
         return Event::next;
     }
 
-    public function onPopulateSettingsTabs(Request $request, string $section, &$tabs)
+    public function onPopulateSettingsTabs(Request $request, string $section, &$tabs): EventResult
     {
         if ($section === 'profile') {
             $tabs[] = [
@@ -72,7 +73,7 @@ class Cover extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop.
      *
-     * public function onStartTwigPopulateVars(array &$vars): bool
+     * public function onStartTwigPopulateVars(array &$vars): \EventResult
      * {
      * if (Common::user() != null) {
      * $cover = DB::find('cover', ['actor_id' => Common::user()->getId()]);
@@ -92,7 +93,7 @@ class Cover extends Plugin
      *
      * @return bool hook value; true means continue processing, false means stop
      */
-    public function onStartShowStyles(array &$styles): bool
+    public function onStartShowStyles(array &$styles): EventResult
     {
         $styles[] = 'assets/css/cover.css';
         return Event::next;

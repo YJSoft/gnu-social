@@ -32,6 +32,7 @@ use App\Util\Common;
 use App\Util\Exception\NotFoundException;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
+use EventResult;
 use Plugin\Oomox\Controller as C;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -50,7 +51,7 @@ class Oomox extends Plugin
     /**
      * Maps Routes to their respective Controllers
      */
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect('oomox_settings', 'settings/oomox', [Controller\Oomox::class, 'oomoxSettings']);
         $r->connect('oomox_css', 'plugins/oomox/colours', [Controller\Oomox::class, 'oomoxCSS']);
@@ -65,7 +66,7 @@ class Oomox extends Plugin
      * @throws RedirectException
      * @throws ServerException
      */
-    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'colours') {
             $tabs[] = [
@@ -108,7 +109,7 @@ class Oomox extends Plugin
     /**
      * Adds to array $styles the generated CSS according to user settings, if any are present.
      */
-    public function onEndShowStyles(array &$styles, string $route): bool
+    public function onEndShowStyles(array &$styles, string $route): EventResult
     {
         $user = Common::user();
         if ($user && Cache::get(self::cacheKey($user), static fn () => self::getEntity($user))) {

@@ -36,10 +36,11 @@ namespace Plugin\EmailNotifications;
 
 use App\Core\Event;
 use App\Core\Modules\Plugin;
+use EventResult;
 
 class EmailNotifications extends Plugin
 {
-    public function onAddNotificationTransport(&$form_defs): bool
+    public function onAddNotificationTransport(&$form_defs): EventResult
     {
         $form_defs['Email']   = $form_defs['placeholder'];
         $form_defs['Email'][] = $form_defs['placeholder']['save']('Email', 'save_email');

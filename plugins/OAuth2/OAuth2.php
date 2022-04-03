@@ -38,6 +38,7 @@ use App\Core\Modules\Plugin;
 use App\Core\Router;
 use App\Util\Common;
 use DateInterval;
+use EventResult;
 use Exception;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
@@ -67,7 +68,7 @@ class OAuth2 extends Plugin
     /**
      * @throws Exception
      */
-    public function onInitializePlugin()
+    public function onInitializePlugin(): EventResult
     {
         self::$authorization_server = new AuthorizationServer(
             new Repository\Client,
@@ -86,6 +87,7 @@ class OAuth2 extends Plugin
             ),
             new DateInterval('PT1H'),
         );
+        return Event::next;
     }
 
     /**
@@ -94,7 +96,7 @@ class OAuth2 extends Plugin
      *
      * @param Router $r the router that was initialized
      */
-    public function onAddRoute(Router $r): bool
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect('oauth2_mastodon_api_apps', '/api/v1/apps', C\Client::class, ['http-methods' => ['POST']]);
         $r->connect('oauth2_client', '/oauth/client', C\Client::class, ['http-methods' => ['POST']]);
@@ -103,7 +105,7 @@ class OAuth2 extends Plugin
         return Event::next;
     }
 
-    public function onEndHostMetaLinks(array &$links): bool
+    public function onEndHostMetaLinks(array &$links): EventResult
     {
         $links[] = new XML_XRD_Element_Link(self::OAUTH_REQUEST_TOKEN_REL, Router::url('oauth2_client', type: Router::ABSOLUTE_URL));
         $links[] = new XML_XRD_Element_Link(self::OAUTH_AUTHORIZE_REL, Router::url('oauth2_authorize', type: Router::ABSOLUTE_URL));

@@ -33,6 +33,7 @@ use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\ServerException;
+use EventResult;
 use Exception;
 use Functional as F;
 use Plugin\WebHooks\Controller as C;
@@ -43,12 +44,13 @@ class WebHooks extends Plugin
 {
     public const controller_route = 'webhook';
 
-    public function onAddRoute(Router $r)
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect(self::controller_route, '/webhook-settings', C\WebHooks::class, options: ['method' => 'post']);
+        return EventResult::next;
     }
 
-    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'api') {
             $tabs[] = [
@@ -69,7 +71,7 @@ class WebHooks extends Plugin
         }
     }
 
-    public function onNewNotificationEnd(Actor $sender, Activity $activity, array $effective_targets, ?string $reason)
+    public function onNewNotificationEnd(Actor $sender, Activity $activity, array $effective_targets, ?string $reason): EventResult
     {
         foreach ($effective_targets as $actor) {
             $this->maybeEnqueue($actor, 'notifications', [$sender, $activity, $effective_targets, $reason]);
@@ -77,7 +79,7 @@ class WebHooks extends Plugin
         return Event::next;
     }
 
-    public function onNewSubscriptionEnd(LocalUser|Actor $subscriber, Activity $activity, Actor $hook_target, ?string $reason)
+    public function onNewSubscriptionEnd(LocalUser|Actor $subscriber, Activity $activity, Actor $hook_target, ?string $reason): EventResult
     {
         $this->maybeEnqueue($hook_target, 'subscriptions', [$subscriber, $activity, $hook_target, $reason]);
         return Event::next;
@@ -86,7 +88,7 @@ class WebHooks extends Plugin
     /**
      * @param array<Actor $sender, Activity $activity, array $effective_targets, ?string $reason> $args
      */
-    public function onQueueWebhook(string $type, string $hook_target, Actor $actor, array $args)
+    public function onQueueWebhook(string $type, string $hook_target, Actor $actor, array $args): EventResult
     {
         switch ($type) {
         case 'notifications':

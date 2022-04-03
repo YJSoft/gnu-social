@@ -34,6 +34,7 @@ use App\Entity\LocalUser;
 use App\Entity\Note;
 use Component\Tag\Entity\NoteTag;
 use Component\Tag\Entity\NoteTagBlock;
+use EventResult;
 use Functional as F;
 use Plugin\TagBasedFiltering\Controller as C;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,14 +52,14 @@ class TagBasedFiltering extends Plugin
         return ['note' => "blocked-note-tags-{$actor_id}", 'actor' => "blocked-actor-tags-{$actor_id}"];
     }
 
-    public function onAddRoute(Router $r)
+    public function onAddRoute(Router $r): EventResult
     {
         $r->connect(id: self::NOTE_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-note-tags/{note_id<\d+>}', target: [Controller\AddBlocked::class, 'addBlockedNoteTags']);
         $r->connect(id: self::ACTOR_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-actor-tags/{actor_id<\d+>}', target: [Controller\AddBlocked::class, 'addBlockedActorTags']);
         return Event::next;
     }
 
-    public function onAddExtraNoteActions(Request $request, Note $note, array &$actions)
+    public function onAddExtraNoteActions(Request $request, Note $note, array &$actions): EventResult
     {
         $actions[] = [
             'title'   => _m('Block note tags'),
@@ -71,12 +72,13 @@ class TagBasedFiltering extends Plugin
             'classes' => '',
             'url'     => Router::url(self::ACTOR_TAG_FILTER_ROUTE, ['actor_id' => $note->getActor()->getId()]),
         ];
+        return Event::next;
     }
 
     /**
      * Filter out tags from notes or actors, per the user request
      */
-    public function onFilterNoteList(?Actor $actor, array &$notes, Request $request)
+    public function onFilterNoteList(?Actor $actor, array &$notes, Request $request): EventResult
     {
         if (\is_null($actor)) {
             return Event::next;
@@ -102,7 +104,7 @@ class TagBasedFiltering extends Plugin
         return Event::next;
     }
 
-    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): bool
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'muting') {
             $tabs[] = [
