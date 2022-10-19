@@ -170,7 +170,7 @@ class Oomox
                 if ($reset_button->isClicked()) {
                     DB::remove(EntityOomox::getByPK($actor_id));
                 } else {
-                    DB::merge($current_oomox_settings);
+                    DB::persist($current_oomox_settings);
                 }
                 DB::flush();
             }
@@ -219,7 +219,7 @@ class Oomox
                 if ($reset_button->isClicked()) {
                     DB::remove(EntityOomox::getByPK($actor_id));
                 } else {
-                    DB::merge($current_oomox_settings);
+                    DB::persist($current_oomox_settings);
                 }
                 DB::flush();
             }

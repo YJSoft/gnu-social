@@ -207,7 +207,13 @@ class TemporaryFile extends SplFileInfo
             // @codeCoverageIgnoreEnd
         }
 
-        set_error_handler(function ($type, $msg) use (&$error) { $error = $msg; });
+        set_error_handler(
+            function (int $errno, string $msg, string $errfile, int $errline, array $errcontext = []) use (&$error): bool {
+                $error = $msg;
+                return $msg === '';
+            },
+        );
+
         $renamed = rename($this->getPathname(), $destpath);
         $chmoded = chmod($destpath, $filemode);
         restore_error_handler();

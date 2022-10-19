@@ -77,15 +77,16 @@ class EditBlocked extends Controller
                             Cache::delete($block_class::cacheKey($user->getId()));
                             Cache::delete(TagFilerPlugin::cacheKeys($user->getId())[$type_name]);
                             switch ($type) {
-                            case 'toggle-canon':
-                                $ntb = DB::getReference($block_class, ['blocker' => $user->getId(), 'canonical' => $canon]);
-                                $ntb->setUseCanonical(!$ntb->getUseCanonical());
-                                DB::flush();
-                                throw new RedirectException;
-                            case 'remove':
-                                $old_tag = $data[$canon . ':old-tag'];
-                                DB::removeBy($block_class, ['blocker' => $user->getId(), 'canonical' => $canon]);
-                                throw new RedirectException;
+                                case 'toggle-canon':
+                                    /** @var NoteTagBlock $ntb */
+                                    $ntb = DB::getReference($block_class, ['blocker' => $user->getId(), 'canonical' => $canon]);
+                                    $ntb->setUseCanonical(!$ntb->getUseCanonical());
+                                    DB::flush();
+                                    throw new RedirectException;
+                                case 'remove':
+                                    $old_tag = $data[$canon . ':old-tag'];
+                                    DB::removeBy($block_class, ['blocker' => $user->getId(), 'canonical' => $canon]);
+                                    throw new RedirectException;
                             }
                         }
                     }

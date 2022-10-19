@@ -40,17 +40,18 @@ use App\Util\Formatting;
 use Closure;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Common\Collections\ExpressionBuilder;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
+use Doctrine\ORM\QueryBuilder;
 use Exception;
 use Functional as F;
 
 /**
- * @mixin EntityManager
- *
  * @template T of Entity
  *
  * Finds an Entity by its identifier. You probably want to use DB::findBy instead.
@@ -77,10 +78,14 @@ use Functional as F;
  * @method static void flush()
  *
  * Executes a function in a transaction. Warning: suppresses exceptions. Returns the result of the callable.
- * @method mixed wrapInTransaction(callable $func)
+ * @method static mixed wrapInTransaction(callable $func)
  *
  * Refetch the given entity
- * @method static T refetch(T $entity)
+ * @method static T                refetch(T $entity)
+ * @method static QueryBuilder     createQueryBuilder()
+ * @method static Connection       getConnection()
+ * @method static EntityRepository getRepository(string $table)
+ * @method static ClassMetadata<T> getClassMetadata(string $table)
  */
 class DB
 {
@@ -317,8 +322,10 @@ class DB
         $seqName  = $metadata->getSequenceName($conn->getDatabasePlatform());
         self::persist($owner);
         $id = (int) $conn->lastInsertId($seqName);
-        F\map(\is_array($others) ? $others : [$others], function ($o) use ($id) { $o->setId($id);
-        self::persist($o); });
+        F\map(\is_array($others) ? $others : [$others], function ($o) use ($id) {
+            $o->setId($id);
+            self::persist($o);
+        });
         if (!\is_null($extra)) {
             $extra($id);
         }

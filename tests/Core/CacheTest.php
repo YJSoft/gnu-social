@@ -31,6 +31,13 @@ use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 
 class CacheTest extends GNUsocialTestCase
 {
+    // Needs to return something to conform to the interface
+    private function notCalled(mixed $i): array
+    {
+        static::assertFalse('should not be called');
+        return [];
+    }
+
     private function doTest(array $adapters, $result_pool, $throws = null, $recompute = \INF)
     {
         static::bootKernel();
@@ -105,15 +112,15 @@ class CacheTest extends GNUsocialTestCase
         static::assertSame([], Cache::getList($key . '0', fn ($i) => []));
         static::assertSame(['foo'], Cache::getList($key . '1', fn ($i) => ['foo']));
         static::assertSame(['foo', 'bar'], Cache::getList($key, fn ($i) => ['foo', 'bar']));
-        static::assertSame(['foo', 'bar'], Cache::getList($key, function () { $this->assertFalse('should not be called'); })); // Repeat to test no recompute lrange
+        static::assertSame(['foo', 'bar'], Cache::getList($key, [$this, 'notCalled'])); // Repeat to test no recompute lrange
         Cache::listPushLeft($key, 'quux');
-        static::assertSame(['quux', 'foo', 'bar'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }));
+        static::assertSame(['quux', 'foo', 'bar'], Cache::getList($key, [$this, 'notCalled']));
         Cache::listPushLeft($key, 'foobar', max_count: 2);
-        static::assertSame(['foobar', 'quux'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }));
+        static::assertSame(['foobar', 'quux'], Cache::getList($key, [$this, 'notCalled']));
         Cache::listPushRight($key, 'foo');
-        static::assertSame(['foobar', 'quux', 'foo'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }));
+        static::assertSame(['foobar', 'quux', 'foo'], Cache::getList($key, [$this, 'notCalled']));
         Cache::listPushRight($key, 'bar', max_count: 2);
-        static::assertSame(['foo', 'bar'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }));
+        static::assertSame(['foo', 'bar'], Cache::getList($key, [$this, 'notCalled']));
         static::assertTrue(Cache::deleteList($key));
     }
 
@@ -135,15 +142,15 @@ class CacheTest extends GNUsocialTestCase
         static::assertSame([], Cache::getList($key . '0', fn ($i) => [], pool: 'file'));
         static::assertSame(['foo'], Cache::getList($key . '1', fn ($i) => ['foo'], pool: 'file'));
         static::assertSame(['foo', 'bar'], Cache::getList($key, fn ($i) => ['foo', 'bar'], pool: 'file'));
-        static::assertSame(['foo', 'bar'], Cache::getList($key, function () { $this->assertFalse('should not be called'); }, pool: 'file')); // Repeat to test no recompute lrange
+        static::assertSame(['foo', 'bar'], Cache::getList($key, [$this, 'notCalled'], pool: 'file')); // Repeat to test no recompute lrange
         Cache::listPushLeft($key, 'quux', pool: 'file');
-        static::assertSame(['quux', 'foo', 'bar'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }, pool: 'file'));
+        static::assertSame(['quux', 'foo', 'bar'], Cache::getList($key, [$this, 'notCalled'], pool: 'file'));
         Cache::listPushLeft($key, 'foobar', max_count: 2, pool: 'file');
-        static::assertSame(['foobar', 'quux'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }, pool: 'file'));
+        static::assertSame(['foobar', 'quux'], Cache::getList($key, [$this, 'notCalled'], pool: 'file'));
         Cache::listPushRight($key, 'foo', pool: 'file');
-        static::assertSame(['foobar', 'quux', 'foo'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }, pool: 'file'));
+        static::assertSame(['foobar', 'quux', 'foo'], Cache::getList($key, [$this, 'notCalled'], pool: 'file'));
         Cache::listPushRight($key, 'bar', max_count: 2, pool: 'file');
-        static::assertSame(['foo', 'bar'], Cache::getList($key, function ($i) { $this->assertFalse('should not be called'); }, pool: 'file'));
+        static::assertSame(['foo', 'bar'], Cache::getList($key, [$this, 'notCalled'], pool: 'file'));
         static::assertTrue(Cache::deleteList($key, pool: 'file'));
     }
 }

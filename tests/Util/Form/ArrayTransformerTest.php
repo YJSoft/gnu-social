@@ -34,13 +34,13 @@ class ArrayTransformerTest extends WebTestCase
     {
         static::assertSame('', (new ArrayTransformer)->transform([]));
         static::assertSame('foo bar quux', (new ArrayTransformer)->transform(['foo', 'bar', 'quux']));
-        static::assertThrows(TransformationFailedException::class, fn () => (new ArrayTransformer)->transform(''));
+        static::assertThrows(TransformationFailedException::class, fn () => (new ArrayTransformer)->transform('')); // @phpstan-ignore-line
     }
 
     public function testReverseTransform()
     {
         static::assertSame([], (new ArrayTransformer)->reverseTransform(''));
         static::assertSame(['foo', 'bar', 'quux'], (new ArrayTransformer)->reverseTransform('foo bar quux'));
-        static::assertThrows(TransformationFailedException::class, fn () => (new ArrayTransformer)->reverseTransform(1));
+        static::assertThrows(TransformationFailedException::class, fn () => (new ArrayTransformer)->reverseTransform(1)); // @phpstan-ignore-line
     }
 }

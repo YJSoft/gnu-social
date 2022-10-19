@@ -170,7 +170,7 @@ class FormattingTest extends WebTestCase
         static::assertSame('  foo', Formatting::indent('foo', level: 1, count: 2));
         static::assertSame("  foo\n  bar", Formatting::indent("foo\nbar"));
         static::assertSame("  foo\n  bar", Formatting::indent(['foo', 'bar']));
-        static::assertThrows(InvalidArgumentException::class, fn () => Formatting::indent(1));
+        static::assertThrows(InvalidArgumentException::class, fn () => Formatting::indent(1)); // @phpstan-ignore-line
     }
 
     public function testToString()
@@ -185,7 +185,7 @@ class FormattingTest extends WebTestCase
 
     public function testToArray()
     {
-        static::assertThrows(Exception::class, fn () => Formatting::toArray('foo', $a, ''));
+        static::assertThrows(Exception::class, fn () => Formatting::toArray('foo', $a, '')); // @phpstan-ignore-line
 
         static::assertTrue(Formatting::toArray('', $a));
         static::assertSame([], $a);

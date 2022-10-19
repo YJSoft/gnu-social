@@ -41,7 +41,7 @@ class HTMLTest extends WebTestCase
         static::assertSame('<a><p>foo</p><br></a>', HTML::html(['a' => ['p' => 'foo', 'br' => 'empty']]));
         static::assertSame("<div>\n  <a><p>foo</p><br></a>\n</div>", HTML::html(['div' => ['a' => ['p' => 'foo', 'br' => 'empty']]]));
         static::assertSame('<div><a><p>foo</p><br></a></div>', HTML::html(['div' => ['a' => ['p' => 'foo', 'br' => 'empty']]], options: ['indent' => false]));
-        static::assertThrows(TypeError::class, fn () => HTML::html(1));
+        static::assertThrows(TypeError::class, fn () => HTML::html(1)); // @phpstan-ignore-line
         static::assertSame('<a href="test">foo</a>', HTML::tag('a', ['href' => 'test'], content: 'foo', options: ['empty' => false]));
         static::assertSame('<br>', HTML::tag('br', attrs: null, content: null, options: ['empty' => true]));
     }

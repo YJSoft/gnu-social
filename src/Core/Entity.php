@@ -37,7 +37,7 @@ use Functional as F;
 /**
  * Base class to all entities, with some utilities
  *
- * @method int getId() // Not strictly true
+ * @method int getId() // Not strictly true FIXME
  */
 abstract class Entity
 {
@@ -67,12 +67,14 @@ abstract class Entity
      * Create an instance of the called class or fill in the
      * properties of $obj with the associative array $args. Doesn't
      * persist the result
+     *
+     * @return static
      */
-    public static function create(array $args, bool $_delegated_call = false): static
+    public static function create(array $args, bool $_delegated_call = false): self
     {
         $date  = new DateTime();
         $class = static::class;
-        $obj   = new $class();
+        $obj   = new $class;
         foreach (['created', 'modified'] as $prop) {
             if (property_exists($class, $prop) && !isset($args[$prop])) {
                 $args[$prop] = $date;
@@ -87,9 +89,9 @@ abstract class Entity
     }
 
     /**
-     * @param ?static $obj
+     * @return static
      */
-    public static function createOrUpdate(?self $obj, array $args, bool $_delegated_call = false): static
+    public static function createOrUpdate(?self $obj, array $args, bool $_delegated_call = false): self
     {
         $date  = new DateTime();
         $class = static::class;
@@ -100,7 +102,7 @@ abstract class Entity
         }
 
         if (\is_null($obj)) {
-            $obj = static::create($args, _delegated_call: true);
+            $obj = $class::create($args, _delegated_call: true);
         }
 
         foreach ($args as $prop => $val) {
@@ -112,6 +114,7 @@ abstract class Entity
             }
         }
 
+        // @phpstan-ignore-next-line
         return $obj;
     }
 

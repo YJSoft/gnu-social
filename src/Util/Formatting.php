@@ -206,12 +206,11 @@ abstract class Formatting
 
     /**
      * Convert a user supplied string to array and return whether the conversion was successful
+     *
+     * @param static::SPLIT_BY_BOTH|static::SPLIT_BY_COMMA|static::SPLIT_BY_SPACE $split_type
      */
     public static function toArray(string $input, &$output, string $split_type = self::SPLIT_BY_COMMA): bool
     {
-        if (!\in_array($split_type, [static::SPLIT_BY_SPACE, static::SPLIT_BY_COMMA, static::SPLIT_BY_BOTH])) {
-            throw new Exception('Formatting::toArray received invalid split option');
-        }
         if ($input == '') {
             $output = [];
             return true;
@@ -226,7 +225,7 @@ abstract class Formatting
                     $arr = preg_split('/, ?/', $matches[1]);
                     break;
                 default:
-                    $arr = explode($split_type[0], $matches[1]);
+                    $arr = explode(self::SPLIT_BY_SPACE, $matches[1]);
             }
             $output = str_replace([' \'', '\'', ' "', '"'], '', $arr);
             $output = F\map($output, F\ary('trim', 1));

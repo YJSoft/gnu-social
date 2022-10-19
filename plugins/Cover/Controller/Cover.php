@@ -112,7 +112,9 @@ class Cover
             DB::flush();
             // Only delete files if the commit went through
             if ($old_file != null) {
-                @unlink($old_file);
+                foreach ($old_file as $f) {
+                    @unlink($f);
+                }
             }
             throw new RedirectException();
         }
@@ -128,7 +130,9 @@ class Cover
                 $old_file = $cover->delete();
                 DB::remove($cover);
                 DB::flush();
-                @unlink($old_file);
+                foreach ($old_file as $f) {
+                    @unlink($f);
+                }
                 throw new RedirectException();
             }
             $removeForm = $form2->createView();
