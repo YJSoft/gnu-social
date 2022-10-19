@@ -209,8 +209,12 @@ abstract class Formatting
      *
      * @param static::SPLIT_BY_BOTH|static::SPLIT_BY_COMMA|static::SPLIT_BY_SPACE $split_type
      */
-    public static function toArray(string $input, array &$output, string $split_type = self::SPLIT_BY_COMMA): bool
+    public static function toArray(string $input, mixed &$output, string $split_type = self::SPLIT_BY_COMMA): bool
     {
+        if (!\in_array($split_type, [static::SPLIT_BY_BOTH, static::SPLIT_BY_COMMA, static::SPLIT_BY_SPACE])) {
+            throw new InvalidArgumentException;
+        }
+
         if ($input == '') {
             $output = [];
             return true;

@@ -33,6 +33,7 @@ use DateTime;
 use DateTimeInterface;
 use Exception;
 use Functional as F;
+use InvalidArgumentException;
 
 /**
  * Base class to all entities, with some utilities
@@ -67,6 +68,8 @@ abstract class Entity
      * Create an instance of the called class or fill in the
      * properties of $obj with the associative array $args. Doesn't
      * persist the result
+     *
+     * @throws InvalidArgumentException
      *
      * @return static
      */

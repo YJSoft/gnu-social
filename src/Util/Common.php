@@ -67,7 +67,7 @@ abstract class Common
         self::$request = $req;
     }
 
-    public static function getRequest(): Request
+    public static function getRequest(): ?Request
     {
         return self::$request;
     }
@@ -185,12 +185,9 @@ abstract class Common
     /**
      * A recursive `array_diff`, while PHP itself doesn't provide one
      *
-     * @param mixed[] $array1
-     * @param mixed[] $array2
-     *
      * @return mixed[]
      */
-    public static function arrayDiffRecursive(array $array1, array $array2): array
+    public static function arrayDiffRecursive(mixed $array1, mixed $array2): array
     {
         $diff = [];
         foreach ($array1 as $key => $value) {
@@ -232,7 +229,7 @@ abstract class Common
     {
         // `memory_limit` can be -1 and `post_max_size` can be 0
         // for unlimited. Consistency.
-        if (!isset($size) || $size === '-1' || $size === '0') {
+        if (!isset($size) || $size === '' || $size === '-1' || $size === '0') {
             $size = '3M';
         }
 

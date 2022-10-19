@@ -97,7 +97,7 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterSuccess()
     {
-        [$client,] = self::testRegister('new_nickname', 'new_email@provider.any', 'foobar');
+        [$client] = self::testRegister('new_nickname', 'new_email@provider.any', 'foobar');
         $this->assertResponseStatusCodeSame(302);
         $crawler = $client->followRedirect();
         $this->assertRouteSame('security_login');
@@ -122,7 +122,7 @@ class SecurityTest extends GNUsocialTestCase
 
     private function testRegisterPasswordLength(string $password, string $error)
     {
-        [$client, ] = self::testRegister('new_nickname', 'email@provider.any', $password);
+        [$client] = self::testRegister('new_nickname', 'email@provider.any', $password);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', $error);
         $this->assertRouteSame('security_register');
@@ -145,7 +145,7 @@ class SecurityTest extends GNUsocialTestCase
 
     private function testRegisterNoEmail()
     {
-        [$client, ] = self::testRegister('new_nickname', '', 'foobar');
+        [$client] = self::testRegister('new_nickname', '', 'foobar');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', 'Please enter an email');
         $this->assertRouteSame('security_register');
@@ -153,7 +153,7 @@ class SecurityTest extends GNUsocialTestCase
 
     private function testRegisterNicknameLength(string $nickname, string $error)
     {
-        [$client, ] = self::testRegister($nickname, 'email@provider.any', 'foobar');
+        [$client] = self::testRegister($nickname, 'email@provider.any', 'foobar');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', $error);
         $this->assertRouteSame('security_register');
@@ -171,13 +171,19 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterExistingNickname()
     {
-        [$client, ] = self::testRegister('taken_user', 'new_new_email@provider.any', 'foobar');
+        [$client] = self::testRegister('taken_user', 'new_new_email@provider.any', 'foobar');
         $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\NicknameTakenException');
     }
 
     public function testRegisterExistingEmail()
     {
-        [$client, ] = self::testRegister('other_new_nickname', 'taken_user@provider.any', 'foobar');
+        [$client] = self::testRegister('other_new_nickname', 'taken_user@provider.any', 'foobar');
         $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailTakenException');
+    }
+
+    public function testInvalidEmail()
+    {
+        [$client] = self::testRegister('nicknameec1038', 'userec1038', 'foobar');
+        $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailException');
     }
 }

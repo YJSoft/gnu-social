@@ -117,7 +117,7 @@ class ActorForms
             }
 
             // Delete related cache
-            $cache_keys = array_intersect(Actor::cacheKeys($target->getId()), array_flip(['id', 'nickname', 'fullname']));
+            $cache_keys = array_intersect_key(Actor::cacheKeys($target->getId()), array_flip(['id', 'nickname', 'fullname']));
             foreach ($cache_keys as $key) {
                 Cache::delete($key);
             }
