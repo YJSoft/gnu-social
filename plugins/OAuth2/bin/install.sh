@@ -1,6 +1,6 @@
 #!/bin/sh
 
-cd /var/www/social/file || exit 1
+mkdir /var/www/social/file && cd /var/www/social/file || exit 1
 
 mkdir -p oauth && cd oauth || exit 1
 
