@@ -57,6 +57,7 @@ class ProfileColor extends Plugin
     }
 
     /**
+     * @param SettingsTabsType $tabs
      * @throws RedirectException
      * @throws ServerException
      */

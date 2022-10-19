@@ -50,6 +50,9 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class UnboundGroup extends Plugin
 {
+    /**
+     * @param SettingsTabsType $tabs
+     */
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'profile' && $request->get('_route') === 'group_actor_settings') {

@@ -36,7 +36,10 @@ class Bundles extends Plugin
     protected const SLUG        = 'bundle';
     protected const PLURAL_SLUG = 'bundles';
 
-    protected function createCollection(Actor $owner, array $vars, string $name)
+    /**
+     * @param array<string, mixed> $vars
+     */
+    protected function createCollection(Actor $owner, array $vars, string $name): void
     {
         $column = BundleCollection::create([
             'name'     => $name,
@@ -49,7 +52,11 @@ class Bundles extends Plugin
         ]));
     }
 
-    protected function removeItem(Actor $owner, array $vars, array $items, array $collections)
+    /**
+     * @param array<string, mixed> $vars
+     * @param array<int> $items
+     */
+    protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
         return DB::dql(<<<'EOF'
             DELETE FROM \Plugin\BlogCollections\Entity\BlogCollectionEntry AS entry
@@ -66,7 +73,12 @@ class Bundles extends Plugin
         ]);
     }
 
-    protected function addItem(Actor $owner, array $vars, array $items, array $collections)
+    /**
+     * @param array<string, mixed> $vars
+     * @param array<int> $items
+     * @param array<int> $collections
+     */
+    protected function addItem(Actor $owner, array $vars, array $items, array $collections): void
     {
         foreach ($items as $id) {
             // prevent user from putting something in a collection (s)he doesn't own:
@@ -79,12 +91,19 @@ class Bundles extends Plugin
         }
     }
 
-    protected function shouldAddToRightPanel(Actor $user, $vars, Request $request): bool
+    /**
+     * @param array<string, mixed> $vars
+     */
+    protected function shouldAddToRightPanel(Actor $user, array $vars, Request $request): bool
     {
         // TODO: Implement shouldAddToRightPanel() method.
         return false;
     }
 
+    /**
+     * @param array<string, mixed> $vars
+     * @retrun int[]
+     */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {
         if (\is_null($vars)) {

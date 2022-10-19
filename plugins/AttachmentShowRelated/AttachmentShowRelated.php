@@ -33,7 +33,11 @@ use Symfony\Component\HttpFoundation\Request;
 
 class AttachmentShowRelated extends Plugin
 {
-    public function onAppendRightPanelBlock(Request $request, $vars, &$res): EventResult
+    /**
+     * @param array<string, mixed> $vars
+     * @param string[] $res
+     */
+    public function onAppendRightPanelBlock(Request $request, array $vars, array &$res): EventResult
     {
         if ($vars['path'] === 'note_attachment_show') {
             $related_notes = DB::dql('select n from attachment_to_note an '

@@ -52,7 +52,7 @@ class AttachmentCollections extends Plugin
     use MetaCollectionTrait;
     protected const SLUG        = 'collection';
     protected const PLURAL_SLUG = 'collections';
-    protected function createCollection(Actor $owner, array $vars, string $name)
+    protected function createCollection(Actor $owner, array $vars, string $name): void
     {
         $col = AttachmentCollection::create([
             'name'     => $name,
@@ -65,7 +65,7 @@ class AttachmentCollections extends Plugin
             'attachment_collection_id' => $col->getId(),
         ]));
     }
-    protected function removeItem(Actor $owner, array $vars, array $items, array $collections)
+    protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
         return DB::dql(<<<'EOF'
             DELETE FROM \Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry AS entry
@@ -83,7 +83,7 @@ class AttachmentCollections extends Plugin
         ]);
     }
 
-    protected function addItem(Actor $owner, array $vars, array $items, array $collections)
+    protected function addItem(Actor $owner, array $vars, array $items, array $collections): void
     {
         foreach ($items as $id) {
             // prevent user from putting something in a collection (s)he doesn't own:
@@ -102,6 +102,10 @@ class AttachmentCollections extends Plugin
         return $vars['path'] === 'note_attachment_show';
     }
 
+    /**
+     * @param array<string, mixed> $vars
+     * @return int[]
+     */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {
         if (\is_null($vars)) {

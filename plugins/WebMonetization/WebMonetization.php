@@ -53,7 +53,11 @@ use Symfony\Component\HttpFoundation\Request;
 
 class WebMonetization extends Plugin
 {
-    public function onAppendRightPanelBlock(Request $request, $vars, &$res): EventResult
+    /**
+     * @param array<string, mixed> $vars
+     * @param string[] $res
+     */
+    public function onAppendRightPanelBlock(Request $request, array $vars, array &$res): EventResult
     {
         $user = Common::actor();
         if (\is_null($user)) {

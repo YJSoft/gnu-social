@@ -104,6 +104,9 @@ class TagBasedFiltering extends Plugin
         return Event::next;
     }
 
+    /**
+     * @param SettingsTabsType $tabs
+     */
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
         if ($section === 'muting') {

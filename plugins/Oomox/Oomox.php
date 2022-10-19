@@ -62,6 +62,7 @@ class Oomox extends Plugin
      * Populates an additional profile user panel section
      * Used in 'person/settings.html.twig'
      *
+     * @param SettingsTabsType $tabs
      * @throws \App\Util\Exception\NoLoggedInUser
      * @throws RedirectException
      * @throws ServerException

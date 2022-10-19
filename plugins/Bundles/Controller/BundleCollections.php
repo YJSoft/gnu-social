@@ -68,16 +68,18 @@ class BundleCollections extends MetaCollectionController
         return DB::findBy(BundleCollection::class, ['actor_id' => $owner_id], order_by: ['id' => 'desc']);
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id)
+    public function getCollectionBy(int $owner_id, int $collection_id): BundleCollection
     {
         return DB::findOneBy(BundleCollection::class, ['id' => $collection_id]);
     }
 
-    public function createCollection(int $owner_id, string $name)
+    public function createCollection(int $owner_id, string $name): bool
     {
         DB::persist(BundleCollection::create([
             'name'     => $name,
             'actor_id' => $owner_id,
         ]));
+
+        return true;
     }
 }

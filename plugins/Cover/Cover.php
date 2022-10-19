@@ -53,6 +53,9 @@ class Cover extends Plugin
         return Event::next;
     }
 
+    /**
+     * @param SettingsTabsType $tabs
+     */
     public function onPopulateSettingsTabs(Request $request, string $section, &$tabs): EventResult
     {
         if ($section === 'profile') {
