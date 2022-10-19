@@ -50,6 +50,8 @@ class RouteLoader extends Loader
      *
      * Must conform to symfony's interface, but the $resource is unused
      * and $type must not be null
+     *
+     * @param resource $resource
      */
     public function load($resource, ?string $type = null): RouteCollection
     {
@@ -121,11 +123,11 @@ class RouteLoader extends Loader
                 defaults: array_merge(
                     [
                         '_controller'    => \is_array($target) ? $target : [$target, '__invoke'],
-                        '_format'        => $options['format'] ?? 'html',
-                        '_fragment'      => $options['fragment'] ?? '',
-                        '_locale'        => $options['locale'] ?? 'en',
-                        'template'       => $options['template'] ?? '',
-                        'accept'         => $options['accept'] ?? [],
+                        '_format'        => $options['format']         ?? 'html',
+                        '_fragment'      => $options['fragment']       ?? '',
+                        '_locale'        => $options['locale']         ?? 'en',
+                        'template'       => $options['template']       ?? '',
+                        'accept'         => $options['accept']         ?? [],
                         'is_system_path' => $options['is_system_path'] ?? true,
                     ],
                     $options['defaults'] ?? [],

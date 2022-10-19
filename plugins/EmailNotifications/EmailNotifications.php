@@ -40,7 +40,7 @@ use EventResult;
 
 class EmailNotifications extends Plugin
 {
-    public function onAddNotificationTransport(&$form_defs): EventResult
+    public function onAddNotificationTransport(array &$form_defs): EventResult
     {
         $form_defs['Email']   = $form_defs['placeholder'];
         $form_defs['Email'][] = $form_defs['placeholder']['save']('Email', 'save_email');

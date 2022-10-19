@@ -44,7 +44,8 @@ class LatexNotes extends Plugin
         $types['LaTeX'] = 'application/x-latex';
         return Event::next;
     }
-    public function onRenderNoteContent($content, $content_type, &$rendered): EventResult
+
+    public function onRenderNoteContent(string $content, string $content_type, string &$rendered): EventResult
     {
         if ($content_type !== 'application/x-latex') {
             return Event::next;

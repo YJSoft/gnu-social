@@ -32,8 +32,6 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\Event;
-use App\Core\Log;
 use App\Util\Common;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
@@ -41,6 +39,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Routing\Router as SymfonyRouter;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * @mixin SymfonyRouter
@@ -70,9 +69,9 @@ class Router extends Loader
      */
     public const NETWORK_PATH = UrlGeneratorInterface::NETWORK_PATH;
 
-    public static ?SymfonyRouter $router = null;
+    public static ?RouterInterface $router = null;
 
-    public static function setRouter($rtr): void
+    public static function setRouter(RouterInterface $rtr): void
     {
         self::$router = $rtr;
     }
@@ -122,6 +121,7 @@ class Router extends Loader
      *
      * Must conform to symfony's interface, but the $resource is unused
      * and $type must not be null
+     * @param string $resource
      */
     public function load($resource, ?string $type = null): RouteCollection
     {
@@ -193,11 +193,11 @@ class Router extends Loader
                 defaults: array_merge(
                     [
                         '_controller'    => \is_array($target) ? $target : [$target, '__invoke'],
-                        '_format'        => $options['format'] ?? 'html',
-                        '_fragment'      => $options['fragment'] ?? '',
-                        '_locale'        => $options['locale'] ?? 'en',
-                        'template'       => $options['template'] ?? '',
-                        'accept'         => $options['accept'] ?? [],
+                        '_format'        => $options['format']         ?? 'html',
+                        '_fragment'      => $options['fragment']       ?? '',
+                        '_locale'        => $options['locale']         ?? 'en',
+                        'template'       => $options['template']       ?? '',
+                        'accept'         => $options['accept']         ?? [],
                         'is_system_path' => $options['is_system_path'] ?? true,
                     ],
                     $options['defaults'] ?? [],

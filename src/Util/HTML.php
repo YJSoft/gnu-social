@@ -57,7 +57,7 @@ abstract class HTML
     public const SELF_CLOSING_TAG = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
     private static ?SanitizerInterface $sanitizer;
 
-    public static function setSanitizer($sanitizer): void
+    public static function setSanitizer(SanitizerInterface $sanitizer): void
     {
         self::$sanitizer = $sanitizer;
     }

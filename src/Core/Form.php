@@ -32,9 +32,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB;
 use function App\Core\I18n\_m;
-use App\Core\Router;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\ServerException;
@@ -82,7 +80,7 @@ use Symfony\Component\HttpFoundation\Request;
 abstract class Form
 {
     private static ?FormFactoryInterface $form_factory;
-    public static function setFactory($ff): void
+    public static function setFactory(FormFactoryInterface $ff): void
     {
         self::$form_factory = $ff;
     }

@@ -134,6 +134,8 @@ class Search extends Component
     /**
      * Add the search form to the site header
      *
+     * @param string[] $elements
+     *
      * @throws RedirectException
      */
     public function onPrependRightPanelBlock(Request $request, array &$elements): EventResult
@@ -145,7 +147,7 @@ class Search extends Component
     /**
      * Output our dedicated stylesheet
      *
-     * @param array $styles stylesheets path
+     * @param string[] $styles stylesheets path
      */
     public function onEndShowStyles(array &$styles, string $route): EventResult
     {

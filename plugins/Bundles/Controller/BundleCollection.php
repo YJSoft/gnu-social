@@ -26,9 +26,12 @@ namespace Plugin\Bundles\Controller;
 use App\Core\DB;
 use App\Core\Router;
 use Component\Collection\Util\Controller\MetaCollectionController;
-use Plugin\Bundles\Entity\BundleCollection;
+use Plugin\Bundles\Entity\BundleCollection as BundleCollectionEntity;
 
-class BundleCollections extends MetaCollectionController
+/**
+ * @extends MetaCollectionController<BundleCollectionEntity>
+ */
+class BundleCollection extends MetaCollectionController
 {
     public function getCollectionUrl(int $owner_id, ?string $owner_nickname, int $collection_id): string
     {
@@ -44,7 +47,8 @@ class BundleCollections extends MetaCollectionController
         );
     }
 
-    public function getCollectionItems(int $owner_id, $collection_id): array
+    // FIXME
+    public function getCollectionItems(int $owner_id, int $collection_id): array
     {
         [$notes] = DB::dql(
             <<<'EOF'
@@ -65,17 +69,17 @@ class BundleCollections extends MetaCollectionController
 
     public function getCollectionsByActorId(int $owner_id): array
     {
-        return DB::findBy(BundleCollection::class, ['actor_id' => $owner_id], order_by: ['id' => 'desc']);
+        return DB::findBy(BundleCollectionEntity::class, ['actor_id' => $owner_id], order_by: ['id' => 'desc']);
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id): BundleCollection
+    public function getCollectionBy(int $owner_id, int $collection_id): BundleCollectionEntity
     {
-        return DB::findOneBy(BundleCollection::class, ['id' => $collection_id]);
+        return DB::findOneBy(BundleCollectionEntity::class, ['id' => $collection_id]);
     }
 
     public function createCollection(int $owner_id, string $name): bool
     {
-        DB::persist(BundleCollection::create([
+        DB::persist(BundleCollectionEntity::create([
             'name'     => $name,
             'actor_id' => $owner_id,
         ]));

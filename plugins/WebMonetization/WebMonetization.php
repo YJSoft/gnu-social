@@ -55,15 +55,12 @@ class WebMonetization extends Plugin
 {
     /**
      * @param array<string, mixed> $vars
-     * @param string[] $res
+     * @param string[]             $res
      */
     public function onAppendRightPanelBlock(Request $request, array $vars, array &$res): EventResult
     {
         $user = Common::actor();
         if (\is_null($user)) {
-            return Event::next;
-        }
-        if (\is_null($vars)) {
             return Event::next;
         }
 
@@ -214,7 +211,7 @@ class WebMonetization extends Plugin
         ];
     }
 
-    public function onAppendToHead(Request $request, &$res): EventResult
+    public function onAppendToHead(Request $request, array &$res): EventResult
     {
         $user = Common::user();
         if (\is_null($user)) {
@@ -257,7 +254,7 @@ class WebMonetization extends Plugin
         return Event::next;
     }
 
-    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): EventResult
+    public function onActivityPubAddActivityStreamsTwoData(string $type_name, object &$type): EventResult
     {
         if ($type_name === 'Person') {
             $actor  = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->getId());

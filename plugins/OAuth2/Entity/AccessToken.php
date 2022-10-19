@@ -36,6 +36,9 @@ use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Plugin\OAuth2\Util\Token;
 
+/**
+ * @extends Token<AccessToken>
+ */
 class AccessToken extends Token implements AccessTokenEntityInterface
 {
     // {{{ Autocode

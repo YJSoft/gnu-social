@@ -550,6 +550,10 @@ class Actor extends Entity
         }
     }
 
+    public function hasBlocked(self $other): bool {
+        return false;
+    }
+
     public function __call(string $name, array $arguments): mixed
     {
         if (Formatting::startsWith($name, 'is')) {

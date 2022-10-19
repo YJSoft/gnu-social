@@ -35,7 +35,7 @@ class AttachmentShowRelated extends Plugin
 {
     /**
      * @param array<string, mixed> $vars
-     * @param string[] $res
+     * @param string[]             $res
      */
     public function onAppendRightPanelBlock(Request $request, array $vars, array &$res): EventResult
     {
@@ -55,7 +55,7 @@ class AttachmentShowRelated extends Plugin
     /**
      * Output our dedicated stylesheet
      *
-     * @param array $styles stylesheets path
+     * @param string[] $styles stylesheets path
      */
     public function onEndShowStyles(array &$styles, string $path): EventResult
     {

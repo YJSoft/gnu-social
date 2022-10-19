@@ -1,5 +1,7 @@
 parameters:
-    level: 5
+    level: 6
+    tmpDir: /var/www/social/var/cache/phpstan
+    inferPrivatePropertyTypeFromConstructor: true
     bootstrapFiles:
         - config/bootstrap.php
     paths:
@@ -16,10 +18,11 @@ parameters:
         App\Core\Log:
             - unexpected_exception
     typeAliases:
-        ControllerResultType: 'array{_template: string} & array<string, mixed>'
+        ControllerResultType: '(array{_template: string} | array{_redirect: string}) & array<string, mixed>'
         CacheKeysType: 'array<string, string>'
         SettingsTabsType: 'array<array{title: string, desc: string, id: string, controller: ControllerResultType}>'
         OrderByType: "'ASC' | 'DESC' | 'asc' | 'desc'"
+        ModuleVersionType: 'array{name: string, version: string, author: string, rawdescription: string}'
 
     ignoreErrors:
         -
@@ -41,10 +44,41 @@ parameters:
             paths:
                 - *
 
-        # -
-        #     message: '/has no return typehint specified/'
-        #     paths:
-        #         - tests/*
+        -
+            message: '/::onCollectionQueryCreateExpression\(\) has parameter \$(actor|note)_expr with no type specified\./'
+            paths:
+                - *
+
+        -
+            message: '/::schemaDef\(\) return type has no value type specified in iterable type array\./'
+            paths:
+                - *
+
+        -
+            message: '/has no return type specified\./'
+            paths:
+                - *
+
+        -
+            message: '/with no value type specified in iterable type (array|iterable)\.|type has no value type specified in iterable type (array|iterable)\./'
+            paths:
+                - *
+
+        -
+            message: '/never returns array{_redirect: string} so it can be removed from the return type\./'
+            paths:
+                - *
+
+        -
+            message: '/but returns array<string, array<int, mixed>\|string>\./'
+            paths:
+                - plugins/AttachmentCollections/Controller/AttachmentCollections.php
+                - plugins/Bundles/Controller/BundleCollection.php
+
+        -
+            message: '/has parameter \$.+ with no type specified./'
+            paths:
+                - tests/*
 
 services:
     -

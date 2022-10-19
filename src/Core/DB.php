@@ -45,6 +45,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\ClassMetadataInfo;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\ORM\QueryBuilder;
@@ -89,8 +90,8 @@ use Functional as F;
  */
 class DB
 {
-    private static ?EntityManagerInterface $em;
-    public static function setManager($m): void
+    private static null|\Doctrine\ORM\EntityManagerInterface|\Doctrine\Persistence\ObjectManager $em;
+    public static function setManager(EntityManagerInterface|\Doctrine\Persistence\ObjectManager $m): void
     {
         self::$em = $m;
     }
@@ -104,6 +105,7 @@ class DB
     private static ?array $dql_table_name_patterns   = null;
     public static function initTableMap()
     {
+        /** @var ClassMetadataInfo[] $all */ // @phpstan-ignore-next-line
         $all = self::$em->getMetadataFactory()->getAllMetadata();
         foreach ($all as $meta) {
             self::$table_map[$meta->getTableName()]          = $meta->getMetadataValue('name');
@@ -130,7 +132,7 @@ class DB
     public static function dql(string $query, array $params = [], array $options = [])
     {
         $query = preg_replace(self::$dql_table_name_patterns, self::$table_map, $query);
-        $q     = new Query(self::$em);
+        $q     = new Query(self::$em); // @phpstan-ignore-line
         $q->setDQL($query);
 
         if (isset($options['limit'])) {
@@ -192,6 +194,7 @@ class DB
         if ($_ENV['APP_ENV'] === 'dev' && str_starts_with($query, 'select *')) {
             throw new Exception('Cannot use `select *`, use `select {select}` (see ResultSetMappingBuilder::COLUMN_RENAMING_INCREMENT)');
         }
+        // @phpstan-ignore-next-line
         $rsmb = new ResultSetMappingBuilder(self::$em, \is_null($entities) ? ResultSetMappingBuilder::COLUMN_RENAMING_INCREMENT : ResultSetMappingBuilder::COLUMN_RENAMING_NONE);
         if (\is_null($entities)) {
             $matches = [];
@@ -205,7 +208,8 @@ class DB
             $rsmb->addRootEntityFromClassMetadata($entity, $alias);
         }
         $query = preg_replace('/{select}/', $rsmb->generateSelectClause(), $query);
-        $q     = self::$em->createNativeQuery($query, $rsmb);
+        // @phpstan-ignore-next-line
+        $q = self::$em->createNativeQuery($query, $rsmb);
         foreach ($params as $k => $v) {
             $q->setParameter($k, $v);
         }
@@ -263,7 +267,7 @@ class DB
     {
         $criteria = array_change_key_case($criteria, \CASE_LOWER);
         $ops      = array_intersect(array_keys($criteria), self::$find_by_ops);
-        /** @var EntityRepository */
+        /** @var EntityRepository */ // @phpstan-ignore-next-line
         $repo = self::getRepository($table);
         if (empty($ops)) {
             return $repo->findBy($criteria, $order_by, $limit, $offset);
@@ -307,7 +311,7 @@ class DB
 
     public static function count(string $table, array $criteria)
     {
-        /** @var EntityRepository */
+        /** @var EntityRepository */ // @phpstan-ignore-next-line
         $repo = self::getRepository($table);
         return $repo->count($criteria);
     }

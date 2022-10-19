@@ -83,7 +83,7 @@ class UnboundGroup extends Plugin
         return Event::next;
     }
 
-    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): EventResult
+    public function onActivityPubAddActivityStreamsTwoData(string $type_name, object &$type): EventResult
     {
         if ($type_name === 'Group' || $type_name === 'Organization') {
             $actor   = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->getId());

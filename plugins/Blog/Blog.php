@@ -39,6 +39,10 @@ class Blog extends Plugin
         return Event::next;
     }
 
+    /**
+     * @param (array{actor: \App\Entity\Actor} & array<string, mixed>) $vars
+     * @param array<string> $res
+     */
     public function onAppendCardProfile(array $vars, array &$res): EventResult
     {
         $actor = Common::actor();

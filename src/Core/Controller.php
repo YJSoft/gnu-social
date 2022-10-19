@@ -153,7 +153,8 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             $controller = $controller[0];
         }
         if (is_subclass_of($controller, FeedController::class)) {
-            $this->vars = $controller->postProcess($this->vars);
+            // XXX
+            $this->vars = $controller->postProcess($this->vars); // @phpstan-ignore-line
         }
 
         // Respond in the most preferred acceptable content type
@@ -162,10 +163,10 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         $format             = $request->getFormat($accept[0]);
         $potential_response = null;
         if (Event::handle('ControllerResponseInFormat', [
-            'route' => $route,
+            'route'         => $route,
             'accept_header' => $accept,
-            'vars' => $this->vars,
-            'response' => &$potential_response,
+            'vars'          => $this->vars,
+            'response'      => &$potential_response,
         ]) !== Event::stop) {
             if ($redirect !== false) {
                 $event->setResponse(new RedirectResponse($redirect));
@@ -274,7 +275,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
                 // @codeCoverageIgnoreStart
                 Log::critical($m = "Method '{$method}' on class App\\Core\\Controller not found (__call)");
                 throw new RuntimeException($m);
-            // @codeCoverageIgnoreEnd
+                // @codeCoverageIgnoreEnd
         }
     }
 }

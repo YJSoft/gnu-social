@@ -32,6 +32,9 @@ use Symfony\Component\HttpFoundation\Request;
 
 class Bundles extends Plugin
 {
+    /**
+     * @phpstan-use MetaCollectionTrait<BundleCollection>
+     */
     use MetaCollectionTrait;
     protected const SLUG        = 'bundle';
     protected const PLURAL_SLUG = 'bundles';
@@ -54,7 +57,8 @@ class Bundles extends Plugin
 
     /**
      * @param array<string, mixed> $vars
-     * @param array<int> $items
+     * @param array<int>           $items
+     * @param array<mixed>         $collections
      */
     protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
@@ -75,8 +79,8 @@ class Bundles extends Plugin
 
     /**
      * @param array<string, mixed> $vars
-     * @param array<int> $items
-     * @param array<int> $collections
+     * @param array<int>           $items
+     * @param array<int>           $collections
      */
     protected function addItem(Actor $owner, array $vars, array $items, array $collections): void
     {
@@ -101,8 +105,11 @@ class Bundles extends Plugin
     }
 
     /**
-     * @param array<string, mixed> $vars
-     * @retrun int[]
+     * FIXME incompatible return type
+     *
+     * @param null|array<string, mixed> $vars
+     *
+     * @return BundleCollection[]|int[]
      */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {

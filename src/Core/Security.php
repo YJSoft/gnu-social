@@ -46,6 +46,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * HtmlSanitizer\SanitizerInterface, calling the first existing method, in that order
  *
  * @codeCoverageIgnore
+ *
  * @mixin SymfonySecurity
  *
  * @method static LocalUser getUser()
@@ -53,7 +54,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 class Security implements EventSubscriberInterface //implements AuthenticatorInterface
 {
     private static ?SymfonySecurity $security;
-    public static function setHelper($sec): void
+    public static function setHelper(SymfonySecurity $sec): void
     {
         self::$security = $sec;
     }

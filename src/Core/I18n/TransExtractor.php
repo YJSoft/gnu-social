@@ -127,6 +127,8 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
 
     /**
      * Normalizes a token.
+     *
+     * @param string $token
      */
     protected function normalizeToken($token): ?string
     {
@@ -186,6 +188,8 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @param string $directory
      */
     protected function extractFromDirectory($directory): iterable
     {

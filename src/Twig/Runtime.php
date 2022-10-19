@@ -116,6 +116,8 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
 
     /**
      * @codeCoverageIgnore
+     *
+     * @param null|string ...$args
      */
     public function getConfig(...$args)
     {
@@ -125,10 +127,11 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     /**
      * get stylesheets
      *
-     * @return array|mixed
      * @codeCoverageIgnore
+     *
+     * @return array<string>
      */
-    public function getShowStylesheets($route)
+    public function getShowStylesheets(string $route): array
     {
         $styles = [];
         Event::handle('EndShowStyles', [&$styles, $route]);
@@ -137,8 +140,11 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
 
     /**
      * @codeCoverageIgnore
+     *
+     * @param mixed ...$args
+     * @return mixed[]
      */
-    public function handleEvent(string $event, ...$args)
+    public function handleEvent(string $event, ...$args): array
     {
         $res    = [];
         $args[] = &$res;
@@ -164,7 +170,7 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
             && (preg_match(pattern: $re_has_gecko, subject: $this->request->headers->get('User-Agent')) === 1);
     }
 
-    public function isInstanceOf($value, string $type): bool
+    public function isInstanceOf(mixed $value, string $type): bool
     {
         return (\function_exists($func = 'is_' . $type) && $func($value)) || $value instanceof $type;
     }

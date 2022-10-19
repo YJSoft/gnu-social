@@ -40,7 +40,7 @@ abstract class Queue
 {
     private static ?MessageBusInterface $message_bus;
 
-    public static function setMessageBus($mb): void
+    public static function setMessageBus(MessageBusInterface $mb): void
     {
         self::$message_bus = $mb;
     }
@@ -50,7 +50,7 @@ abstract class Queue
      *
      * @codeCoverageIgnore
      */
-    public static function enqueue($payload, string $queue, bool $priority = false, array $stamps = [])
+    public static function enqueue(mixed $payload, string $queue, bool $priority = false, array $stamps = []): void
     {
         if ($priority) {
             self::$message_bus->dispatch(new MessageHigh($payload, $queue), $stamps);

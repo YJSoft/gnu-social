@@ -40,8 +40,12 @@ use Symfony\Component\Cache\CacheItem;
 
 abstract class Cache
 {
-    protected static $pools;
-    protected static $redis;
+    protected static array $pools;
+
+    /**
+     * @property ?Redis $redis
+     */
+    protected static mixed $redis;
 
     /**
      * Configure a cache pool, with adapters taken from `ENV_VAR`.
@@ -77,8 +81,10 @@ abstract class Cache
                             // @codeCoverageIgnoreStart
                             // This requires extra server configuration, but the code was tested
                             // manually and works, so it'll be excluded from automatic tests, for now, at least
-                            if (F\Every($dsns, function ($str) { [$scheme, $rest] = explode('://', $str);
-                            return str_contains($rest, ':'); }) == false) {
+                            if (F\Every($dsns, function ($str) {
+                                [$scheme, $rest] = explode('://', $str);
+                                return str_contains($rest, ':');
+                            }) == false) {
                                 throw new ConfigurationException('The configuration of a redis cluster requires specifying the ports to use');
                             }
                             $class = RedisCluster::class; // true for persistent connection

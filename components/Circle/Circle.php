@@ -54,7 +54,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class Circle extends Component
 {
-    /** @phpstan-use MetaCollectionTrait<Circle> */
+    /** @phpstan-use MetaCollectionTrait<ActorCircle> */
     use MetaCollectionTrait;
     public const TAG_CIRCLE_REGEX = '/' . Nickname::BEFORE_MENTIONS . '@#([\pL\pN_\-\.]{1,64})/';
     protected const SLUG          = 'circle';
@@ -228,7 +228,7 @@ class Circle extends Component
      * @param null|array<string, mixed> $vars     Page vars sent by AppendRightPanelBlock event
      * @param bool                      $ids_only true if only the Collections ids are to be returned
      *
-     * @return Circle[]|int[]
+     * @return ($ids_only is true ? int[] : ActorCircle[])
      */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {

@@ -42,7 +42,9 @@ use Symfony\Component\Mime\MimeTypes;
  */
 class TemporaryFile extends SplFileInfo
 {
-    // Cannot type annotate currently. `resource` is the expected type, but it's not a builtin type
+    /**
+     * @var null|false|resource $resource
+     */
     protected $resource;
 
     /**

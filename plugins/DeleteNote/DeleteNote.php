@@ -150,6 +150,8 @@ class DeleteNote extends NoteHandlerPlugin
      * @throws \App\Util\Exception\DuplicateFoundException
      * @throws \App\Util\Exception\NotFoundException
      * @throws \App\Util\Exception\ServerException
+     *
+     * @params string[] $actions
      */
     public function onAddExtraNoteActions(Request $request, Note $note, array &$actions): EventResult
     {

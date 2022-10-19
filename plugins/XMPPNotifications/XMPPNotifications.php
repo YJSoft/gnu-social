@@ -40,7 +40,7 @@ use EventResult;
 
 class XMPPNotifications extends Plugin
 {
-    public function onAddNotificationTransport(&$form_defs): EventResult
+    public function onAddNotificationTransport(array &$form_defs): EventResult
     {
         $form_defs['XMPP']   = $form_defs['placeholder'];
         $form_defs['XMPP'][] = $form_defs['placeholder']['save']('XMPP', 'save_xmpp');

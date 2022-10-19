@@ -66,7 +66,7 @@ abstract class I18n
 {
     public static ?TranslatorInterface $translator = null;
 
-    public static function setTranslator($trans): void
+    public static function setTranslator(TranslatorInterface $trans): void
     {
         self::$translator = $trans;
     }
@@ -306,9 +306,11 @@ abstract class I18n
  *    _m(string|string[] $msg, array $params)              -- parameterized message
  *    _m(string $ctx, string|string[] $msg, array $params) -- combination of the previous two
  *
- * @throws ServerException
- *
  * @todo add parameters
+ *
+ * @param array|int|string ...$args
+ *
+ * @throws ServerException
  */
 function _m(...$args): string
 {
@@ -317,18 +319,18 @@ function _m(...$args): string
     // and only 2 frames (this and previous)
     $domain = I18n::_mdomain(debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 2)[0]['file']);
     switch (\count($args)) {
-    case 1:
-        // Empty parameters, simple message
-        return I18n::$translator->trans($args[0], [], $domain, Common::currentLanguage()->getLocale());
-    case 3:
-        // @codeCoverageIgnoreStart
-        if (\is_int($args[2])) {
-            throw new InvalidArgumentException('Calling `_m()` with a number for pluralization is deprecated, '
-                                                . 'use an explicit parameter', );
-        }
-        // @codeCoverageIgnoreEnd
-        // Falthrough
-        // no break
+        case 1:
+            // Empty parameters, simple message
+            return I18n::$translator->trans($args[0], [], $domain, Common::currentLanguage()->getLocale());
+        case 3:
+            // @codeCoverageIgnoreStart
+            if (\is_int($args[2])) {
+                throw new InvalidArgumentException('Calling `_m()` with a number for pluralization is deprecated, '
+                                                    . 'use an explicit parameter', );
+            }
+            // @codeCoverageIgnoreEnd
+            // Falthrough
+            // no break
         case 2:
             if (\is_array($args[0])) {
                 $args[0] = I18n::formatICU($args[0], $args[1]);
@@ -339,12 +341,12 @@ function _m(...$args): string
                 $params = $args[1] ?? [];
                 return I18n::$translator->trans($msg, $params, $domain, Common::currentLanguage()->getLocale());
             }
-        // Fallthrough
-        // no break
-    default:
-        // @codeCoverageIgnoreStart
-        throw new InvalidArgumentException("Bad parameters to `_m()` for domain {$domain}");
-        // @codeCoverageIgnoreEnd
+            // Fallthrough
+            // no break
+        default:
+            // @codeCoverageIgnoreStart
+            throw new InvalidArgumentException("Bad parameters to `_m()` for domain {$domain}");
+            // @codeCoverageIgnoreEnd
     }
 }
 

@@ -26,7 +26,8 @@ class Collection extends Component
      *
      * @param array<string, OrderByType> $note_order_by
      * @param array<string, OrderByType> $actor_order_by
-     * @return array{notes: Note[], actors: Actor[]}
+     *
+     * @return array{notes: null|Note[], actors: null|Actor[]}
      */
     public static function query(string $query, int $page, ?string $locale = null, ?Actor $actor = null, array $note_order_by = [], array $actor_order_by = []): array
     {
@@ -84,6 +85,9 @@ class Collection extends Component
     /**
      * Convert $term to $note_expr and $actor_expr, search criteria. Handles searching for text
      * notes, for different types of actors and for the content of text notes
+     *
+     * @param mixed $note_expr
+     * @param mixed $actor_expr
      */
     public function onCollectionQueryCreateExpression(ExpressionBuilder $eb, string $term, ?string $locale, ?Actor $actor, &$note_expr, &$actor_expr): EventResult
     {
@@ -91,50 +95,50 @@ class Collection extends Component
             $term = explode(':', $term);
             if (Formatting::startsWith($term[0], 'note')) {
                 switch ($term[0]) {
-                case 'notes-all':
-                    $note_expr = $eb->neq('note.created', null);
-                    break;
-                case 'note-local':
-                    $note_expr = $eb->eq('note.is_local', filter_var($term[1], \FILTER_VALIDATE_BOOLEAN));
-                    break;
-                case 'note-types':
-                case 'notes-include':
-                case 'note-filter':
-                    if (\is_null($note_expr)) {
-                        $note_expr = [];
-                    }
-                    if (array_intersect(explode(',', $term[1]), ['text', 'words']) !== []) {
-                        $note_expr[] = $eb->neq('note.content', null);
-                    } else {
-                        $note_expr[] = $eb->eq('note.content', null);
-                    }
-                    break;
-                case 'note-conversation':
-                    $note_expr = $eb->eq('note.conversation_id', (int) trim($term[1]));
-                    break;
-                case 'note-from':
-                case 'notes-from':
-                    $subscribed_expr = $eb->eq('subscription.subscriber_id', $actor->getId());
-                    $type_consts     = [];
-                    if ($term[1] === 'subscribed') {
-                        $type_consts = null;
-                    }
-                    foreach (explode(',', $term[1]) as $from) {
-                        if (str_starts_with($from, 'subscribed-')) {
-                            [, $type] = explode('-', $from);
-                            if (\in_array($type, ['actor', 'actors'])) {
-                                $type_consts = null;
-                            } else {
-                                $type_consts[] = \constant(Actor::class . '::' . mb_strtoupper($type === 'organisation' ? 'group' : $type));
+                    case 'notes-all':
+                        $note_expr = $eb->neq('note.created', null);
+                        break;
+                    case 'note-local':
+                        $note_expr = $eb->eq('note.is_local', filter_var($term[1], \FILTER_VALIDATE_BOOLEAN));
+                        break;
+                    case 'note-types':
+                    case 'notes-include':
+                    case 'note-filter':
+                        if (\is_null($note_expr)) {
+                            $note_expr = [];
+                        }
+                        if (array_intersect(explode(',', $term[1]), ['text', 'words']) !== []) {
+                            $note_expr[] = $eb->neq('note.content', null);
+                        } else {
+                            $note_expr[] = $eb->eq('note.content', null);
+                        }
+                        break;
+                    case 'note-conversation':
+                        $note_expr = $eb->eq('note.conversation_id', (int) trim($term[1]));
+                        break;
+                    case 'note-from':
+                    case 'notes-from':
+                        $subscribed_expr = $eb->eq('subscription.subscriber_id', $actor->getId());
+                        $type_consts     = [];
+                        if ($term[1] === 'subscribed') {
+                            $type_consts = null;
+                        }
+                        foreach (explode(',', $term[1]) as $from) {
+                            if (str_starts_with($from, 'subscribed-')) {
+                                [, $type] = explode('-', $from);
+                                if (\in_array($type, ['actor', 'actors'])) {
+                                    $type_consts = null;
+                                } else {
+                                    $type_consts[] = \constant(Actor::class . '::' . mb_strtoupper($type === 'organisation' ? 'group' : $type));
+                                }
                             }
                         }
-                    }
-                    if (\is_null($type_consts)) {
-                        $note_expr = $subscribed_expr;
-                    } elseif (!empty($type_consts)) {
-                        $note_expr = $eb->andX($subscribed_expr, $eb->in('note_actor.type', $type_consts));
-                    }
-                    break;
+                        if (\is_null($type_consts)) {
+                            $note_expr = $subscribed_expr;
+                        } elseif (!empty($type_consts)) {
+                            $note_expr = $eb->andX($subscribed_expr, $eb->in('note_actor.type', $type_consts));
+                        }
+                        break;
                 }
             } elseif (Formatting::startsWith($term, 'actor-')) {
                 switch ($term[0]) {
@@ -148,8 +152,8 @@ class Collection extends Component
                         foreach (
                             [
                                 Actor::PERSON => ['person', 'people'],
-                                Actor::GROUP => ['group', 'groups', 'org', 'orgs', 'organisation', 'organisations', 'organization', 'organizations'],
-                                Actor::BOT => ['bot', 'bots'],
+                                Actor::GROUP  => ['group', 'groups', 'org', 'orgs', 'organisation', 'organisations', 'organization', 'organizations'],
+                                Actor::BOT    => ['bot', 'bots'],
                             ] as $type => $match) {
                             if (array_intersect(explode(',', $term[1]), $match) !== []) {
                                 $actor_expr[] = $eb->eq('actor.type', $type);

@@ -74,7 +74,7 @@ class PinnedNotes extends Plugin
         return Event::next;
     }
 
-    public function onBeforeFeed(Request $request, &$res): EventResult
+    public function onBeforeFeed(Request $request, array &$res): EventResult
     {
         $path = $request->attributes->get('_route');
         if ($path === 'actor_view_nickname') {
@@ -160,7 +160,7 @@ class PinnedNotes extends Plugin
         return Event::next;
     }
 
-    public function onActivityPubAddActivityStreamsTwoData(string $type_name, &$type): EventResult
+    public function onActivityPubAddActivityStreamsTwoData(string $type_name, object &$type): EventResult
     {
         if ($type_name === 'Person') {
             $actor       = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->get('id'));

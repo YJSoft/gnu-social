@@ -108,7 +108,7 @@ abstract class Common
      *
      * @param bool $transient keep this setting in memory only
      */
-    public static function setConfig(string $section, string $setting, $value, bool $transient = false): void
+    public static function setConfig(string $section, string $setting, mixed $value, bool $transient = false): void
     {
         self::$config[$section][$setting] = $value;
         if (!$transient) {
@@ -184,8 +184,13 @@ abstract class Common
 
     /**
      * A recursive `array_diff`, while PHP itself doesn't provide one
+     *
+     * @param mixed[] $array1
+     * @param mixed[] $array2
+     *
+     * @return mixed[]
      */
-    public static function arrayDiffRecursive($array1, $array2): array
+    public static function arrayDiffRecursive(array $array1, array $array2): array
     {
         $diff = [];
         foreach ($array1 as $key => $value) {

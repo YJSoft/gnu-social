@@ -140,7 +140,7 @@ class NoteTypeFeedFilter extends Plugin
     /**
      * Draw the media feed navigation.
      */
-    public function onAddFeedActions(Request $request, bool $is_not_empty, &$res): EventResult
+    public function onAddFeedActions(Request $request, bool $is_not_empty, array &$res): EventResult
     {
         $qs           = [];
         $query_string = $request->getQueryString();

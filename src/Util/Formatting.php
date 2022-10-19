@@ -191,7 +191,7 @@ abstract class Formatting
     /**
      * Convert scalars, objects implementing __toString or arrays to strings
      */
-    public static function toString($value, string $join_type = self::JOIN_BY_COMMA): string
+    public static function toString(mixed $value, string $join_type = self::JOIN_BY_COMMA): string
     {
         if (!\in_array($join_type, [static::JOIN_BY_SPACE, static::JOIN_BY_COMMA])) {
             throw new Exception('Formatting::toString received invalid join option');
@@ -209,7 +209,7 @@ abstract class Formatting
      *
      * @param static::SPLIT_BY_BOTH|static::SPLIT_BY_COMMA|static::SPLIT_BY_SPACE $split_type
      */
-    public static function toArray(string $input, &$output, string $split_type = self::SPLIT_BY_COMMA): bool
+    public static function toArray(string $input, array &$output, string $split_type = self::SPLIT_BY_COMMA): bool
     {
         if ($input == '') {
             $output = [];

@@ -53,7 +53,7 @@ abstract class Log
 {
     private static ?LoggerInterface $logger;
 
-    public static function setLogger($l): void
+    public static function setLogger(LoggerInterface $l): void
     {
         self::$logger = $l;
     }
@@ -62,6 +62,7 @@ abstract class Log
      * Log a critical error when a really unexpected exception occured. This indicates a bug in the software
      *
      * @throws ServerException
+     *
      * @codeCoverageIgnore
      */
     public static function unexpected_exception(Exception $e)

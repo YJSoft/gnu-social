@@ -90,7 +90,7 @@ class Cover extends Plugin
     /**
      * Output our dedicated stylesheet
      *
-     * @param array $styles stylesheets path
+     * @param string[] $styles stylesheets path
      */
     public function onStartShowStyles(array &$styles): EventResult
     {
