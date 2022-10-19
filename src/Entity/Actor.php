@@ -43,6 +43,7 @@ use Component\Language\Entity\ActorLanguage;
 use Component\Language\Entity\Language;
 use Component\Subscription\Entity\ActorSubscription;
 use Component\Tag\Tag;
+use Component\Tag\Entity\NoteTag;
 use Functional as F;
 
 /**

@@ -223,36 +223,36 @@ abstract class Common
      *
      * @return int the php.ini upload limit in machine-readable format
      */
-    public static function sizeStrToInt(string $size): int
+    public static function sizeStrToInt(string|null $size): int
     {
         // `memory_limit` can be -1 and `post_max_size` can be 0
         // for unlimited. Consistency.
-        if (empty($size) || $size === '-1' || $size === '0') {
+        if (!isset($size) || $size === '-1' || $size === '0') {
             $size = '3M';
         }
 
         $suffix = mb_substr($size, -1);
         $size   = (int) mb_substr($size, 0, -1);
         switch (mb_strtoupper($suffix)) {
-        case 'P':
-            $size *= 1024;
-            // no break
-        case 'T':
-            $size *= 1024;
-            // no break
-        case 'G':
-            $size *= 1024;
-            // no break
-        case 'M':
-            $size *= 1024;
-            // no break
-        case 'K':
-            $size *= 1024;
-            break;
-        default:
-            if ($suffix >= '0' && $suffix <= '9') {
-                $size = (int) "{$size}{$suffix}";
-            }
+            case 'P':
+                $size *= 1024;
+                // no break
+            case 'T':
+                $size *= 1024;
+                // no break
+            case 'G':
+                $size *= 1024;
+                // no break
+            case 'M':
+                $size *= 1024;
+                // no break
+            case 'K':
+                $size *= 1024;
+                break;
+            default:
+                if ($suffix >= '0' && $suffix <= '9') {
+                    $size = (int) "{$size}{$suffix}";
+                }
         }
         return $size;
     }

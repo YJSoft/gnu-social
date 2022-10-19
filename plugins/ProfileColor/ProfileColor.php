@@ -49,8 +49,6 @@ class ProfileColor extends Plugin
 {
     /**
      * Map URLs to actions
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onAddRoute(Router $r): EventResult
     {

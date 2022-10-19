@@ -111,20 +111,20 @@ class NoteTypeFeedFilter extends Plugin
                     $is_negate = $type[0] === '!';
                     $type      = Formatting::removePrefix($type, '!');
                     switch ($type) {
-                    case 'text':
-                        $ret = !\is_null($note->getContent());
-                        break;
-                    case 'media':
-                        $ret = !empty($note->getAttachments());
-                        break;
-                    case 'link':
-                        $ret = !empty($note->getLinks());
-                        break;
-                    case 'tag':
-                        $ret = !empty($note->getTags());
-                        break;
-                    default:
-                        throw new BugFoundException("Unkown note type requested {$type}", previous: $this->unknownType($type));
+                        case 'text':
+                            $ret = !\is_null($note->getContent());
+                            break;
+                        case 'media':
+                            $ret = !empty($note->getAttachments());
+                            break;
+                        case 'link':
+                            $ret = !empty($note->getLinks());
+                            break;
+                        case 'tag':
+                            $ret = !empty($note->getTags());
+                            break;
+                        default:
+                            throw new BugFoundException("Unkown note type requested {$type}", previous: $this->unknownType($type));
                     }
                     if ($is_negate && $ret) {
                         return false;
@@ -182,8 +182,6 @@ class NoteTypeFeedFilter extends Plugin
      * Output our dedicated stylesheet
      *
      * @param array $styles stylesheets path
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onEndShowStyles(array &$styles, string $route): EventResult
     {

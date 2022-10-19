@@ -42,8 +42,6 @@ abstract class NoteHandlerPlugin extends Plugin
      *
      * @throws InvalidFormException
      * @throws NoSuchNoteException
-     *
-     * @return bool|void
      */
     public static function noteActionHandle(Request $request, Form $form, Note $note, string $form_name, callable $handle)
     {

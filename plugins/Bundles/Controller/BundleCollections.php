@@ -30,7 +30,7 @@ use Plugin\Bundles\Entity\BundleCollection;
 
 class BundleCollections extends MetaCollectionController
 {
-    public function getCollectionUrl(int $owner_id, string $owner_nickname, int $collection_id): string
+    public function getCollectionUrl(int $owner_id, ?string $owner_nickname, int $collection_id): string
     {
         if (\is_null($owner_nickname)) {
             return Router::url(

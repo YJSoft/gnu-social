@@ -121,7 +121,7 @@ class ActorForms
             foreach ($cache_keys as $key) {
                 Cache::delete($key);
             }
-            Event::handle('ActorFormInvalidateRelated', [$target, $local]);
+            Event::handle('ActorFormInvalidateRelated', [$target, $local ?? null]);
         };
 
         return Form::handle(

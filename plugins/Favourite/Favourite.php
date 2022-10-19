@@ -123,8 +123,6 @@ class Favourite extends NoteHandlerPlugin
      *
      * @param Note  $note    Current Note being rendered
      * @param array $actions Array containing all Note actions to be rendered
-     *
-     * @return bool Event hook, Event::next (true) is returned to allow Event to be handled by other handlers
      */
     public function onAddNoteActions(Request $request, Note $note, array &$actions): EventResult
     {
@@ -169,8 +167,6 @@ class Favourite extends NoteHandlerPlugin
      *
      * @param array $vars   Array containing necessary info to process event. In this case, contains the current Note being rendered
      * @param array $result Contains a hashmap for each Activity performed on Note (object)
-     *
-     * @return bool Event hook, Event::next (true) is returned to allow Event to be handled by other handlers
      */
     public function onAppendCardNote(array $vars, array &$result): EventResult
     {
@@ -271,10 +267,8 @@ class Favourite extends NoteHandlerPlugin
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
-     *
-     * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
-    private function activitypub_handler(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, mixed $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): bool
+    private function activitypub_handler(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, mixed $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): EventResult
     {
         if (!\in_array($type_activity->get('type'), ['Like', 'Undo'])) {
             return Event::next;
@@ -364,8 +358,6 @@ class Favourite extends NoteHandlerPlugin
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
-     *
-     * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
     public function onNewActivityPubActivity(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, \ActivityPhp\Type\AbstractObject $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): EventResult
     {
@@ -388,8 +380,6 @@ class Favourite extends NoteHandlerPlugin
      * @throws \Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface
-     *
-     * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
     public function onNewActivityPubActivityWithObject(Actor $actor, \ActivityPhp\Type\AbstractObject $type_activity, mixed $type_object, ?\Plugin\ActivityPub\Entity\ActivitypubActivity &$ap_act): EventResult
     {
@@ -401,8 +391,6 @@ class Favourite extends NoteHandlerPlugin
      *
      * @param string      $verb                                GNU social's internal verb
      * @param null|string $gs_verb_to_activity_stream_two_verb Resulting Activity Streams 2.0 verb
-     *
-     * @return bool Returns `Event::stop` if handled, `Event::next` otherwise
      */
     public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &$gs_verb_to_activity_stream_two_verb): EventResult
     {

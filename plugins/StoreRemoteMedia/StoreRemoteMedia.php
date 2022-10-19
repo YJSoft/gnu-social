@@ -234,8 +234,6 @@ class StoreRemoteMedia extends Plugin
      * Adds this plugin's version information to $versions array
      *
      * @param array $versions inherited from parent
-     *
-     * @return bool true hook value
      */
     public function onPluginVersion(array &$versions): EventResult
     {

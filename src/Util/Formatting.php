@@ -314,8 +314,7 @@ abstract class Formatting
         $mentions = [];
         // XXX: We remove <span> because when content is in html the tag comes as #<span>hashtag</span>
         $text = str_replace('<span>', '', $text);
-        if (Event::handle('StartFindMentions', [$actor, $text, &$mentions])) {
-
+        if (Event::handle('StartFindMentions', [$actor, $text, &$mentions]) !== Event::stop) {
             // @person mentions
             $person_matches = self::findMentionsRaw($text, '@');
             foreach ($person_matches as $match) {

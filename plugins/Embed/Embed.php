@@ -387,8 +387,6 @@ class Embed extends Plugin
      * @param array $versions inherited from parent
      *
      * @throws ServerException
-     *
-     * @return bool true hook value
      */
     public function onPluginVersion(array &$versions): EventResult
     {

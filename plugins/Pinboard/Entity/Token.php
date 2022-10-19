@@ -107,6 +107,8 @@ class Token extends Entity
                     options: ['limit' => 1],
                 ),
             );
+        } else {
+            return null;
         }
     }
 

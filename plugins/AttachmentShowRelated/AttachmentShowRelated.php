@@ -52,8 +52,6 @@ class AttachmentShowRelated extends Plugin
      * Output our dedicated stylesheet
      *
      * @param array $styles stylesheets path
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onEndShowStyles(array &$styles, string $path): EventResult
     {

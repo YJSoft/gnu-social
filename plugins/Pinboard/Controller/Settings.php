@@ -53,19 +53,21 @@ class Settings extends Controller
             $enable_button = $form->get('enable');
             /** @var SubmitButton $regenerate_button */
             $regenerate_button = $form->get('regenerate');
+            /** @var Token $token */
+            $token = $params['token'];
             if ($enable_button->isClicked()) {
                 if ($params['was_enabled']) {
                     if (\is_null($params['token'])) {
                         throw new BugFoundException('Pinboard API can not be enabled if no token is present');
                     } else {
-                        $token = DB::refetch($parms['token']);
+                        DB::refresh($token);
                         $token->setEnabled(false);
                     }
                 } else {
                     if (\is_null($params['token'])) {
                         DB::persist($token = Token::create(['actor_id' => $user->getId(), 'token' => Token::generateTokenString(), 'enabled' => true]));
                     } else {
-                        $token = DB::refetch($parms['token']);
+                        DB::refresh($params['token']);
                         $token->setEnabled(true);
                     }
                 }
@@ -73,7 +75,7 @@ class Settings extends Controller
                 if (\is_null($params['token'])) {
                     throw new ClientException(_m('Can not regenerate token when no token exists. Enable Pinboard first'));
                 } else {
-                    $token = DB::refetch($params['token']);
+                    DB::refresh($params['token']);
                     $token->setToken(Token::generateTokenString());
                 }
             } else {

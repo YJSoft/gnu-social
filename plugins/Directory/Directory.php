@@ -38,8 +38,6 @@ class Directory extends Plugin
 {
     /**
      * Map Directory routes to its corresponding Controllers
-     *
-     * @return bool
      */
     public function onAddRoute(Router $r): EventResult
     {
@@ -53,8 +51,6 @@ class Directory extends Plugin
      * Add Links to main navigation card
      *
      * @param array $res out menu items
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onAddMainNavigationItem(array $vars, array &$res): EventResult
     {
@@ -70,8 +66,6 @@ class Directory extends Plugin
      *
      * @throws RedirectException
      * @throws ServerException
-     *
-     * @return bool EventHook
      */
     public function onPrependActorsCollection(Request $request, array &$elements): EventResult
     {

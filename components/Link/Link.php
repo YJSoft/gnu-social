@@ -39,12 +39,12 @@ class Link extends Component
     /**
      * Note that this persists both a Link and a NoteToLink
      *
-     * @return [Entity\Link, NoteToLink]
+     * @return array{ link: ?Entity\Link, note_to_link: ?NoteToLink }
      */
     public static function maybeCreateLink(string $url, int $note_id): array
     {
         try {
-            $link                  = Entity\Link::getOrCreate($url);
+            $link = Entity\Link::getOrCreate($url);
             DB::persist($note_link = NoteToLink::create(['link_id' => $link->getId(), 'note_id' => $note_id]));
             return ['link' => $link, 'note_to_link' => $note_link];
         } catch (InvalidArgumentException) {
@@ -66,7 +66,7 @@ class Link extends Component
                 if (\in_array($match, $ignore)) {
                     continue;
                 }
-                self::maybeCreateLink($match, $note_id);
+                self::maybeCreateLink($match, $note->getId());
             }
         }
         return Event::next;

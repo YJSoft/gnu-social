@@ -68,12 +68,12 @@ class Tag extends Component
         return Event::next;
     }
 
-    public static function maybeCreateTag(string $tag, int $note_id, ?int $lang_id): ?NoteTag
+    public static function maybeCreateTag(string $tag, int $note_id, ?int $lang_id, array $extra_args = []): ?NoteTag
     {
         if (!self::validate($tag)) {
             return null; // Ignore invalid tag candidates
         }
-        $canonical_tag        = self::canonicalTag($tag, \is_null($lang_id) ? null : Language::getById($lang_id)->getLocale());
+        $canonical_tag = self::canonicalTag($tag, \is_null($lang_id) ? null : Language::getById($lang_id)->getLocale());
         DB::persist($note_tag = NoteTag::create([
             'tag'           => $tag,
             'canonical'     => $canonical_tag,

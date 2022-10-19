@@ -39,7 +39,7 @@ class EntityTest extends GNUsocialTestCase
         $user = LocalUser::create(['nickname' => 'foo']);
         static::assertTrue($user->hasNickname());
         static::assertFalse($user->hasPassword());
-        static::assertThrows(BadMethodCallException::class, fn () => $user->nonExistantMethod());
+        static::assertThrows(BadMethodCallException::class, fn () => $user->nonExistantMethod()); // @phpstan-ignore-line
     }
 
     public function testCreate()

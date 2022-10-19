@@ -152,6 +152,8 @@ abstract class Entity
      *     Entity::getByPK(['key1' => 42, 'key2' => 'foo'])
      *
      * @throws \App\Util\Exception\DuplicateFoundException
+     *
+     * @return $this
      */
     public static function getByPK(mixed $values): ?self
     {

@@ -47,8 +47,9 @@ abstract class Event
      * EventResult::stop - Stop other handlers from processing the event
      * EventResult::next - Allow the other handlers to process the event
      */
-    public const stop = EventResult::stop;
-    public const next = EventResult::next;
+    public const stop      = EventResult::stop;
+    public const next      = EventResult::next;
+    public const unhandled = EventResult::unhandled;
 
     private static EventDispatcherInterface $dispatcher;
 
@@ -87,9 +88,9 @@ abstract class Event
             $ns . $name,
             function ($event, $event_name, $dispatcher) use ($handler) {
                 $result = $handler(...$event->getArguments());
-                if (\is_null($result) || !isset($result)) {
-                    dd($handler, $event_name);
-                    throw new BugFoundException("Events must return an \\EventResult, which a handler for {$event_name} does not");
+                if (!isset($result)) {
+                    $handler_file = (new ReflectionFunction($handler))->getFileName();
+                    throw new BugFoundException("Events must return an \\EventResult, which {$handler_file} for {$event_name} does not");
                 }
 
                 $event->setResult($result);
@@ -115,9 +116,6 @@ abstract class Event
      * @param string $name Name of the event that's happening
      * @param array  $args Arguments for handlers
      * @param string $ns   Namspace for the event
-     *
-     * @return bool flag saying whether to continue processing, based
-     *              on results of handlers
      */
     public static function handle(string $name, array $args = [], string $ns = 'GNUsocial.'): EventResult
     {

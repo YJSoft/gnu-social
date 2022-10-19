@@ -45,8 +45,6 @@ class Cover extends Plugin
 {
     /**
      * Map URLs to actions
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onAddRoute(Router $r): EventResult
     {
@@ -90,8 +88,6 @@ class Cover extends Plugin
      * Output our dedicated stylesheet
      *
      * @param array $styles stylesheets path
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onStartShowStyles(array &$styles): EventResult
     {
