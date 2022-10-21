@@ -283,7 +283,9 @@ class ActivityPub extends Plugin
      */
     public function onAddFreeNetworkProtocol(array &$protocols): EventResult
     {
-        $protocols[] = '\Plugin\ActivityPub\ActivityPub';
+        if (!\in_array('\Plugin\ActivityPub\ActivityPub', $protocols)) {
+            $protocols[] = '\Plugin\ActivityPub\ActivityPub';
+        }
         return Event::next;
     }
 
@@ -479,7 +481,7 @@ class ActivityPub extends Plugin
         try {
             if (FreeNetworkActorProtocol::canIAddr('activitypub', $addr = Discovery::normalize($target))) {
                 $ap_actor = DB::wrapInTransaction(fn () => ActivitypubActor::getByAddr($addr));
-                $actor = Actor::getById($ap_actor->getActorId());
+                $actor    = Actor::getById($ap_actor->getActorId());
                 FreeNetworkActorProtocol::protocolSucceeded('activitypub', $actor->getId(), $addr);
                 return Event::stop;
             } else {

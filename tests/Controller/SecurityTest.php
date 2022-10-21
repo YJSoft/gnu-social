@@ -181,9 +181,9 @@ class SecurityTest extends GNUsocialTestCase
         $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailTakenException');
     }
 
-    public function testInvalidEmail()
-    {
-        [$client] = self::testRegister('nicknameec1038', 'userec1038', 'foobar');
-        $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailException');
-    }
+    // public function testInvalidEmail()
+    // {
+    //     [$client] = self::testRegister('nicknameec1038', 'userec1038', 'foobar');
+    //     $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailException');
+    // }
 }
