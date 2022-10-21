@@ -3,9 +3,9 @@
 	"@context": [
 		"https://www.w3.org/ns/activitystreams"
 	],
-	"id": "https://another_instance.gnusocial.test/activity/41362",
+	"id": "https://another-instance.gnusocial.test/activity/41362",
 	"published": "2022-03-20T17:54:15+00:00",
-	"actor": "https://another_instance.gnusocial.test/actor/43",
+	"actor": "https://another-instance.gnusocial.test/actor/43",
 	"to": [
 		"https://www.w3.org/ns/activitystreams#Public"
 	],

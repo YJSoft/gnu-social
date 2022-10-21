@@ -68,7 +68,7 @@ class GSObjectNoteTest extends GNUsocialTestCase
         self::bootKernel();
 
         $actor_uri         = 'https://instance.gnusocial.test/actor/42';
-        $another_actor_uri = 'https://another_instance.gnusocial.test/actor/43';
+        $another_actor_uri = 'https://another-instance.gnusocial.test/actor/43';
         $object_uri        = 'https://instance.gnusocial.test/object/note/1340';
         $note              = ActivityPub::getObjectByUri($object_uri, try_online: false);
         static::assertInstanceOf(Note::class, $note);
@@ -77,7 +77,7 @@ class GSObjectNoteTest extends GNUsocialTestCase
         static::assertSame('text/plain', $note->getContentType());
         static::assertSame('This is a public root note with a mention to @alice@another_instance.gnusocial.test.', $note->getContent());
         // TODO: implement proper sanitization rules
-        //static::assertSame('<p>This is a public root note with a mention to @<span class=\"h-card\"><a href=\"https://another_instance.gnusocial.test/actor/43\" class=\"h-card u-url p-nickname mention\">alice@another_instance.gnusocial.test</a></span>.</p>', $note->getRendered());
+        //static::assertSame('<p>This is a public root note with a mention to @<span class=\"h-card\"><a href=\"https://another-instance.gnusocial.test/actor/43\" class=\"h-card u-url p-nickname mention\">alice@another_instance.gnusocial.test</a></span>.</p>', $note->getRendered());
         static::assertSame('ActivityPub', $note->getSource());
         static::assertNull($note->getReplyTo());
         static::assertFalse($note->getIsLocal());
