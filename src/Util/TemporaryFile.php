@@ -216,8 +216,8 @@ class TemporaryFile extends SplFileInfo
             },
         );
 
-        $renamed = rename($this->getPathname(), $destpath);
-        $chmoded = chmod($destpath, $filemode);
+        $renamed = @rename($this->getPathname(), $destpath);
+        $chmoded = @chmod($destpath, $filemode);
         restore_error_handler();
         if (!$renamed || !$chmoded) {
             if (!$existed && file_exists($destpath)) {
