@@ -20,23 +20,23 @@
       }
     }
   ],
-  "id": "https://another_instance.gnusocial.test/actor/43",
-  "inbox": "https://another_instance.gnusocial.test/actor/43/inbox.json",
-  "outbox": "https://another_instance.gnusocial.test/actor/43/outbox.json",
-  "following": "https://another_instance.gnusocial.test/actor/43/subscriptions",
-  "followers": "https://another_instance.gnusocial.test/actor/43/subscribers",
-  "liked": "https://another_instance.gnusocial.test/actor/43/favourites",
+  "id": "https://another-instance.gnusocial.test/actor/43",
+  "inbox": "https://another-instance.gnusocial.test/actor/43/inbox.json",
+  "outbox": "https://another-instance.gnusocial.test/actor/43/outbox.json",
+  "following": "https://another-instance.gnusocial.test/actor/43/subscriptions",
+  "followers": "https://another-instance.gnusocial.test/actor/43/subscribers",
+  "liked": "https://another-instance.gnusocial.test/actor/43/favourites",
   "preferredUsername": "alice",
   "publicKey": {
-    "id": "https://another_instance.gnusocial.test/actor/43#public-key",
-    "owner": "https://another_instance.gnusocial.test/actor/43",
+    "id": "https://another-instance.gnusocial.test/actor/43#public-key",
+    "owner": "https://another-instance.gnusocial.test/actor/43",
     "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArRHP8lxqj1HqFL4q7CKh\noDyBvuhoaoWo/AGdjiWu5AEODL6utaQX+bCJApH9+XNICCkWvayKupgOvLPqBxkh\nl4TPUjlb1iCt+iZeMB8ftude4epaUNUDdqK1zG3g8z8AdF3nx9/cHI+8UY7+JAh6\naZ5EBi+wNYtl4UoDfizmLeRmmGIam5UQ6x2RseYCevIm1BBCZZHLdIaoPJphyjLW\n8sRJtHL4D3m28NkGG8GizctXHbMl7+RlVJ8HyQSr5taRMF+CmZ9ZDFqF2ewc9Pmw\nOMG4o/6m50Q2ELz23O8idjGxKgG7iGdEa3c5cQZTCQ0+2N77L+iS029AV9AKyZMi\nCwIDAQAB\n-----END PUBLIC KEY-----\n"
   },
   "name": "Alice P. Hacker",
   "published": "2022-02-23T17:20:30+00:00",
   "updated": "2022-02-25T02:12:48+00:00",
-  "url": "https://another_instance.gnusocial.test/@alice",
+  "url": "https://another-instance.gnusocial.test/@alice",
   "endpoints": {
-    "sharedInbox": "https://another_instance.gnusocial.test/inbox.json"
+    "sharedInbox": "https://another-instance.gnusocial.test/inbox.json"
   }
 }
