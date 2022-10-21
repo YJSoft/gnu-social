@@ -1,0 +1,8 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "actor": "https://gotosocial.org/users/the_mighty_zork",
+  "id": "https://gotosocial.org/users/the_mighty_zork/follow/01F8PY8RHWRQZV038T4E8T9YK8",
+  "object": "https://example.com/users/admin",
+  "to": "https://example.org/users/admin",
+  "type": "Follow"
+}
