@@ -1,0 +1,25 @@
+{
+  "@context": [
+    "https://w3id.org/security/v1",
+    "https://www.w3.org/ns/activitystreams",
+    "http://joinmastodon.org/ns"
+  ],
+  "discoverable": true,
+  "featured": "https://example.org/users/admin/collections/featured",
+  "followers": "https://example.org/users/admin/followers",
+  "following": "https://example.org/users/admin/following",
+  "id": "https://example.org/users/admin",
+  "inbox": "https://example.org/users/admin/inbox",
+  "manuallyApprovesFollowers": false,
+  "name": "",
+  "outbox": "https://example.org/users/admin/outbox",
+  "preferredUsername": "admin",
+  "publicKey": {
+    "id": "https://example.org/users/admin#main-key",
+    "owner": "https://example.org/users/admin",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqtQQjwFLHPez+7uF9AX7\nuvLFHm3SyNIozhhVmGhxHIs0xdgRnZKmzmZkFdrFuXddBTAglU4C2u3dw10jJO1a\nWIFQF8bGkRHZG7Pd25/XmWWBRPmOJxNLeWBqpj0G+2zTMgnAV72hALSDFY2/QDsx\nUthenKw0Srpj1LUwvRbyVQQ8fGu4v0HACFnlOX2hCQwhfAnGrb0V70Y2IJu++MP7\n6i49md0vR0Mv3WbsEJUNp1fTIUzkgWB31icvfrNmaaAxw5FkAE+KfkkylhRxi5i5\nRR1XQUINWc2Kj2Kro+CJarKG+9zasMyN7+D230gpESi8rXv1SwRu865FR3gANdDS\nMwIDAQAB\n-----END PUBLIC KEY-----\n"
+  },
+  "tag": [],
+  "type": "Person",
+  "url": "https://example.org/@admin"
+}
