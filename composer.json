@@ -220,6 +220,24 @@
           "reference": "509dd3d"
         }
       }
+    },
+    {
+      "type": "package",
+      "package": {
+        "name": "pear/xml_xrd",
+        "version": "0.3.1",
+        "autoload": {
+          "psr-0": {
+            "": "src/"
+          }
+        },
+        "include-path": [ "src/" ],
+        "source": {
+          "url": "https://github.com/someonewithpc/XML_XRD.git",
+          "type": "git",
+          "reference": "master"
+        }
+      }
     }
   ]
 }
