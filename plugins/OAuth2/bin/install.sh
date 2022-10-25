@@ -9,6 +9,7 @@ if [ ! -f private.key ]; then
     openssl rsa -in private.key -pubout -out public.key
 
     chown www-data:www-data private.key public.key
+    chmod 600 private.key public.key
 else
     echo "Keys exist, nothing to do"
 fi
