@@ -22,6 +22,7 @@
     "nyholm/psr7": "^1.4",
     "odolbeau/phone-number-bundle": "^3.1",
     "oro/doctrine-extensions": "^2.0",
+    "pear/xml_xrd": "^0.3.1",
     "php-ds/php-ds": "^1.2",
     "phpdocumentor/reflection-docblock": "^5.2",
     "sensio/framework-extra-bundle": "6.*",
