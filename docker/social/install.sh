@@ -6,7 +6,7 @@ case "${DBMS}" in
         DB_EXISTS=$?
         ;;
     'mariadb')
-        mysqlcheck -cqs -uroot -p"${MYSQL_ROOT_PASSWORD}" -hdb social 2> /dev/null
+        mysqlcheck -cqs -uroot -p"${MYSQL_ROOT_PASSWORD}" -hdb ${SOCIAL_DB} 2> /dev/null
         DB_EXISTS=$?
         exit 1
         ;;

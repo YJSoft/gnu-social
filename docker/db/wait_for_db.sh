@@ -11,7 +11,7 @@ case $DBMS in
         exit 1
 esac
 
-while ! $CMD;
+while ! eval $CMD;
 do
     echo "Waiting for DB..."
     sleep 3
