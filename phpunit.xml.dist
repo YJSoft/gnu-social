@@ -5,12 +5,15 @@
          backupGlobals="false"
          colors="true"
          bootstrap="tests/bootstrap.php"
-         cacheDirectory="var/phpunit/coverage_cache"
          cacheResultFile="var/phpunit/result_cache"
-         stopOnFailure="true"
-         stopOnError="true"
-         cacheResult="true">
-  <coverage processUncoveredFiles="true">
+         cacheResult="true"
+         processIsolation="false">
+  <coverage
+      cacheDirectory="var/phpunit/coverage_cache"
+      includeUncoveredFiles="true"
+      processUncoveredFiles="true"
+      >
+      <!-- pathCoverage="true" -->
     <include>
       <directory suffix=".php">src</directory>
     </include>
@@ -35,6 +38,9 @@
     <env name="QUEUE_DRIVER" value="sync"/>
     <env name="MAIL_DRIVER" value="array"/>
   </php>
+  <report>
+    <html outputDirectory=".test_coverage_report"/>
+  </report>
   <testsuites>
     <testsuite name="Controller">
       <directory suffix="Test.php">./tests/Controller</directory>
