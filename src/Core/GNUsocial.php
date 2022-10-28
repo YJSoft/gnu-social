@@ -45,10 +45,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Core\DB;
 use App\Core\I18n\I18n;
-use App\Core\Queue;
-use App\Core\Router;
 use App\Kernel;
 use App\Util\Common;
 use App\Util\Exception\ConfigurationException;
@@ -156,31 +153,27 @@ class GNUsocial implements EventSubscriberInterface
      */
     public function initialize(): void
     {
-        if (!$this->initialized) {
-            Common::setupConfig($this->config);
-            if (!\is_null($this->request)) {
-                Common::setRequest($this->request);
-            }
-            Log::setLogger($this->logger);
-            Event::setDispatcher($this->event_dispatcher);
-            I18n::setTranslator($this->translator);
-            DB::setManager($this->entity_manager);
-            Form::setFactory($this->form_factory);
-            Queue::setMessageBus($this->message_bus);
-            Security::setHelper($this->security);
-            HTML::setSanitizer($this->sanitizer);
-            Router::setRouter($this->router);
-            HTTPClient::setClient($this->client);
-            Formatting::setTwig($this->twig);
-            Cache::setupCache();
-
-            DB::initTableMap();
-
-            // Events are preloaded on compilation, but set at runtime, along with configuration
-            $this->module_manager->loadModules();
-
-            $this->initialized = true;
+        Common::setupConfig($this->config);
+        if (!\is_null($this->request)) {
+            Common::setRequest($this->request);
         }
+        Log::setLogger($this->logger);
+        Event::setDispatcher($this->event_dispatcher);
+        I18n::setTranslator($this->translator);
+        DB::setManager($this->entity_manager);
+        Form::setFactory($this->form_factory);
+        Queue::setMessageBus($this->message_bus);
+        Security::setHelper($this->security);
+        HTML::setSanitizer($this->sanitizer);
+        Router::setRouter($this->router);
+        HTTPClient::setClient($this->client);
+        Formatting::setTwig($this->twig);
+        Cache::setupCache();
+
+        DB::initTableMap();
+
+        // Events are preloaded on compilation, but set at runtime, along with configuration
+        $this->module_manager->loadModules();
     }
 
     /**

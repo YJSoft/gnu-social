@@ -44,7 +44,6 @@ class GNUsocialTestCase extends WebTestCase
 {
     public static GNUsocial $social;
     protected static TestContainer|null $container = null;
-    private static bool $initialized               = false;
 
     /**
      * Provide our own initialization for testing
@@ -64,25 +63,6 @@ class GNUsocialTestCase extends WebTestCase
     }
 
     private static function do_setup()
-    {
-        if (!self::$initialized) {
-            // We utilize the filesystem as shared mutable state to coordinate between processes
-            touch('/tmp/test-initialization-lock-file');
-            $lockFile = fopen('/tmp/test-initialization-lock-file', 'r');
-
-            // Attempt to get an exclusive lock - first process wins
-            if (flock($lockFile, \LOCK_EX | \LOCK_NB)) {
-                // Since we are the single process that has an exclusive lock, we run the initialization
-                self::initialize();
-            } else {
-                // If no exclusive lock is available, block until the first process is done with initialization
-                flock($lockFile, \LOCK_SH);
-            }
-            self::$initialized = true;
-        }
-    }
-
-    private static function initialize()
     {
         static::$container = self::$kernel->getContainer()->get('test.service_container');
         $services          = F\map(
