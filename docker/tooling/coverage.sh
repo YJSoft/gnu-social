@@ -9,8 +9,9 @@ bin/console doctrine:schema:update --force || exit 1
 yes yes | bin/console doctrine:fixtures:load || exit 1
 
 if [ "$#" -eq 0 ] || [ -z "$*" ]; then
-    XDEBUG_MODE=coverage vendor/bin/paratest --verbose --debug --processes=32 --functional --configuration=phpunit.xml.dist
+    XDEBUG_MODE=coverage vendor/bin/phpunit --verbose --debug --configuration=phpunit.xml.dist
 else
     echo "Running with filter"
-    XDEBUG_MODE=coverage vendor/bin/paratest --verbose --debug --processes=32 --functional --configuration=phpunit.xml.dist
+    XDEBUG_MODE=coverage vendor/bin/phpunit --verbose --debug --configuration=phpunit.xml.dist $*
+    # XDEBUG_MODE=coverage vendor/bin/paratest --processes=32 --functional --configuration=phpunit.xml.dist
 fi

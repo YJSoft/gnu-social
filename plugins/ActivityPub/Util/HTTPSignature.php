@@ -83,21 +83,21 @@ class HTTPSignature
     /**
      * Return a canonical array of http headers, ready to be signed.
      *
-     * @param string      $uri     uri of destination
-     * @param string|bool $digest  digest of the request body to add to the `Digest` header (optional).
-     * @param string      $method  http method (GET, POST, etc) that the request will use.
-     *                             This will be used in the `(request-target)` part of the signature.
-     *
-     * @return array Headers to be signed.
+     * @param string      $uri    uri of destination
+     * @param bool|string $digest digest of the request body to add to the `Digest` header (optional)
+     * @param string      $method http method (GET, POST, etc) that the request will use.
+     *                            This will be used in the `(request-target)` part of the signature.
      *
      * @throws Exception
+     *
+     * @return array headers to be signed
      */
-    protected static function _headersToSign(string $url, string|bool $digest = false, string $method): array
+    protected static function _headersToSign(string $url, string|bool $digest = false, string $method = 'GET'): array
     {
         $date = new DateTime('UTC');
 
         $headers = [
-            '(request-target)' => strtolower($method) . ' ' . parse_url($url, \PHP_URL_PATH),
+            '(request-target)' => mb_strtolower($method) . ' ' . parse_url($url, \PHP_URL_PATH),
             'Date'             => $date->format('D, d M Y H:i:s \G\M\T'),
             'Host'             => parse_url($url, \PHP_URL_HOST),
             'Accept'           => 'application/ld+json; profile="https://www.w3.org/ns/activitystreams", application/activity+json, application/json',

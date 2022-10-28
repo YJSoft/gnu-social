@@ -63,15 +63,18 @@ class AttachmentTest extends GNUsocialTestCase
         $repeated_attachment = GSFile::storeFileAsAttachment($file, check_is_supported_mimetype: false);
         $path                = $attachment->getPath();
         static::assertSame(2, $repeated_attachment->getLives());
+        static::assertNotNull($path);
         static::assertFileExists($path);
 
         // Garbage collect the attachment
         $attachment->kill();
+        static::assertNotNull($path);
         static::assertFileExists($path);
         static::assertSame(1, $repeated_attachment->getLives());
 
         // Garbage collect the second attachment, which should delete everything
         $repeated_attachment->kill();
+        static::assertNotNull($path);
         static::assertSame(0, $repeated_attachment->getLives());
         static::assertFileDoesNotExist($path);
         static::assertSame([], DB::findBy('attachment', ['filehash' => $hash]));
@@ -107,7 +110,7 @@ class AttachmentTest extends GNUsocialTestCase
         static::assertSame('Untitled attachment', $attachment->getBestTitle());
         $attachment->setFilename($filename);
 
-        $actor            = DB::findOneBy('actor', ['nickname' => 'taken_user']);
+        $actor = DB::findOneBy('actor', ['nickname' => 'taken_user']);
         DB::persist($note = Note::create(['actor_id' => $actor->getId(), 'content' => 'attachment: some content', 'content_type' => 'text/plain', 'is_local' => true]));
         Conversation::assignLocalConversation($note, null);
         DB::persist(AttachmentToNote::create(['attachment_id' => $attachment->getId(), 'note_id' => $note->getId(), 'title' => 'A title']));

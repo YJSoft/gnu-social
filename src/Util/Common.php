@@ -44,6 +44,7 @@ use Component\Language\Entity\Language;
 use Egulias\EmailValidator\EmailValidator;
 use Egulias\EmailValidator\Validation\RFCValidation as RFCEmailValidation;
 use Functional as F;
+use ReflectionClass;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
@@ -338,5 +339,15 @@ abstract class Common
             return Language::getByLocale(I18n::clientPreferredLanguage(self::$request->headers->get('accept-language')));
         }
         return Language::getByLocale(self::config('site', 'language'));
+    }
+
+    /**
+     * Obviously, not meant to be used in regular code
+     */
+    public static function accessObjectPrivateProperty(object $obj, string $prop): mixed
+    {
+        $property = (new ReflectionClass($obj))->getProperty($prop);
+        $property->setAccessible(true);
+        return $property->getValue($obj);
     }
 }

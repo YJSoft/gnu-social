@@ -329,7 +329,7 @@ class Actor extends Entity
     }
 
     /**
-     * @return array ActorTag[] Self Tag Circles of which this actor is a member
+     * @return ActorTag[] Self Tag Circles of which this actor is a member
      */
     public function getSelfTags(): array
     {

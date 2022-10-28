@@ -51,22 +51,22 @@ class NoteTest extends GNUsocialTestCase
     public function testIsVisibleTo()
     {
         static::bootKernel();
-        $actor                = DB::findOneBy(Actor::class, ['nickname' => 'taken_user']);
+        $actor                = DB::findOneBy(Actor::class, ['nickname' => 'local_user_note_test']);
         $private_group        = DB::findOneBy(Actor::class, ['nickname' => 'taken_private_group']);
         $private_group_member = DB::findOneBy(Actor::class, ['nickname' => 'some_user']);
         $public_group         = DB::findOneBy(Actor::class, ['nickname' => 'taken_public_group']);
 
-        $note_visible_to_1 = DB::findBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'private note', 'scope' => VisibilityScope::MESSAGE->value], limit: 1)[0];
+        $note_visible_to_1 = DB::findOneBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'message', 'scope' => VisibilityScope::MESSAGE->value]);
         static::assertTrue($note_visible_to_1->isVisibleTo($actor));
         static::assertFalse($note_visible_to_1->isVisibleTo($private_group));
         static::assertFalse($note_visible_to_1->isVisibleTo($private_group_member));
 
-        $note_public = DB::findBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'some other content'], limit: 1)[0];
+        $note_public = DB::findOneBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'some other content']);
         static::assertTrue($note_public->isVisibleTo($actor));
         static::assertTrue($note_public->isVisibleTo($private_group));
         static::assertTrue($note_public->isVisibleTo($private_group_member));
 
-        $group_note = DB::findBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'group note private', 'scope' => VisibilityScope::GROUP->value], limit: 1)[0];
+        $group_note = DB::findOneBy(Note::class, ['actor_id' => $actor->getId(), 'content' => 'group note private', 'scope' => VisibilityScope::GROUP->value]);
         static::assertTrue($group_note->isVisibleTo($private_group_member, in: $private_group));
         static::assertFalse($group_note->isVisibleTo($actor, in: $private_group));
         static::assertFalse($group_note->isVisibleTo($private_group, in: $private_group));

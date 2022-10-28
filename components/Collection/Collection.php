@@ -8,6 +8,7 @@ use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Component;
 use App\Entity\Actor;
+use App\Entity\Note;
 use App\Util\Formatting;
 use Component\Collection\Util\Parser;
 use Component\Subscription\Entity\ActorSubscription;

@@ -35,6 +35,7 @@ namespace App\Command;
 use Functional as F;
 use ReflectionFunction;
 use Symfony\Bundle\FrameworkBundle\Console\Helper\DescriptorHelper;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -49,9 +50,9 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  *
  * @codeCoverageIgnore
  */
+#[AsCommand(name: 'app:events', description: 'List events and handlers')]
 class ListEventsCommand extends Command
 {
-    protected static $defaultName = 'app:events';
     private EventDispatcherInterface $dispatcher;
 
     public function __construct(EventDispatcherInterface $dispatcher)

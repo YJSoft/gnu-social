@@ -36,7 +36,7 @@ class CacheTest extends GNUsocialTestCase
     {
         static::assertFalse('should not be called');
         static::markTestIncomplete('This should not be called.');
-        return [];
+        return []; // @phpstan-ignore-line
     }
 
     private function doTest(array $adapters, $result_pool, $throws = null, $recompute = \INF)

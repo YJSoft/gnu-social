@@ -26,6 +26,9 @@
       <file>src/Kernel.php</file>
       <file>src/CacheKernel.php</file>
     </exclude>
+    <report>
+      <html outputDirectory=".test_coverage_report"/>
+    </report>
   </coverage>
   <php>
     <ini name="error_reporting" value="-1"/>
@@ -38,9 +41,6 @@
     <env name="QUEUE_DRIVER" value="sync"/>
     <env name="MAIL_DRIVER" value="array"/>
   </php>
-  <report>
-    <html outputDirectory=".test_coverage_report"/>
-  </report>
   <testsuites>
     <testsuite name="Controller">
       <directory suffix="Test.php">./tests/Controller</directory>

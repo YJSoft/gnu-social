@@ -54,6 +54,7 @@ class ActorTest extends GNUsocialTestCase
             'tagged' => $actor->getId(),
             'tag'    => $tag,
         ]));
+        static::assertNotNull($actor_tag_foo);
         DB::flush();
         Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
         $actual = $actor->getSelfTags();
@@ -66,15 +67,14 @@ class ActorTest extends GNUsocialTestCase
             'tagged' => $actor->getId(),
             'tag'    => $tag,
         ]));
+        static::assertNotNull($actor_tag_foo);
         DB::flush();
         Cache::delete(Actor::cacheKeys($actor->getId())['self-tags']);
         $actual = $actor->getSelfTags();
         static::assertCount(2, $actual);
         foreach ([$actor_tag_bar, $actor_tag_foo] as $expected) {
+            /** @var ActorTag $a */
             $a = array_shift($actual);
-            if ($expected->equals($a) !== true) {
-                dd($expected, $a);
-            }
             static::assertObjectEquals($expected, $a);
         }
     }

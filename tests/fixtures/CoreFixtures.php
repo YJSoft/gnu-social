@@ -38,37 +38,37 @@ class CoreFixtures extends Fixture
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'taken_user@provider.any'],
-                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'some_user' => [
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'some_user@provider.any'],
-                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'admin' => [
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'admin@provider.any'],
-                ['roles' => ActorLocalRoles::OPERATOR | ActorLocalRoles::MODERATOR | ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::OPERATOR | ActorLocalRoles::MODERATOR | ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'local_user_test_user' => [
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'local_user_test_user@provider.any'],
-                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'form_personal_info_test_user' => [
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'form_personal_info_test_user@provider.any'],
-                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'form_account_test_user' => [
                 LocalUser::class,
                 'setId',
                 ['password' => LocalUser::hashPassword('foobar'), 'outgoing_email' => 'form_account_test_user@provider.any'],
-                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
+                ['roles'    => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
             'taken_public_group' => [
                 LocalGroup::class,
@@ -81,6 +81,12 @@ class CoreFixtures extends Fixture
                 'setActorId',
                 [],
                 ['roles' => ActorLocalRoles::VISITOR | ActorLocalRoles::PRIVATE_GROUP, 'type' => Actor::GROUP],
+            ],
+            'local_user_note_test' => [
+                LocalUser::class,
+                'setId',
+                [],
+                ['roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, 'type' => Actor::PERSON],
             ],
         ] as $nick => [$entity, $method, $extra_create, $extra_create_actor]) {
             $actor = Actor::create(array_merge(['nickname' => $nick, 'is_local' => true], $extra_create_actor));
@@ -98,6 +104,8 @@ class CoreFixtures extends Fixture
         $notes   = [];
         $notes[] = Note::create(['actor_id' => $actors['taken_user']->getId(), 'content' => 'some other content', 'content_type' => 'text/plain', 'is_local' => true]);
         $notes[] = Note::create(['actor_id' => $actors['taken_user']->getId(), 'content' => 'private note', 'scope' => VisibilityScope::MESSAGE, 'content_type' => 'text/plain', 'is_local' => false]);
+        $notes[] = Note::create(['actor_id' => $actors['local_user_note_test']->getId(), 'content' => 'message', 'scope' => VisibilityScope::MESSAGE, 'content_type' => 'text/plain', 'is_local' => false]);
+        $notes[] = Note::create(['actor_id' => $actors['local_user_note_test']->getId(), 'content' => 'some other content', 'content_type' => 'text/plain', 'is_local' => false]);
         foreach ($notes as $note) {
             $manager->persist($note);
             $activity = Activity::create(['actor_id' => $actors['taken_user']->getId(), 'verb' => 'create', 'object_type' => 'note', 'object_id' => $note->getId(), 'source' => 'auto-test']);
@@ -107,7 +115,7 @@ class CoreFixtures extends Fixture
 
         $group_notes   = [];
         $group_notes[] = $public_group_note = Note::create(['actor_id' => $actors['taken_user']->getId(), 'content' => 'group note public', 'scope' => VisibilityScope::EVERYWHERE, 'content_type' => 'text/plain', 'is_local' => true]);
-        $group_notes[] = $private_group_note = Note::create(['actor_id' => $actors['taken_user']->getId(), 'content' => 'group note private', 'scope' => VisibilityScope::GROUP, 'content_type' => 'text/plain', 'is_local' => true]);
+        $group_notes[] = $private_group_note = Note::create(['actor_id' => $actors['local_user_note_test']->getId(), 'content' => 'group note private', 'scope' => VisibilityScope::GROUP, 'content_type' => 'text/plain', 'is_local' => true]);
         foreach ($group_notes as $note) {
             $manager->persist($note);
             $activity = Activity::create(['actor_id' => $actors['taken_user']->getId(), 'verb' => 'create', 'object_type' => 'note', 'object_id' => $note->getId(), 'source' => 'auto-test']);
