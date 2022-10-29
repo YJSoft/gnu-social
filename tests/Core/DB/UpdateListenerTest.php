@@ -39,7 +39,8 @@ class UpdateListenerTest extends GNUsocialTestCase
         $actor->setModified($date);
         static::assertSame($actor->getModified(), $date);
 
-        $em = Common::accessObjectPrivateProperty(self::$social, 'entity_manager');
+        global $GNUSOCIAL;
+        $em = Common::accessObjectPrivateProperty($GNUSOCIAL, 'entity_manager');
         $em->persist($actor);
         $em->getUnitOfWork()->computeChangeSet($em->getClassMetadata(Actor::class), $actor);
         $change_set = [];
@@ -56,7 +57,8 @@ class UpdateListenerTest extends GNUsocialTestCase
         $attention = DB::dql('SELECT att FROM Component\Notification\Entity\Attention att JOIN local_group lg WITH att.target_id = lg.actor_id WHERE lg.nickname = :nickname', ['nickname' => 'taken_public_group'])[0];
         static::assertTrue(!method_exists($attention, 'setModified'));
 
-        $em = Common::accessObjectPrivateProperty(self::$social, 'entity_manager');
+        global $GNUSOCIAL;
+        $em = Common::accessObjectPrivateProperty($GNUSOCIAL, 'entity_manager');
         $em->persist($attention);
         $em->getUnitOfWork()->computeChangeSet($em->getClassMetadata(\Component\Notification\Entity\Attention::class), $attention);
         $change_set = [];

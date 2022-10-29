@@ -32,48 +32,29 @@ declare(strict_types = 1);
 
 namespace App\Util;
 
-use App\Core\GNUsocial;
-use Functional as F;
-use ReflectionClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 class GNUsocialTestCase extends WebTestCase
 {
-    public static GNUsocial $social;
-    protected static TestContainer|null $container = null;
+    use WebTestAssertionsTrait;
 
     /**
      * Provide our own initialization for testing
      */
     public static function createClient(array $options = [], array $server = []): KernelBrowser
     {
-        $client = parent::createClient($options, $server);
-        self::do_setup();
-        return $client;
+        global $APP_KERNEL;
+        $client = $APP_KERNEL->getContainer()->get('test.client');
+        $client->setServerParameters($server);
+        return self::getClient($client);
     }
 
     public static function bootKernel(array $options = []): KernelInterface
     {
-        $kernel = parent::bootKernel();
-        self::do_setup();
-        return $kernel;
-    }
-
-    private static function do_setup()
-    {
-        static::$container = self::$kernel->getContainer()->get('test.service_container');
-        $services          = F\map(
-            (new ReflectionClass(GNUsocial::class))->getMethod('__construct')->getParameters(),
-            fn ($p) => static::$container->get((string) $p->getType()),
-        );
-        self::$social = new GNUsocial(...$services);
-    }
-
-    protected function getGNUsocial(): GNUsocial
-    {
-        return self::$social;
+        global $APP_KERNEL;
+        return $APP_KERNEL;
     }
 }

@@ -68,7 +68,8 @@ class ExtensionTest extends GNUsocialTestCase
 
         //Check if the function gives a valid HTML with a class attribute equal to the one passed
         static::bootKernel();
-        $container = self::$kernel->getContainer()->get('test.service_container');
+        global $APP_KERNEL;
+        $container = $APP_KERNEL->getContainer()->get('test.service_container');
         $twig      = $container->get('twig');
 
         foreach ($twig_icon_file_names as $icon_file_name) {
