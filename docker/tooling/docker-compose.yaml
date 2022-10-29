@@ -17,7 +17,6 @@ services:
             # Main files
             - ../../:/var/www/social
             - /var/www/social/docker # exclude docker folder
-            - ./xdebug.ini:/usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
         env_file:
             - social.env
             - db.env
