@@ -18,14 +18,16 @@
       <directory suffix=".php">src</directory>
       <directory>components/Attachment</directory>
       <directory>components/Feed</directory>
-      <directory>components/Group</directory>
+      <!-- <directory>components/Group</directory> -->
       <directory>components/Person</directory>
-      <directory>plugins/ActivityPub</directory>
+      <!-- <directory>plugins/ActivityPub</directory> -->
     </include>
     <exclude>
       <directory>src/Util/Exception</directory>
+      <directory>src/Controller</directory>
       <directory>src/PHPStan</directory>
       <directory>src/Routes</directory>
+      <directory>src/Twig/Extension.php</directory>
       <directory>src/DataFixtures</directory> <!-- This is where the test data is loaded, it get's tested enough, me thinks -->
       <directory>src/Security</directory> <!-- TODO: Should be tested in the future -->
       <file>src/Kernel.php</file>
