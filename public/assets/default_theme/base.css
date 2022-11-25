@@ -269,13 +269,14 @@ html {
     display: flex;
 }
 
+
 .icon {
     fill: var(--foreground);
     height: 1em;
-    vertical-align: center;
     width: 1em;
+    vertical-align: center;
+    font-size: initial;
 }
-
 .markdown-blocks {
     border-radius: 0 0 var(--font-size-sm) var(--font-size-sm);
 }
@@ -321,6 +322,7 @@ html {
 
 .page-header h1 svg {
     margin-right: 6px;
+    font-size: inherit;
 }
 
 .page-header #toggle-panel-left {
@@ -332,12 +334,13 @@ html {
 }
 
 .section-panel {
+    overflow: auto;
     top: calc(2 * var(--font-size-sm) + var(--font-size-lg));
+    height: calc(100vh - (2 * var(--font-size-base) + var(--font-size-lg)));
 }
 
 .section-panel .panel-content {
     display: block;
-    height: calc(100vh - var(--font-size-xxl));
     overflow: auto;
 }
 
@@ -352,6 +355,10 @@ html {
 .panel-left-icon,
 .panel-right-icon {
     align-self: self-end;
+}
+
+.footer {
+    bottom: 0;
 }
 
 hr {

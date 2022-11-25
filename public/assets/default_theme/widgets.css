@@ -310,7 +310,15 @@
     display: block;
     font-family: 'Open Sans', sans-serif !important;
     font-weight: 900 !important;
-    width: 100%
+    width: 100%;
+}
+
+.section-details-title summary {
+    padding: var(--font-size-sm);
+}
+
+.section-details-subtitle summary {
+    padding: 6px 12px;
 }
 
 .section-details-subtitle summary > *, .section-details-title summary > * {
@@ -409,7 +417,7 @@ button {
     display: block !important;
     font-family: "Open Sans", sans-serif !important;
     font-weight: 900 !important;
-    margin-left: auto !important
+    margin-left: auto !important;
 }
 
 button, input, select, textarea {
@@ -419,7 +427,7 @@ button, input, select, textarea {
     font-size: inherit !important;
     max-width: border-box;
     overflow: hidden;
-    padding: 6px 8px !important;
+    padding: calc(var(--font-size-sm) / 2) var(--font-size-sm) !important;
     width: auto;
     background: var(--gradient) !important
 }
