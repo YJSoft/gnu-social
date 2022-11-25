@@ -13,7 +13,7 @@
 
 .collection-add > form > div button {
     margin-top: 0;
-    margin-bottom: var(--s);
+    margin-bottom: var(--font-size-sm);
 }
 
 @media only screen and (max-width:465px) {
@@ -27,7 +27,7 @@
     }
 
     .collection-add > form > div button {
-        margin-top: var(--s);
+        margin-top: var(--font-size-sm);
         margin-bottom: 0;
     }
 }
@@ -79,7 +79,7 @@
 
 .collections-list .collection-item {
     border: 2px solid var(--border);
-    border-radius: var(--s);
+    border-radius: var(--font-size-sm);
     padding: 10px 20px;
     display: flex;
     flex-direction: column;

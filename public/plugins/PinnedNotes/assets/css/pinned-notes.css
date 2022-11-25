@@ -8,6 +8,6 @@
     opacity: 1 !important;
 }
 .feed.pinned {
-    margin-top: var(--m);
-    margin-bottom: var(--m);
+    margin-top: var(--font-size-base);
+    margin-bottom: var(--font-size-base);
 }

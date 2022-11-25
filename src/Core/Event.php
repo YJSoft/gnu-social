@@ -119,6 +119,7 @@ abstract class Event
      */
     public static function handle(string $name, array $args = [], string $ns = 'GNUsocial.'): EventResult
     {
+        //dd(func_get_args());
         return self::$dispatcher->dispatch(new GSEvent($name, $args), $ns . $name)->getResult();
     }
 
