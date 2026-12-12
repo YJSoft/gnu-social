@@ -38,7 +38,7 @@ parameters:
       early_recompute: false
       max_note_count: 128
       adapters:
-        default: redis://redis
+        default: filesystem
 
     avatar:
       server:
