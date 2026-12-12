@@ -95,11 +95,18 @@ abstract class Cache
                             // @codeCoverageIgnoreEnd
                         }
                         // Improved serializer
-                        $r->setOption($class::OPT_SERIALIZER, $class::SERIALIZER_MSGPACK);
+                        // (not all builds of phpredis include msgpack/igbinary support)
+                        $r->setOption($class::OPT_SERIALIZER, match (true) {
+                            \defined("{$class}::SERIALIZER_MSGPACK")  => \constant("{$class}::SERIALIZER_MSGPACK"),
+                            \defined("{$class}::SERIALIZER_IGBINARY") => \constant("{$class}::SERIALIZER_IGBINARY"),
+                            default                                  => $class::SERIALIZER_PHP,
+                        });
                         // Persistent connection
                         $r->setOption($class::OPT_TCP_KEEPALIVE, true);
                         // Use LZ4 for the improved decompression speed (while keeping an okay compression ratio)
-                        $r->setOption($class::OPT_COMPRESSION, $class::COMPRESSION_LZ4);
+                        if (\defined("{$class}::COMPRESSION_LZ4")) {
+                            $r->setOption($class::OPT_COMPRESSION, \constant("{$class}::COMPRESSION_LZ4"));
+                        }
                         self::$redis[$pool] = $r;
                         $adapters[$pool][]  = new Adapter\RedisAdapter($r);
                         break;
