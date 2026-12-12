@@ -55,7 +55,7 @@ class Token extends Controller
     public function __invoke(Request $request)
     {
         // @var \League\OAuth2\Server\AuthorizationServer $server
-        $server           = OAuth2::$authorization_server;
+        $server           = OAuth2::getAuthorizationServer();
         $psr17factory     = new Psr17Factory();
         $psr_http_factory = new PsrHttpFactory($psr17factory, $psr17factory, $psr17factory, $psr17factory);
         $psr_request      = $psr_http_factory->createRequest($request);

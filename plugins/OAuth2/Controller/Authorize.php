@@ -59,7 +59,7 @@ class Authorize extends Controller
     public function handle(Request $request)
     {
         // @var \League\OAuth2\Server\AuthorizationServer $server
-        $server                = OAuth2::$authorization_server;
+        $server                = OAuth2::getAuthorizationServer();
         $response              = $this->response_factory->createResponse();
         $httpFoundationFactory = new HttpFoundationFactory;
 

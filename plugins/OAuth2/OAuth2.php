@@ -58,7 +58,7 @@ class OAuth2 extends Plugin
     public const OAUTH_REQUEST_TOKEN_REL                     = 'http://apinamespace.org/oauth/request_token';
     public const OAUTH_ACCESS_TOKEN_REL                      = 'http://apinamespace.org/oauth/access_token';
     public const OAUTH_AUTHORIZE_REL                         = 'http://apinamespace.org/oauth/authorize';
-    public static ?AuthorizationServer $authorization_server = null;
+    private static ?AuthorizationServer $authorization_server = null;
 
     public static function version(): string
     {
@@ -66,16 +66,22 @@ class OAuth2 extends Plugin
     }
 
     /**
+     * Only created when it's needed, so a missing key doesn't affect the rest of the site
+     *
      * @throws Exception
      */
-    public function onInitializePlugin(): EventResult
+    public static function getAuthorizationServer(): AuthorizationServer
     {
+        if (!\is_null(self::$authorization_server)) {
+            return self::$authorization_server;
+        }
+
         self::$authorization_server = new AuthorizationServer(
             new Repository\Client,
             new Repository\AccessToken,
             new Repository\Scope,
             privateKey: new CryptKey(keyPath: Common::config('oauth2', 'private_key'), passPhrase: Common::config('oauth2', 'private_key_password')),
-            encryptionKey: Common::config('oauth2', 'encryption_key'),
+            encryptionKey: Common::config('oauth2', 'encryption_key') ?? hash_hmac('sha256', 'oauth2-encryption-key', $_ENV['APP_SECRET']),
             responseType: new ExpandedBearerTokenResponse(),
         );
 
@@ -83,11 +89,11 @@ class OAuth2 extends Plugin
             new AuthCodeGrant(
                 new Repository\AuthCode,
                 new Repository\RefreshToken,
-                new DateInterval('PT10M'), // ???
+                new DateInterval('PT10M'), // How long authorization codes are valid for
             ),
             new DateInterval('PT1H'),
         );
-        return Event::next;
+        return self::$authorization_server;
     }
 
     /**
