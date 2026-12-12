@@ -27,7 +27,11 @@ use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
 use App\Util\Common;
+use App\Entity\Actor;
+use App\Util\Formatting;
+use App\Util\Nickname;
 use EventResult;
+use Plugin\Cover\Entity\Cover as CoverEntity;
 use Plugin\Cover\Controller as C;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -48,8 +52,8 @@ class Cover extends Plugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('settings_profile_cover', 'settings/cover', [Controller\Cover::class, 'coversettings']);
-        $r->connect('cover', '/cover', [Controller\Cover::class, 'cover']);
+        $r->connect('settings_profile_cover', 'settings/cover', [Controller\Cover::class, 'coverSettings']);
+        $r->connect('cover', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/cover', [Controller\Cover::class, 'cover']);
         return Event::next;
     }
 
@@ -70,31 +74,20 @@ class Cover extends Plugin
     }
 
     /**
-     * Populate twig vars
+     * Show it in the profile
      *
-     * @return bool hook value; true means continue processing, false means stop.
-     *
-     * public function onStartTwigPopulateVars(array &$vars): \EventResult
-     * {
-     * if (Common::user() != null) {
-     * $cover = DB::find('cover', ['actor_id' => Common::user()->getId()]);
-     * if ($cover != null) {
-     * $vars['profile_extras'][] = ['name' => 'cover', 'vars' => ['img' => '/cover']];
-     * } else {
-     * $vars['profile_extras'][] = ['name' => 'cover', 'vars' => []];
-     * }
-     * }
-     * return Event::next;
-     * }*/
-
-    /**
-     * Output our dedicated stylesheet
-     *
-     * @param string[] $styles stylesheets path
+     * @param array{actor: ?Actor} $vars
+     * @param string[]             $res
      */
-    public function onStartShowStyles(array &$styles): EventResult
+    public function onAppendCardProfile(array $vars, array &$res): EventResult
     {
-        $styles[] = 'assets/css/cover.css';
+        $actor = $vars['actor'];
+        if ($actor?->getIsLocal() && !\is_null($cover = CoverEntity::getByActorId($actor->getId()))) {
+            $res[] = Formatting::twigRenderFile('cover/view.html.twig', [
+                // The last parameter is for browsers to not keep showing the old one
+                'vars' => ['img' => Router::url('cover', ['nickname' => $actor->getNickname(), 'v' => $cover->getModified()->getTimestamp()], Router::ABSOLUTE_PATH)],
+            ]);
+        }
         return Event::next;
     }
 }

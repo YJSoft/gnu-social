@@ -23,9 +23,9 @@ declare(strict_types = 1);
 
 namespace Plugin\Cover\Entity;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
-use App\Util\Common;
 use Component\Attachment\Entity\Attachment;
 use DateTimeInterface;
 
@@ -95,45 +95,31 @@ class Cover extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    private ?Attachment $attachment = null;
+    public static function cacheKey(int $actor_id): string
+    {
+        return "cover-{$actor_id}";
+    }
 
-    /**
-     * get cover attachment
-     */
+    public static function getByActorId(int $actor_id): ?self
+    {
+        return Cache::get(self::cacheKey($actor_id), fn () => DB::findOneBy(self::class, ['actor_id' => $actor_id], return_null: true));
+    }
+
     public function getAttachment(): Attachment
     {
-        $this->attachment = $this->attachment ?: DB::find('attachment', ['id' => $this->attachment_id]);
-        return $this->attachment;
+        return DB::findOneBy(Attachment::class, ['id' => $this->getAttachmentId()]);
     }
 
     /**
-     * get cover attachment path
+     * Delete this cover, and its attachment if nothing else uses it
      */
-    public function getAttachmentPath(): string
+    public function delete(): bool
     {
-        return Common::config('cover', 'dir') . $this->getAttachment()->getFilename();
-    }
-
-    /**
-     * Delete this cover and the corresponding attachment and thumbnails, which this owns
-     *
-     * @return string[] attachments paths deleted (if delete_attachments_now is true)
-     */
-    public function delete(bool $flush = false, bool $delete_attachments_now = false, bool $cascading = false): array
-    {
-        // Don't go into a loop if we're deleting from Attachment
-        if (!$cascading) {
-            $attachments = $this->getAttachment()->kill();
-        } else {
-            DB::remove(DB::getReference('cover', ['actor_id' => $this->actor_id]));
-            $attachment_path = $this->getAttachmentPath();
-            $attachments[]   = $attachment_path;
-            if ($flush) {
-                DB::flush();
-            }
-            return $delete_attachments_now ? [] : $attachments;
-        }
-        return [];
+        $attachment = $this->getAttachment();
+        DB::wrapInTransaction(fn () => DB::removeBy(self::class, ['actor_id' => $this->getActorId()]));
+        $attachment->kill();
+        Cache::delete(self::cacheKey($this->getActorId()));
+        return true;
     }
 
     public static function schemaDef(): array

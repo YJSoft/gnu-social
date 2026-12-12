@@ -23,18 +23,19 @@ declare(strict_types = 1);
 
 namespace Plugin\Cover\Controller;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Form;
 use App\Core\GSFile;
 use function App\Core\I18n\_m;
+use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\RedirectException;
-use App\Util\Exception\ServerException;
 use Plugin\Cover\Entity\Cover as CoverEntity;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints\File as F;
@@ -55,9 +56,6 @@ class Cover
      * Display and handle the cover edit page, where a user can add or
      * edit their cover image
      *
-     * @throws ClientException Invalid form
-     * @throws ServerException Invalid file type
-     *
      * @return ControllerResultType
      */
     public static function coverSettings(Request $request): array
@@ -66,7 +64,7 @@ class Cover
         $actor_id = $user->getId();
 
         $form = Form::create([
-            ['cover', FileType::class, ['label' => _m('Cover'), 'help' => _m('You can upload your personal cover. The maximum file size is 2MB.'),
+            ['cover', FileType::class, ['label' => _m('Cover'), 'help' => _m('You can upload your personal cover. The maximum file size is 2MB.'), 'required' => false,
                 'constraints'                   => [
                     new F([
                         'maxSize'   => '2048k',
@@ -77,62 +75,36 @@ class Cover
                             'image/bmp',
                             'image/webp',
                         ],
-                        'maxSizeMessage'   => 'Image exceeded maximum size',
-                        'mimeTypesMessage' => 'Please upload a valid image',
+                        'mimeTypesMessage' => _m('Please upload a valid image'),
                     ]), ], ]],
-            ['hidden', HiddenType::class, []],
-            ['save_color',   SubmitType::class, ['label' => _m('Submit')]],
+            ['save_cover', SubmitType::class, ['label' => _m('Submit')]],
         ]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $data = $form->getData();
-            if (isset($data['cover'])) {
-                $sfile = $data['cover'];
+            if (\is_null($file = $form->getData()['cover'])) {
+                $form->addError(new FormError(_m('Please upload a valid image')));
             } else {
-                throw new ClientException('Invalid form');
+                $attachment = GSFile::storeFileAsAttachment($file);
+                DB::persist($attachment);
+                DB::flush();
+                DB::findOneBy(CoverEntity::class, ['actor_id' => $actor_id], return_null: true)?->delete();
+                DB::persist(CoverEntity::create(['actor_id' => $actor_id, 'attachment_id' => $attachment->getId()]));
+                DB::flush();
+                Cache::delete(CoverEntity::cacheKey($actor_id));
+                throw new RedirectException();
             }
-
-            if (explode('/', $sfile->getMimeType())[0] != 'image') {
-                throw new ServerException('Invalid file type');
-            }
-            $file     = GSFile::storeFileAsAttachment($sfile);
-            $old_file = null;
-            $cover    = DB::find('cover', ['gctor_id' => $actor_id]);
-            // Must get old id before inserting another one
-            if ($cover != null) {
-                $old_file = $cover->delete();
-                DB::remove($cover);
-            }
-            DB::persist($file);
-            // Can only get new id after inserting
-            DB::flush();
-            $cover = CoverEntity::create(['actor_id' => $actor_id, 'file_id' => $file->getId()]);
-            DB::persist($cover);
-            DB::flush();
-            // Only delete files if the commit went through
-            if ($old_file != null) {
-                foreach ($old_file as $f) {
-                    @unlink($f->getPath());
-                }
-            }
-            throw new RedirectException();
         }
 
         $removeForm = null;
-        $cover      = DB::find('cover', ['actor_id' => $actor_id]);
-        if ($cover != null) {
+        $cover      = DB::findOneBy(CoverEntity::class, ['actor_id' => $actor_id], return_null: true);
+        if (!\is_null($cover)) {
             $form2 = Form::create([
-                ['remove',   SubmitType::class, ['label' => _m('Remove')]],
+                ['remove_cover', SubmitType::class, ['label' => _m('Remove')]],
             ]);
             $form2->handleRequest($request);
             if ($form2->isSubmitted() && $form2->isValid()) {
-                $old_file = $cover->delete();
-                DB::remove($cover);
-                DB::flush();
-                foreach ($old_file as $f) {
-                    @unlink($f->getPath());
-                }
+                $cover->delete();
                 throw new RedirectException();
             }
             $removeForm = $form2->createView();
@@ -141,21 +113,17 @@ class Cover
     }
 
     /**
-     * get user cover
+     * The cover image of a local user
      *
-     * @return mixed cover file
+     * @throws ClientException
      */
-    public function cover(): mixed
+    public function cover(string $nickname): Response
     {
-        // $cover = DB::find('cover', ['actor_id' => Common::user()->getId()]);
-        // if ($cover == null) {
-        //     return  new Response('Cover not found',Response::HTTP_NOT_FOUND);
-        // }
-        // $file = $cover->getFile();
-        // if ($file == null) {
-        //     return  new Response('Cover File not found',Response::HTTP_NOT_FOUND);
-        // }
-        // return GSFile::sendFile($cover->getFilePath(), $file->getMimetype(), $file->getTitle());
-        return new Response('Cover File not found', Response::HTTP_NOT_FOUND);
+        $user       = LocalUser::getByNickname($nickname);
+        $attachment = \is_null($user) ? null : CoverEntity::getByActorId($user->getId())?->getAttachment();
+        if (\is_null($path = $attachment?->getPath()) || !file_exists($path)) {
+            throw new ClientException(_m('No such cover.'), 404);
+        }
+        return GSFile::sendFile($path, $attachment->getMimetype(), _m('Cover'));
     }
 }
