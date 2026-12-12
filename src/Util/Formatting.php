@@ -475,6 +475,33 @@ abstract class Formatting
         return [$text, $mentions];
     }
 
+    /**
+     * Linkify everything that isn't already in the given sanitized HTML: URLs, tags, mentions, ...
+     *
+     * @return array{string, array<mixed>} the new HTML and the mentions
+     */
+    public static function linkifyHTML(string $html, Actor $author, ?string $locale): array
+    {
+        $mentions = [];
+        $skipping = 0; // How many elements where there shouldn't be links are we inside of
+        $result   = '';
+        foreach (preg_split('/(<(?:"[^"]*"|\'[^\']*\'|[^>"\'])*>)/', $html, flags: \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY) as $part) {
+            if ($part[0] === '<') {
+                if (preg_match('#^<(/?)(a|code|pre)\b#i', $part, $matches)) {
+                    $skipping = max(0, $skipping + ($matches[1] === '' ? 1 : -1));
+                }
+            } elseif ($skipping === 0 && trim($part) !== '') {
+                // The sanitizer encodes more than it has to, like the `@`
+                $part = htmlspecialchars(html_entity_decode($part, \ENT_QUOTES | \ENT_HTML5), \ENT_QUOTES | \ENT_SUBSTITUTE);
+                Event::handle('RenderPlainTextNoteContent', [&$part, $locale]);
+                [$part, $found] = self::linkifyMentions($part, $author, $locale);
+                array_push($mentions, ...array_values($found));
+            }
+            $result .= $part;
+        }
+        return [$result, $mentions];
+    }
+
     public static function linkifyMentionArray(array $mention)
     {
         $output = null;

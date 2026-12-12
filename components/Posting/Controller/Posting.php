@@ -4,6 +4,10 @@ declare(strict_types = 1);
 
 namespace Component\Posting\Controller;
 
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
+
 use App\Core;
 use App\Core\Controller;
 use App\Core\Event;
@@ -13,12 +17,14 @@ use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Component\Posting\Form;
 use Symfony\Component\HttpFoundation\File\Exception\FormSizeFileException;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 class Posting extends Controller
 {
-    public function onPost(Request $request): RedirectResponse
+    /**
+     * @return ControllerResultType|RedirectResponse
+     */
+    public function onPost(Request $request): array|RedirectResponse
     {
         $actor = Common::actor();
         $form  = Form\Posting::create($request);
@@ -31,7 +37,6 @@ class Posting extends Controller
                     Event::handle('PostingModifyData', [$request, $actor, &$data, $form]);
 
                     if (empty($data['content']) && empty($data['attachments'])) {
-                        // TODO Display error: At least one of `content` and `attachments` must be provided
                         throw new ClientException(_m('You must enter content or provide at least one attachment to post a note.'));
                     }
 
@@ -60,9 +65,18 @@ class Posting extends Controller
 
                     return Core\Form::forceRedirect($form, $request);
                 }
-            } catch (FormSizeFileException $e) {
-                throw new ClientException(_m('Invalid file size given.'), previous: $e);
+            } catch (ClientException $e) {
+                // There's something wrong with the note, so tell whoever is writing it, without losing anything
+                $form->addError(new FormError($e->getMessage()));
+            } catch (FormSizeFileException) {
+                $form->get('attachments')->addError(new FormError(_m('Invalid file size given.')));
             }
+            return [
+                '_template'    => 'posting/form.html.twig',
+                '_status'      => Response::HTTP_UNPROCESSABLE_ENTITY,
+                'page_title'   => _m('Post a note'),
+                'posting_form' => $form->createView(),
+            ];
         }
         throw new ClientException(_m('Invalid form submission.'));
     }

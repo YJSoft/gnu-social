@@ -1,0 +1,10 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block body %}
+    <section class="frame-section frame-section-padding section-form posting-form">
+        <h1>{{ page_title }}</h1>
+        {{ form(posting_form) }}
+    </section>
+{% endblock body %}

@@ -23,6 +23,8 @@ declare(strict_types = 1);
 
 namespace Plugin\Blog\Controller;
 
+use Symfony\Component\Form\FormError;
+
 use App\Core\ActorLocalRoles;
 use App\Core\Controller;
 use App\Core\Event;
@@ -33,6 +35,7 @@ use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\RedirectException;
+use Symfony\Component\HttpFoundation\Response;
 use App\Util\Form\FormFields;
 use Component\Posting\Posting;
 use InvalidArgumentException;
@@ -130,7 +133,6 @@ class Post extends Controller
                     Event::handle('PostingModifyData', [$request, $actor, &$data, $form_params, $form]);
 
                     if (empty($data['content']) && empty($data['attachments'])) {
-                        // TODO Display error: At least one of `content` and `attachments` must be provided
                         throw new ClientException(_m('You must enter content or provide at least one attachment to post a note.'));
                     }
 
@@ -156,12 +158,15 @@ class Post extends Controller
 
                     return new RedirectResponse($note->getConversationUrl());
                 }
-            } catch (FormSizeFileException $e) {
-                throw new ClientException(_m('Invalid file size given'), previous: $e);
+            } catch (ClientException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            } catch (FormSizeFileException) {
+                $form->get('attachments')->addError(new FormError(_m('Invalid file size given.')));
             }
         }
         return [
             '_template'       => 'blog/make_post.html.twig',
+            '_status'         => $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
             'blog_entry_form' => $form->createView(),
         ];
     }

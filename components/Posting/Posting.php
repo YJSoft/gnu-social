@@ -344,8 +344,10 @@ class Posting extends Component
                 [$rendered, $mentions] = Formatting::linkifyMentions($rendered, $author, $language);
                 return Event::stop;
             case 'text/html':
-                // TODO: It has to linkify and stuff as well
                 $rendered = HTML::sanitize($content);
+                if ($author->getIsLocal()) { // Otherwise, it was already done by their server
+                    [$rendered, $mentions] = Formatting::linkifyHTML($rendered, $author, $language);
+                }
                 return Event::stop;
             default:
                 return Event::next;

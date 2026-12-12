@@ -140,6 +140,9 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         $request    = $event->getRequest();
 
         $this->request = $request;
+        if (\is_array($controller) && $controller[0] instanceof self) {
+            $controller[0]->request = $request; // The same instance might be handling various requests
+        }
 
         $this->vars = ['controller' => $controller, 'request' => $request];
         $user       = Common::user();
@@ -185,6 +188,8 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         unset($this->vars['_template'], $response['_template']);
 
         $redirect = $this->vars['_redirect'] ?? false;
+        $status   = $this->vars['_status'] ?? null;
+        unset($this->vars['_status'], $response['_status']);
 
         $controller = $this->vars['controller'];
         if (\is_array($controller)) {
@@ -211,7 +216,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             } elseif ($format === 'json') {
                 $event->setResponse(new JsonResponse($response));
             } elseif (!\is_null($template)) {
-                $event->setResponse($this->render($template, $this->vars));
+                $event->setResponse($this->render($template, $this->vars, new Response(status: $status ?? Response::HTTP_OK)));
             } else {
                 throw new ClientException(_m('Unsupported format: {format}', ['format' => $format]), 406); // 406 Not Acceptable
             }
@@ -223,16 +228,22 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         }
 
         // Set some inoffensive headers to every controller
-        // TODO: If response already has this set, do not reset!
-        $event->getResponse()->headers->set('permissions-policy', 'interest-cohort=()');
-        $event->getResponse()->headers->set('strict-transport-security', 'max-age=15768000; preload;');
-        $event->getResponse()->headers->set('vary', 'Accept-Encoding,Cookie');
-        $event->getResponse()->headers->set('x-frame-options', 'SAMEORIGIN');
-        $event->getResponse()->headers->set('x-xss-protection', '1; mode=block');
-        $policy = "default-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src * blob: data:;";
-        $event->getResponse()->headers->set('Content-Security-Policy', $policy);
-        $event->getResponse()->headers->set('X-Content-Security-Policy', $policy);
-        $event->getResponse()->headers->set('X-WebKit-CSP', $policy);
+        $policy  = "default-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src * blob: data:;";
+        $headers = $event->getResponse()->headers;
+        foreach ([
+            'permissions-policy'        => 'interest-cohort=()',
+            'strict-transport-security' => 'max-age=15768000; preload;',
+            'vary'                      => 'Accept-Encoding,Cookie',
+            'x-frame-options'           => 'SAMEORIGIN',
+            'x-xss-protection'          => '1; mode=block',
+            'Content-Security-Policy'   => $policy,
+            'X-Content-Security-Policy' => $policy,
+            'X-WebKit-CSP'              => $policy,
+        ] as $name => $value) {
+            if (!$headers->has($name)) { // The controller knows better
+                $headers->set($name, $value);
+            }
+        }
 
         Event::handle('CleanupModule');
 

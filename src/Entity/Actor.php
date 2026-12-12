@@ -486,7 +486,7 @@ class Actor extends Entity
     public function findRelativeActor(string $nickname): ?self
     {
         // Will throw exception on invalid input.
-        $nickname = Nickname::normalize($nickname, check_already_used: false);
+        $nickname = Nickname::normalize($nickname, check_already_used: false, check_is_allowed: false);
         return Cache::get(
             self::cacheKeys($this->getId(), $nickname)['relative-nickname'],
             fn () => DB::dql(
