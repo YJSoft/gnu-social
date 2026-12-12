@@ -97,6 +97,16 @@ jobs:
           docker compose logs php | grep 'is up to date'
       - name: Use it again
         run: *use-image
+      - name: Make a backup and use it without its web server in front
+        run: |
+          cd ~/social
+          docker compose exec -T db pg_dump -U postgres --format=custom social | wc -c
+          docker compose exec -T php tar -C /data -cz --exclude=./var . | tar -tz | grep -E '^./(env|social.local.yaml|file/oauth/private.key)$' | wc -l | grep -x 3
+          printf 'services:\n  caddy:\n    profiles: [disabled]\n  web:\n    ports: ["127.0.0.1:8080:80"]\n' > compose.override.yaml
+          docker compose down && docker compose up -d --wait --wait-timeout 300
+          if docker compose ps | grep caddy; then exit 1; fi
+          curl -sSf -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/feed/public > page.html
+          grep -q 'GNU social' page.html
       - run: docker compose --project-directory ~/social ps --all; docker compose --project-directory ~/social logs
         if: failure()
       - uses: docker/login-action@v4
