@@ -109,6 +109,7 @@ class Router extends Loader
             if ($parts === false || (isset($parts['host']) && $parts['host'] !== Common::config('site', 'server'))) {
                 return null;
             }
+            $parts['path'] ??= '/';
             self::match($parts['path']);
             if ($unset_query_args !== [] && isset($parts['query'])) {
                 $args = [];

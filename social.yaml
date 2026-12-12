@@ -131,10 +131,20 @@ parameters:
       store_original: false
       max_file_size: 4000000
       smart_crop: false
+      # Which types to download, either the whole mimetype or just the first part
+      allowed_mimetypes: [image, video, audio]
+      # Regular expressions, matched against the host name. An empty list of allowed ones means any
+      allowed_domains: []
+      blocked_domains: []
 
     plugin_embed:
       max_px: 64000
       max_file_size: 4000000
+      # Whether to store the preview images of pages
+      store_thumbnails: true
+      # Same as in plugin_store_remote_media
+      allowed_domains: []
+      blocked_domains: []
 
     plugin_webhooks:
       method: post
@@ -216,6 +226,12 @@ parameters:
       bare_domains: false
       ipv4: false
       ipv6: false
+      # What to recognize as links, depending on what follows the name of the scheme
+      schemes:
+        double_slash: [http, https, ftp, ftps, mms, rtsp, gopher, news, nntp, telnet, wais, file, prospero, webcal, irc, ircs]
+        single_colon: [aim, bitcoin, fax, jabber, mailto, tel, xmpp]
+        no_domain: [magnet]
+        coordinates: [geo]
 
     group:
       max_aliases: 3

@@ -23,6 +23,10 @@ declare(strict_types = 1);
 
 namespace Component\Link;
 
+use App\Core\Router;
+use Functional as F;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
+
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Component;
@@ -87,7 +91,7 @@ class Link extends Component
         $geouri_unreserved_regex  = '\pN\pL' . $geouri_mark_regex;
         $geouri_punreserved_regex = '\[\]\:\&\+\$';
         $geouri_pctencoded_regex  = '(?:\%[0-9a-fA-F][0-9a-fA-F])';
-        $geouri_paramchar_regex   = $geouri_unreserved_regex . $geouri_punreserved_regex; //FIXME: add $geouri_pctencoded_regex here so it works
+        $geouri_paramchar_regex   = '(?:[' . $geouri_unreserved_regex . $geouri_punreserved_regex . ']|' . $geouri_pctencoded_regex . ')';
 
         return '#'
                    . '(?:^|[\s\<\>\(\)\[\]\{\}\\\'\\\";]+)(?![\@\!\#])'
@@ -95,9 +99,9 @@ class Link extends Component
                    . '(?:'
                    . '(?:' //Known protocols
                    . '(?:'
-                   . '(?:(?:' . implode('|', $this->URLSchemes(self::URL_SCHEME_COLON_DOUBLE_SLASH)) . ')://)'
+                   . '(?:(?:' . $this->schemesRegex(self::URL_SCHEME_COLON_DOUBLE_SLASH) . ')://)'
                    . '|'
-                   . '(?:(?:' . implode('|', $this->URLSchemes(self::URL_SCHEME_SINGLE_COLON)) . '):)'
+                   . '(?:(?:' . $this->schemesRegex(self::URL_SCHEME_SINGLE_COLON) . '):)'
                    . ')'
                    . '(?:[\pN\pL\-\_\+\%\~]+(?::[\pN\pL\-\_\+\%\~]+)?\@)?' //user:pass@
                    . '(?:'
@@ -109,17 +113,17 @@ class Link extends Component
                    . ')'
                    . ')'
                    . '|(?:'
-                   . '(?:' . implode('|', $this->URLSchemes(self::URL_SCHEME_COLON_COORDINATES)) . '):'
+                   . '(?:' . $this->schemesRegex(self::URL_SCHEME_COLON_COORDINATES) . '):'
                    // There's an order that must be followed here too, if ;crs= is used, it must precede ;u=
                    // Also 'crsp' (;crs=$crsp) must match $geouri_labeltext_regex
                    // Also 'uval' (;u=$uval) must be a pnum: \-?[0-9]+
                    . '(?:'
                    . '(?:[0-9]+(?:\.[0-9]+)?(?:\,[0-9]+(?:\.[0-9]+)?){1,2})'    // 1(.23)?(,4(.56)){1,2}
-                   . '(?:\;(?:[' . $geouri_labeltext_regex . ']+)(?:\=[' . $geouri_paramchar_regex . ']+)*)*'
+                   . '(?:\;(?:[' . $geouri_labeltext_regex . ']+)(?:\=' . $geouri_paramchar_regex . '+)*)*'
                    . ')'
                    . ')'
                    // URLs without domain name, like magnet:?xt=...
-                   . '|(?:(?:' . implode('|', $this->URLSchemes(self::URL_SCHEME_NO_DOMAIN)) . '):(?=\?))'  // zero-length lookahead requires ? after :
+                   . '|(?:(?:' . $this->schemesRegex(self::URL_SCHEME_NO_DOMAIN) . '):(?=\?))'  // zero-length lookahead requires ? after :
                    . (Common::config('linkify', 'ipv4')   // Convert IPv4 addresses to hyperlinks
                     ? '|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)'
                     : '')
@@ -159,36 +163,39 @@ class Link extends Component
      */
     public function URLSchemes(?int $filter = null): array
     {
-        // TODO: move these to config
-        $schemes = [
-            'http'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'https'    => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'ftp'      => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'ftps'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'mms'      => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'rtsp'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'gopher'   => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'news'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'nntp'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'telnet'   => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'wais'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'file'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'prospero' => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'webcal'   => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'irc'      => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'ircs'     => self::URL_SCHEME_COLON_DOUBLE_SLASH,
-            'aim'      => self::URL_SCHEME_SINGLE_COLON,
-            'bitcoin'  => self::URL_SCHEME_SINGLE_COLON,
-            'fax'      => self::URL_SCHEME_SINGLE_COLON,
-            'jabber'   => self::URL_SCHEME_SINGLE_COLON,
-            'mailto'   => self::URL_SCHEME_SINGLE_COLON,
-            'tel'      => self::URL_SCHEME_SINGLE_COLON,
-            'xmpp'     => self::URL_SCHEME_SINGLE_COLON,
-            'magnet'   => self::URL_SCHEME_NO_DOMAIN,
-            'geo'      => self::URL_SCHEME_COLON_COORDINATES,
-        ];
+        $schemes = [];
+        foreach ([
+            'double_slash' => self::URL_SCHEME_COLON_DOUBLE_SLASH,
+            'single_colon' => self::URL_SCHEME_SINGLE_COLON,
+            'no_domain'    => self::URL_SCHEME_NO_DOMAIN,
+            'coordinates'  => self::URL_SCHEME_COLON_COORDINATES,
+        ] as $name => $type) {
+            if (\is_null($filter) || ($type & $filter)) {
+                array_push($schemes, ...(Common::config('linkify', 'schemes')[$name] ?? []));
+            }
+        }
+        return $schemes;
+    }
 
-        return array_keys(array_filter($schemes, fn ($scheme) => \is_null($filter) || ($scheme & $filter)));
+    private function schemesRegex(int $filter): string
+    {
+        $schemes = array_map(fn (string $scheme) => preg_quote($scheme, '#'), $this->URLSchemes($filter));
+        return $schemes === [] ? '(?!)' /* never matches */ : implode('|', $schemes);
+    }
+
+    /**
+     * Whether a plugin with the given configuration section is allowed to fetch
+     * things from this URL. Blocked domains take precedence over the allowed ones
+     */
+    public static function isAllowedDomain(string $url, string $config_section): bool
+    {
+        $host = parse_url($url, \PHP_URL_HOST);
+        if (!\is_string($host) || $host === '') {
+            return false;
+        }
+        $matches = fn (array $domains) => F\some($domains, fn (string $regex) => preg_match('/' . str_replace('/', '\/', $regex) . '/i', $host) === 1);
+        $allowed = Common::config($config_section, 'allowed_domains') ?? [];
+        return ($allowed === [] || $matches($allowed)) && !$matches(Common::config($config_section, 'blocked_domains') ?? []);
     }
 
     /**
@@ -271,7 +278,17 @@ class Link extends Component
 
         $attrs = ['href' => $url, 'title' => $url];
 
-        // TODO Check to see whether this is a known "attachment" URL.
+        // There's nothing to warn about links to this same site
+        try {
+            if (Router::isAbsolute($url) && !\is_null($path = Router::sanitizeLocalURL($url))) {
+                if (str_starts_with(Router::match(parse_url($path, \PHP_URL_PATH))['_route'], 'note_attachment_')) {
+                    $attrs['class'] = 'attachment';
+                }
+                return HTML::html(['a' => ['attrs' => $attrs, $url]], options: ['indent' => false]);
+            }
+        } catch (RoutingException) {
+            // Can't be opened, so it's not really a page of this site
+        }
 
         // Whether to nofollow
         $nf = Common::config('nofollow', 'external');
