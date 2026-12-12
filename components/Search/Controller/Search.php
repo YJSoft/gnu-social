@@ -31,6 +31,7 @@ use App\Util\Exception\RedirectException;
 use App\Util\Form\FormFields;
 use App\Util\Formatting;
 use App\Util\HTML\Heading;
+use App\Util\Nickname;
 use Component\Collection\Util\Controller\FeedController;
 use Component\Search as Comp;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -54,7 +55,19 @@ class Search extends FeedController
         $language = !\is_null($actor) ? $actor->getTopLanguage()->getLocale() : null;
         $q        = $this->string('q') ?? '';
 
-        $data   = $this->query(query: $q, locale: $language);
+        // The address of someone, or of a note, may be from another server and not known here yet
+        $address = trim($q);
+        $local   = '\w+@' . preg_quote(Common::config('site', 'server'), '/');
+        if (preg_match('/^(?:acct:)?[@!]?(' . Nickname::WEBFINGER_FMT . "|{$local})$/Di", $address, $matches) === 1) {
+            $address = $matches[1];
+        } elseif (!Common::isValidHttpUrl($address) || preg_match('/\s/', $address) === 1) {
+            $address = null;
+        }
+        // Don't let just anyone make us fetch things
+        $data = \is_null($address) || \is_null($actor) ? null : $this->query(query: "fediverse:{$address}", locale: $language);
+        if (empty($data['notes']) && empty($data['actors'])) {
+            $data = $this->query(query: $q, locale: $language);
+        }
         $notes  = $data['notes'];
         $actors = $data['actors'];
 

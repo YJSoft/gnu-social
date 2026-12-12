@@ -492,6 +492,11 @@ class FreeNetwork extends Component
         // Don't let just anyone make us fetch things
         if (!\is_null($actor)) {
             $resource = ltrim(Formatting::removePrefix($term, 'fediverse:'), '@');
+            $parts    = explode('@', $resource);
+            if (\count($parts) === 2 && mb_strtolower($parts[1]) === mb_strtolower(Common::config('site', 'server'))) {
+                $actor_expr = $eb->eq('actor.id', LocalUser::getByPK(['nickname' => mb_strtolower($parts[0])])?->getId() ?? 0);
+                return Event::stop;
+            }
             foreach (self::$protocols as $protocol) {
                 $found = $protocol::freeNetworkGrabRemote($resource, on_behalf_of: $actor);
                 if ($found instanceof Note) {

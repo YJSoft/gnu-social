@@ -134,7 +134,7 @@ class Discovery
                     throw new Exception('Unexpected HTTP status code.');
                 }
 
-                switch (GSFile::mimetypeBare($response->getHeaders()['content-type'][0])) {
+                switch (GSFile::mimetypeBare($response->getHeaders()['content-type'][0] ?? '')) {
                     case self::JRD_MIMETYPE_OLD:
                     case self::JRD_MIMETYPE:
                         $type = 'json';

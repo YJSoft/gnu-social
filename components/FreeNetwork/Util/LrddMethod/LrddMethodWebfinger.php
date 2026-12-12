@@ -47,10 +47,6 @@ class LrddMethodWebfinger extends LRDDMethod
             throw new Exception('Bad resource URI: ' . $uri);
         }
         [, $domain] = $parts;
-        if (!filter_var($domain, \FILTER_VALIDATE_IP)
-            && !filter_var(gethostbyname($domain), \FILTER_VALIDATE_IP)) {
-            throw new Exception('Bad resource host.');
-        }
 
         $link = new XRDLink(
             Discovery::LRDD_REL,
