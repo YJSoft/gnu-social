@@ -59,7 +59,7 @@ abstract class HTTPClient
     public static function getPsr18Client(): Psr18Client
     {
         $factory = new Psr17Factory();
-        return new Psr18Client(self::$client->withOptions(['timeout' => 10, 'max_duration' => 20]), $factory, $factory);
+        return new Psr18Client(self::$client, $factory, $factory);
     }
 
     public static function statusCodeIsOkay(int|ResponseInterface $status): bool

@@ -14,6 +14,13 @@ framework:
 
     #esi: true
     #fragments: true
+    # Notes are stored while links and remote actors are being looked up, so a slow server must not block us for long
+    http_client:
+        default_options:
+            timeout: 5
+            max_duration: 15
+            max_redirects: 5
+
     php_errors:
         log: true
 

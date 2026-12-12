@@ -60,7 +60,9 @@ use Embed\Embed as LibEmbed;
 use EventResult;
 use Exception;
 use Symfony\Component\HttpFoundation\Request;
+use Psr\Http\Client\ClientExceptionInterface as PsrClientException;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -206,9 +208,15 @@ class Embed extends Plugin
         }
 
         // Create an Embed representation for this URL
-        $embed_data            = $this->getEmbedLibMetadata($link->getUrl());
-        $embed_data['link_id'] = $link->getId();
-        $img_data              = $this->downloadThumbnail($embed_data['thumbnail_url']);
+        try {
+            $embed_data            = $this->getEmbedLibMetadata($link->getUrl());
+            $embed_data['link_id'] = $link->getId();
+            $img_data              = \is_null($embed_data['thumbnail_url']) ? null : $this->downloadThumbnail($embed_data['thumbnail_url']);
+        } catch (HttpClientException|PsrClientException $e) {
+            // The note is fine without a preview
+            Log::info("Failed to get embed data for {$link->getUrl()}: {$e->getMessage()}");
+            return Event::next;
+        }
         switch ($img_data) {
             case null: // URL isn't usable
                 $embed_data['thumbnail_url'] = null;
