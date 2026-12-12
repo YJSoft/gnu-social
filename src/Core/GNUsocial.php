@@ -251,6 +251,10 @@ class GNUsocial implements EventSubscriberInterface
     public function onCommand(ConsoleCommandEvent $event): ConsoleCommandEvent
     {
         $this->initialize();
+        // There's no request to take these from, and what the queue worker sends to other servers includes URLs
+        if (!empty($server = Common::config('site', 'server'))) {
+            $this->router->getContext()->setHost($server)->setScheme(Common::config('site', 'ssl') === 'never' ? 'http' : 'https');
+        }
         return $event;
     }
 
