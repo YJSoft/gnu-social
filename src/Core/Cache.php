@@ -76,7 +76,8 @@ abstract class Cache
                         if (\count($dsns) === 1) {
                             $class = Redis::class;
                             $r     = new Redis();
-                            $r->pconnect($rest);
+                            $host  = parse_url($dsn, \PHP_URL_HOST) ?: $rest; // redis://host[:port], or a socket path
+                            $r->pconnect($host, parse_url($dsn, \PHP_URL_PORT) ?: ($rest[0] === '/' ? 0 : 6379));
                         } else {
                             // @codeCoverageIgnoreStart
                             // This requires extra server configuration, but the code was tested
