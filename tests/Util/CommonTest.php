@@ -148,8 +148,8 @@ class CommonTest extends GNUsocialTestCase
         // $upload_max_filesize = ini_set('upload_max_filesize', Common::sizeStrToInt('1M'));
         $memory_limit = ini_set('memory_limit', (string) Common::sizeStrToInt('1G')); // More than what the tests before this use
 
-        // 2M is the default for upload_max_filesize, the lowest considered
-        static::assertSame(Common::sizeStrToInt('2M'), Common::getPreferredPhpUploadLimit());
+        // The lowest considered, by default 2M
+        static::assertSame(Common::sizeStrToInt(\ini_get('upload_max_filesize')), Common::getPreferredPhpUploadLimit());
 
         // ini_set('post_max_size', $post_max_size);
         // ini_set('upload_max_filesize', $upload_max_filesize);

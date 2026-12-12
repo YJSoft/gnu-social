@@ -71,8 +71,18 @@ abstract class Cache
                         if (\count($dsns) === 1) {
                             $class = Redis::class;
                             $r     = new Redis();
-                            $host  = parse_url($dsn, \PHP_URL_HOST) ?: $rest; // redis://host[:port], or a socket path
-                            $r->pconnect($host, parse_url($dsn, \PHP_URL_PORT) ?: ($rest[0] === '/' ? 0 : 6379));
+                            // redis://host[:port][/database], or redis:///path/to/socket[?database=number]
+                            [$address, $query] = [...explode('?', $rest, 2), ''];
+                            if (str_starts_with($address, '/')) {
+                                parse_str($query, $options);
+                                $database = $options['database'] ?? 0;
+                                $r->pconnect($address);
+                            } else {
+                                $url      = parse_url("redis://{$address}");
+                                $database = trim($url['path'] ?? '', '/');
+                                $r->pconnect($url['host'], $url['port'] ?? 6379);
+                            }
+                            $r->select((int) $database); // Always, since the connection may have been used before
                         } else {
                             // @codeCoverageIgnoreStart
                             // This requires extra server configuration, but the code was tested
@@ -190,6 +200,20 @@ abstract class Cache
     private static function escapeKey(string $key): string
     {
         return rawurlencode($key);
+    }
+
+    /**
+     * Forget everything
+     */
+    public static function clear(): void
+    {
+        foreach (self::$pools as $pool => $adapter) {
+            if (isset(self::$redis[$pool])) {
+                self::$redis[$pool]->flushDB();
+            } else {
+                $adapter->clear();
+            }
+        }
     }
 
     /**

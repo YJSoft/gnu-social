@@ -172,6 +172,13 @@ abstract class Common
             }
         }
         $yaml = (new Yaml\Dumper(indentation: 2))->dump($locals, inline: 8);
+        if (!is_writable(\dirname($file))) { // Such as in docker, or in the packages of distributions
+            if (@file_put_contents($file, $yaml, \LOCK_EX) === false) {
+                throw new ServerException(_m('Could not write the configuration file.'));
+            }
+            self::invalidateContainer();
+            return;
+        }
         $temp = $file . '.' . bin2hex(random_bytes(4));
         if (file_put_contents($temp, $yaml) === false) {
             throw new ServerException(_m('Could not write the configuration file.'));

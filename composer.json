@@ -130,7 +130,7 @@
     },
     "post-install-cmd": [
       "@auto-scripts",
-      "cp -fu bin/pre-commit .git/hooks"
+      "if [ -d .git/hooks ]; then cp -f bin/pre-commit .git/hooks; fi"
     ],
     "post-update-cmd": [
       "@auto-scripts"

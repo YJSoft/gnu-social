@@ -26,6 +26,7 @@ namespace App\Test\Core;
 use App\Core\Cache;
 use App\Util\Common;
 use App\Util\GNUsocialTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 
@@ -176,5 +177,44 @@ class CacheTest extends GNUsocialTestCase
         Cache::listPushRight($key, 'bar', max_count: 2, pool: 'file');
         static::assertSame(['foo', 'bar'], Cache::getList($key, [$this, 'notCalled'], pool: 'file'));
         static::assertTrue(Cache::deleteList($key, pool: 'file'));
+    }
+
+    public static function adapters(): array
+    {
+        // The second one is another database in the same server
+        return [[REDIS_DSN], [REDIS_DSN . '/1'], ['filesystem']];
+    }
+
+    #[DataProvider('adapters')]
+    public function testEveryAdapter(string $adapter)
+    {
+        self::doTest(['default' => $adapter], []);
+        $key = 'test:{key}/@' . $adapter; // With the characters that Symfony reserves
+        static::assertFalse(Cache::exists($key));
+        static::assertSame(1, Cache::incr($key));
+        static::assertSame(2, Cache::incr($key));
+        static::assertTrue(Cache::exists($key));
+
+        $calculate = fn () => ['a' => '1', 'b' => '2'];
+        static::assertSame($calculate(), Cache::getHashMap("{$key}-map", $calculate));
+        static::assertSame($calculate(), Cache::getHashMap("{$key}-map", fn () => static::fail('It is cached')));
+        static::assertSame('2', Cache::getHashMapKey("{$key}-map", 'b', $calculate));
+
+        $range = fn (int $left, ?int $right) => Cache::getList("{$key}-list", fn () => range(1, 10), max_count: 5, left: $left, right: $right);
+        static::assertSame([2, 3], $range(1, 3));
+        static::assertSame([1, 2], $range(0, 2)); // Already cached
+        static::assertSame([4, 5], $range(3, 5));
+
+        Cache::clear();
+        static::assertFalse(Cache::exists("{$key}-list"));
+        static::assertFalse(Cache::exists("{$key}-map"));
+    }
+
+    public function testRedisDatabases()
+    {
+        self::doTest(['default' => REDIS_DSN, 'other' => REDIS_DSN . '/1'], []);
+        Cache::set('test-database', 'a');
+        static::assertFalse(Cache::exists('test-database', pool: 'other'));
+        Cache::clear();
     }
 }
