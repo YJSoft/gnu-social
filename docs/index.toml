@@ -1,0 +1,7 @@
+language = "en"
+name = "English"
+title = "Documentation"
+description = "Documentation of GNU social for users, administrators, developers and designers"
+introduction = 'GNU social is a free social network that anyone can host. This is the documentation of the version in <a href="https://github.com/YJSoft/gnu-social">this fork</a>, for each way of taking part in it.'
+footer = 'The source is in <a href="https://github.com/YJSoft/gnu-social/tree/v3/docs">the repository</a>, where corrections are welcome.'
+choose = "Language"

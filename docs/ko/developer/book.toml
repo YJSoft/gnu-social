@@ -1,0 +1,27 @@
+[book]
+description = "모듈 시스템과 구조, 플러그인을 개발하는 과정, GNU social의 내부를 더 깊이 기여하려는 사람을 위해 설명합니다."
+authors = ["Diogo Peralta Cordeiro", "Hugo Sales"]
+language = "ko"
+src = "src"
+title = "개발자를 위한 GNU social"
+
+[output.html]
+site-url = "/gnu-social/ko/developer/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/ko/developer/{path}"
+mathjax-support = true
+
+[output.html.playground]
+copy-js = true
+
+[output.html.search]
+limit-results = 20
+use-boolean-and = true
+boost-title = 2
+boost-hierarchy = 2
+boost-paragraph = 1
+expand = true
+heading-split-level = 2
+
+[build]
+create-missing = false

@@ -65,4 +65,10 @@ installed, this builds all of them, and fails if there's a link to something tha
 python3 docs/build.py /tmp/site/gnu-social
 ```
 
+Translations are in a folder with the code of the language, such as `docs/ko`, with an `index.toml` for what's around the
+books. Those and their pages have to be called as the ones in English, so that the menu at the top of each page can change
+the language. Building them tells which pages are missing, for which the menu goes to the start of the book. Add the
+identifier in English to the titles that are linked from elsewhere, such as `{#web-server}`, as otherwise it depends on
+their text.
+
 It's published by GitHub when something in `docs` changes in the `v3` branch.

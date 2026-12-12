@@ -24,7 +24,7 @@
 
 - 마스토돈 등과의 구독, 답글, 멘션, 삭제, 인용, 프로필 갱신을 고쳤습니다. 보안 모드(authorized fetch)를 쓰는 서버도 지원합니다
 - 관리자가 설정에서 [릴레이](https://joinrelay.club/)를 추가할 수 있습니다
-- 다른 서버의 [커스텀 이모지](docs/administrator/src/emojis.md)를 보여 주고, 이 서버의 이모지도 등록해 쓸 수 있습니다
+- 다른 서버의 [커스텀 이모지](docs/ko/administrator/src/emojis.md)를 보여 주고, 이 서버의 이모지도 등록해 쓸 수 있습니다
 - 다른 서버의 사람과 글을 주소로 검색할 수 있습니다
 - 전송에 실패하면 버리지 않고 몇 시간 동안 다시 시도합니다
 
@@ -70,8 +70,8 @@ PHP 라이브러리는 [Composer](https://getcomposer.org)가 설치합니다. �
 
 ## 설치
 
-[Debian apt 저장소·Arch Linux 패키지](docs/administrator/src/install/packages.md)나
-[Docker 이미지](docs/administrator/src/install/docker_image.md)로 설치하는 것이 가장 쉽습니다. 직접 설치하려면, 데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/administrator/src/install/bin-configure.md)을 작성했다면 요약은
+[Debian apt 저장소·Arch Linux 패키지](docs/ko/administrator/src/install/packages.md)나
+[Docker 이미지](docs/ko/administrator/src/install/docker_image.md)로 설치하는 것이 가장 쉽습니다. 직접 설치하려면, 데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/ko/administrator/src/install/bin-configure.md)을 작성했다면 요약은
 다음과 같습니다.
 
 ```sh
@@ -81,18 +81,18 @@ php bin/console app:install --operator=administrator --email=admin@example.net
 ```
 
 다른 서버가 도메인으로 사용자를 식별하므로 도메인은 나중에 바꿀 수 없습니다. 단계별 설명은 아래 문서에 있습니다(영어).
-[yjsoft.github.io/gnu-social](https://yjsoft.github.io/gnu-social/)에서도 볼 수 있습니다.
+[yjsoft.github.io/gnu-social/ko](https://yjsoft.github.io/gnu-social/ko/)에서도 볼 수 있습니다.
 
 | | |
 | --- | --- |
-| [Docker 없이 설치](docs/administrator/src/install/no_docker_shell.md) | 패키지, PHP-FPM, 데이터베이스, 설정 |
-| [패키지로 설치](docs/administrator/src/install/packages.md) | Debian(apt 저장소)과 Arch Linux |
-| [Docker 이미지로 설치](docs/administrator/src/install/docker_image.md) | 파일 두 개와 `docker compose`만 사용 |
-| [소스와 Docker로 설치](docs/administrator/src/install/docker_shell.md) | `bin/configure` 사용. 코드를 고치거나 일부만 컨테이너로 쓸 때 |
-| [웹 서버](docs/administrator/src/install/no_docker_shell.md#web-server) | Apache와 nginx 설정 예시 |
-| [큐](docs/administrator/src/queue.md) | **필수**: 실행하지 않으면 연합도 알림도 동작하지 않습니다 |
-| [실시간 갱신](docs/administrator/src/streaming.md) | 선택: 새로고침 없이 새 글 표시 |
-| [업그레이드](docs/administrator/src/upgrading.md), [백업](docs/administrator/src/backups.md) | |
+| [Docker 없이 설치](docs/ko/administrator/src/install/no_docker_shell.md) | 패키지, PHP-FPM, 데이터베이스, 설정 |
+| [패키지로 설치](docs/ko/administrator/src/install/packages.md) | Debian(apt 저장소)과 Arch Linux |
+| [Docker 이미지로 설치](docs/ko/administrator/src/install/docker_image.md) | 파일 두 개와 `docker compose`만 사용 |
+| [소스와 Docker로 설치](docs/ko/administrator/src/install/docker_shell.md) | `bin/configure` 사용. 코드를 고치거나 일부만 컨테이너로 쓸 때 |
+| [웹 서버](docs/ko/administrator/src/install/no_docker_shell.md#web-server) | Apache와 nginx 설정 예시 |
+| [큐](docs/ko/administrator/src/queue.md) | **필수**: 실행하지 않으면 연합도 알림도 동작하지 않습니다 |
+| [실시간 갱신](docs/ko/administrator/src/streaming.md) | 선택: 새로고침 없이 새 글 표시 |
+| [업그레이드](docs/ko/administrator/src/upgrading.md), [백업](docs/ko/administrator/src/backups.md) | |
 
 ### 웹 서버 구성
 
@@ -104,7 +104,7 @@ php bin/console app:install --operator=administrator --email=admin@example.net
 
 ## 개발
 
-구조와 이벤트, 플러그인 작성법은 [`docs/developer`](docs/developer/src/SUMMARY.md)에 있습니다(영어). 테스트는 `bin/phpunit`으로
+구조와 이벤트, 플러그인 작성법은 [`docs/ko/developer`](docs/ko/developer/src/SUMMARY.md)에 있습니다. 테스트는 `bin/phpunit`으로
 실행합니다. 문제나 제안은 [이슈](https://github.com/YJSoft/gnu-social/issues)에 남겨 주세요.
 
 ## 라이선스

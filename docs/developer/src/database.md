@@ -144,8 +144,7 @@ $notes = DB::dql('select n from note n join note_favourite f with n.id = f.note_
 ```
 
 or to the [QueryBuilder](https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/query-builder.html#the-querybuilder),
-with `DB::createQueryBuilder()`. The last resort is `DB::sql()`, with which you have to make sure that it works in both
-databases.
+with `DB::createQueryBuilder()`. The last resort is `DB::sql()`, to write SQL by hand.
 
 **Always pass the values as parameters**, never as part of the query.
 

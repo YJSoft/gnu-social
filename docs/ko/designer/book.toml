@@ -1,0 +1,14 @@
+[book]
+description = "디자인 원칙과 디자인 언어를 소개합니다. 새 플러그인을 만들거나 새 테마의 바탕으로 삼을 때 유용합니다."
+authors = ["Diogo Peralta Cordeiro", "Eliseu Amaro", "Hugo Sales"]
+language = "ko"
+src = "src"
+title = "디자이너를 위한 GNU social"
+
+[output.html]
+site-url = "/gnu-social/ko/designer/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/ko/designer/{path}"
+
+[build]
+create-missing = false

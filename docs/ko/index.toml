@@ -1,0 +1,31 @@
+language = "ko"
+name = "한국어"
+title = "문서"
+description = "사용자, 관리자, 개발자, 디자이너를 위한 GNU social 문서"
+introduction = 'GNU social은 누구나 운영할 수 있는 자유 소셜 네트워크입니다. <a href="https://github.com/YJSoft/gnu-social">이 포크</a>의 문서를 참여하는 방법별로 나누어 두었습니다.'
+footer = '원본은 <a href="https://github.com/YJSoft/gnu-social/tree/v3/docs/ko">저장소</a>에 있으며, 고칠 곳을 알려 주시면 고맙겠습니다.'
+choose = "언어"
+
+[books]
+user = "사용자"
+administrator = "관리자"
+developer = "개발자"
+designer = "디자이너"
+
+# What mdBook only has in English
+[mdbook]
+"Toggle Table of Contents" = "목차 열고 닫기"
+"Table of contents" = "목차"
+"Change theme" = "테마 바꾸기"
+"Themes" = "테마"
+"Auto" = "자동"
+"Light" = "밝게"
+"Search (`/`)" = "검색 (`/`)"
+"Toggle Searchbar" = "검색창 열고 닫기"
+"Search this book ..." = "이 책에서 검색"
+"Print this book" = "이 책 인쇄하기"
+"Git repository" = "Git 저장소"
+"Suggest an edit" = "수정 제안하기"
+"Page navigation" = "페이지 이동"
+"Next chapter" = "다음 장"
+"Previous chapter" = "이전 장"

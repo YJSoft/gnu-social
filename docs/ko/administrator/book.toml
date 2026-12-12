@@ -1,0 +1,14 @@
+[book]
+description = "자유 네트워크의 노드로든 회사의 인트라넷 소셜 네트워크로든, GNU social 서버를 설치하고 관리하는 방법을 차례로 설명합니다."
+authors = ["Thomas Karpiniec", "Diogo Peralta Cordeiro", "Hugo Sales"]
+language = "ko"
+src = "src"
+title = "시스템 관리자를 위한 GNU social"
+
+[output.html]
+site-url = "/gnu-social/ko/administrator/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/ko/administrator/{path}"
+
+[build]
+create-missing = false

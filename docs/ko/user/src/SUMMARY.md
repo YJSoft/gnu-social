@@ -1,0 +1,18 @@
+# 목차
+
+- [GNU social이란](./what_is.md)
+- [IndieWeb](./indieweb.md)
+- [시작하기]()
+  - [서버 고르기](./getting_started/choosing_an_instance.md)
+  - [가입하기](./getting_started/register.md)
+  - [글쓰기](./getting_started/publish.md)
+  - [좋아요, 재게시, 답글](./getting_started/note_interactions.md)
+  - [해시태그와 멘션](./getting_started/hashtags_and_mentions.md)
+  - [내 계정 알려 주기](./getting_started/nickname_and_handle.md)
+  - [구독하기](./indieweb/subscribe.md)
+- [피드](./feeds.md)
+- [검색](./search.md)
+- [그룹](./getting_started/groups.md)
+- [서클](./circles.md)
+- [설정](./settings.md)
+- [애플리케이션](./applications.md)
