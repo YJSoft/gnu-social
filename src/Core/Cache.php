@@ -200,17 +200,25 @@ abstract class Cache
             }
             return $value;
         } else {
-            return self::$pools[$pool]->set($key, 1 + self::$pools[$pool]->get($key, fn ($i) => 0), \INF);
+            $value = 1 + self::get($key, fn () => 0, $pool);
+            self::set($key, $value, $pool, $ttl);
+            return $value;
         }
     }
 
-    public static function set(string $key, mixed $value, string $pool = 'default')
+    /**
+     * @param null|int $ttl seconds to keep it for, null for as long as possible
+     */
+    public static function set(string $key, mixed $value, string $pool = 'default', ?int $ttl = null)
     {
         if (isset(self::$redis[$pool])) {
-            return self::$redis[$pool]->set($key, $value);
+            return self::$redis[$pool]->set($key, $value, \is_null($ttl) ? null : ['ex' => $ttl]);
         } else {
             // there's no set method, must be done this way
-            return self::$pools[$pool]->get($key, fn ($i) => $value, \INF);
+            return self::$pools[$pool]->get($key, function ($item) use ($value, $ttl) {
+                $item->expiresAfter($ttl);
+                return $value;
+            }, \INF);
         }
     }
 
