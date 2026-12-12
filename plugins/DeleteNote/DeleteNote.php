@@ -28,6 +28,7 @@ use App\Core\Event;
 use function App\Core\I18n\_m;
 use App\Core\Modules\NoteHandlerPlugin;
 use App\Core\Router;
+use App\Core\VisibilityScope;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
@@ -92,12 +93,23 @@ class DeleteNote extends NoteHandlerPlugin
             throw new ClientException(_m('You don\'t have permissions to delete this note.'), 401);
         }
 
+        // Other servers with subscribers of the author also got it. If it was local, they don't have to know
+        $subscribers = \in_array($note->getScope(), [VisibilityScope::EVERYWHERE, VisibilityScope::COLLECTION])
+            ? array_filter($note->getActor()->getSubscribers(), fn (Actor $a) => !$a->getIsLocal())
+            : [];
+        $targets = [];
+        foreach ([...$note->getAttentionTargets(), ...$subscribers] as $target) {
+            if ($target->getIsLocal() || $note->getScope() !== VisibilityScope::LOCAL) {
+                $targets[$target->getId()] = $target;
+            }
+        }
+
         // Undertaker believes the actor can terminate this note
         $activity = $note->delete(actor: $actor, source: 'web');
         Cache::delete(self::cacheKeys($note)['activity']);
 
         // Undertaker successful
-        Event::handle('NewNotification', [$actor, $activity, $note->getAttentionTargets(), _m('{actor_id} deleted note {note_id}.', ['actor_id' => $actor->getId(), 'note_id' => $activity->getObjectId()])]);
+        Event::handle('NewNotification', [$actor, $activity, $targets, _m('{actor_id} deleted note {note_id}.', ['actor_id' => $actor->getId(), 'note_id' => $activity->getObjectId()])]);
         return $activity;
     }
 
