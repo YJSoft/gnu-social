@@ -30,6 +30,8 @@ if [ ${DB_EXISTS} -ne 0 ]; then
     php bin/console doctrine:database:drop -f
     php bin/console doctrine:database:create
     php bin/console doctrine:schema:create      || exit 1
+    php bin/console doctrine:migrations:sync-metadata-storage -n || exit 1
+    php bin/console doctrine:migrations:version --add --all -n   || exit 1
     php bin/console app:populate_initial_values || exit 1
 
     ./bin/install_plugins.sh
