@@ -180,7 +180,7 @@ class Group extends Controller
             Cache::delete(E\Actor::cacheKeys($actor->getId())['subscribers']);
             Cache::delete(E\Actor::cacheKeys($actor->getId())['subscribed']);
 
-            throw new RedirectException();
+            throw new RedirectException('group_actor_view_nickname', ['nickname' => $nickname]);
         }
         return $create_form;
     }
