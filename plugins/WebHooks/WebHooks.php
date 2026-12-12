@@ -81,14 +81,14 @@ class WebHooks extends Plugin
     public function onNewNotificationEnd(Actor $sender, Activity $activity, array $effective_targets, ?string $reason): EventResult
     {
         foreach ($effective_targets as $actor) {
-            $this->maybeEnqueue($actor, 'notifications', [$sender, $activity, $effective_targets, $reason]);
+            $this->maybeEnqueue($actor, 'notifications', ['sender' => $sender, 'activity' => $activity, 'effective_targets' => $effective_targets, 'reason' => $reason]);
         }
         return Event::next;
     }
 
     public function onNewSubscriptionEnd(LocalUser|Actor $subscriber, Activity $activity, Actor $hook_target, ?string $reason): EventResult
     {
-        $this->maybeEnqueue($hook_target, 'subscriptions', [$subscriber, $activity, $hook_target, $reason]);
+        $this->maybeEnqueue($hook_target, 'subscriptions', ['subscriber' => $subscriber, 'activity' => $activity, 'target' => $hook_target, 'reason' => $reason]);
         return Event::next;
     }
 

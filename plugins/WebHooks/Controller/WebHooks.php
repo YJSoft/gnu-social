@@ -44,8 +44,8 @@ class WebHooks extends Controller
         $user  = Common::ensureLoggedIn();
         $hooks = F\reindex(DB::findBy(E\WebHook::class, ['actor_id' => $user->getId()]), fn (E\WebHook $wh) => $wh->getEvent());
         $form = Form::create([
-            ['notifications', TextType::class, ['label' => _m('Trigger this hook when I recieve a notification'), 'data' => ($hooks['notifications'] ?? null)?->getTarget()]],
-            ['subscriptions', TextType::class, ['label' => _m('Trigger this hook when someone subscribes to me'), 'data' => ($hooks['subscriptions'] ?? null)?->getTarget()]],
+            ['notifications', TextType::class, ['required' => false, 'label' => _m('Trigger this hook when I recieve a notification'), 'data' => ($hooks['notifications'] ?? null)?->getTarget()]],
+            ['subscriptions', TextType::class, ['required' => false, 'label' => _m('Trigger this hook when someone subscribes to me'), 'data' => ($hooks['subscriptions'] ?? null)?->getTarget()]],
             ['save_webhooks', SubmitType::class, ['label' => _m('Submit')]],
         ], form_options: ['action' => Router::url(P\WebHooks::controller_route)]);
 
@@ -71,36 +71,26 @@ class WebHooks extends Controller
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            unset($data['_next']);
-            $error = false;
-            foreach ($data as $key => $value) {
-                if ($value !== '') {
-                    $parts = parse_url($value);
-                    if ($parts === false || ($parts['scheme'] ?? null) !== 'https' || ($parts['host'] ?? null) === Common::config('site', 'server')) {
-                        $error = true;
-                        break;
-                    } else {
-                        if (!isset($hooks[$key])) {
-                            DB::persist(E\WebHook::create([
-                                'actor_id' => $user->getId(),
-                                'event'    => $key,
-                                'target'   => $value,
-                            ]));
-                        } else {
-                            $hooks[$key]->setTarget($value);
-                        }
+            foreach (['notifications', 'subscriptions'] as $event) {
+                $target = trim($data[$event] ?? '');
+                if ($target === '') {
+                    if (isset($hooks[$event])) {
+                        DB::remove($hooks[$event]);
                     }
+                    continue;
+                }
+                $parts = parse_url($target);
+                if ($parts === false || ($parts['scheme'] ?? null) !== 'https' || \in_array($parts['host'] ?? null, [null, Common::config('site', 'server')])) {
+                    throw new ClientException(_m('Web hooks need a https:// address in another site'));
+                }
+                if (isset($hooks[$event])) {
+                    $hooks[$event]->setTarget($target);
                 } else {
-                    $error = true;
+                    DB::persist(E\WebHook::create(['actor_id' => $user->getId(), 'event' => $event, 'target' => $target]));
                 }
             }
-
-            if (!$error) {
-                DB::flush();
-                return Form::forceRedirect($form, $request);
-            } else {
-                throw new ClientException(_m('Invalid form submission'));
-            }
+            DB::flush();
+            return Form::forceRedirect($form, $request);
         }
         throw new ClientException(_m('Don\'t GET this page'));
     }
