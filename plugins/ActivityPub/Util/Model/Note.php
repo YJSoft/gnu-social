@@ -32,6 +32,9 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util\Model;
 
+use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
+
 use ActivityPhp\Type;
 use ActivityPhp\Type\AbstractObject;
 use App\Core\Cache;
@@ -108,9 +111,8 @@ class Note extends Model
                 }
             } catch (Exception $e) {
                 Log::debug('ActivityStreams:Model:Note-> An error occurred retrieving parent note.', [$e]);
-                // Sadly we won't be able to have this note inside the correct conversation for now.
-                // TODO: Create an entity that registers notes falsely without parent so, when the parent is retrieved,
-                // we can update the child with the correct parent.
+                // Sadly we won't be able to have this note inside the correct conversation for now,
+                // it'll be moved there when we get the parent (see ActivitypubPendingReply)
                 return null;
             }
         };
@@ -270,9 +272,12 @@ class Note extends Model
         foreach ($type_note->get('attachment') ?? [] as $attachment) {
             if ($attachment->get('type') === 'Document') {
                 // Retrieve media
-                $get_response = HTTPClient::get($attachment->get('url'));
-                $media        = $get_response->getContent();
-                unset($get_response);
+                try {
+                    $media = HTTPClient::get($attachment->get('url'))->getContent();
+                } catch (HttpClientException $e) {
+                    Log::info("ActivityPub: Couldn't get the attachment {$attachment->get('url')}: {$e->getMessage()}");
+                    continue; // Better to have the note without it than not at all
+                }
                 // Ignore empty files
                 if (!empty($media)) {
                     // Create an attachment for this
@@ -327,10 +332,6 @@ class Note extends Model
                         'use_canonical' => $ap_tag->get('canonical') ?? false,
                         'language_id'   => $lang_id ?? null,
                     ]));
-                    Cache::listPushLeft("tag-{$canonical_tag}", $obj);
-                    foreach (Tag::cacheKeys($canonical_tag) as $key) {
-                        Cache::delete($key);
-                    }
                     break;
             }
         }
@@ -363,6 +364,11 @@ class Note extends Model
             $ap_obj->{$set}($val);
         }
         DB::persist($ap_obj);
+
+        if (\is_null($reply_to) && \is_string($parent_uri = $type_note->get('inReplyTo')) && $parent_uri !== '') {
+            DB::persist(ActivitypubPendingReply::create(['note_id' => $obj->getId(), 'parent_uri' => $parent_uri]));
+        }
+        ActivitypubPendingReply::resolve($type_note->get('id'), $obj);
 
         return $obj;
     }

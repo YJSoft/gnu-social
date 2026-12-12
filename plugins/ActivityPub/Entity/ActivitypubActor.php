@@ -187,8 +187,8 @@ class ActivitypubActor extends Entity
             $xrd = $disco->lookup($addr);
         } catch (Exception $e) {
             // Save negative cache entry so we don't waste time looking it up again.
-            // @todo FIXME: Distinguish temporary failures?
-            Cache::set(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), null);
+            // It might be a temporary failure, so not for long
+            Cache::set(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), null, ttl: 600);
             // TRANS: Exception.
             throw new Exception(_m('Not a valid WebFinger address: ' . $e->getMessage()));
         }
@@ -213,16 +213,8 @@ class ActivitypubActor extends Entity
             } catch (Exception $e) {
                 Log::warning("Failed creating profile from URI:'{$uri}', error:" . $e->getMessage());
                 throw $e;
-                // keep looking
-                //
-                // @todo FIXME: This means an error discovering from profile page
-                // may give us a corrupt entry using the webfinger URI, which
-                // will obscure the correct page-keyed profile later on.
             }
         }
-
-        // XXX: try hcard
-        // XXX: try FOAF
 
         // TRANS: Exception. %s is a WebFinger address.
         throw new Exception(sprintf(_m('Could not find a valid profile for "%s".'), $addr));

@@ -123,8 +123,7 @@ class Inbox extends Controller
 
         if (!isset($headers['signature'])) {
             Log::debug('ActivityPub Inbox: HTTP Signature: Missing Signature header.');
-            return $error('Missing Signature header.');
-            // TODO: support other methods beyond HTTP Signatures
+            return $error('Missing Signature header.'); // The only method in use
         }
 
         // Extract the signature properties

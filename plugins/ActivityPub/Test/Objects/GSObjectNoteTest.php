@@ -76,8 +76,7 @@ class GSObjectNoteTest extends GNUsocialTestCase
         static::assertSame(Explorer::getOneFromUri($actor_uri, try_online: false)->getId(), $note->getActorId());
         static::assertSame('text/plain', $note->getContentType());
         static::assertSame('This is a public root note with a mention to @alice@another_instance.gnusocial.test.', $note->getContent());
-        // TODO: implement proper sanitization rules
-        //static::assertSame('<p>This is a public root note with a mention to @<span class=\"h-card\"><a href=\"https://another-instance.gnusocial.test/actor/43\" class=\"h-card u-url p-nickname mention\">alice@another_instance.gnusocial.test</a></span>.</p>', $note->getRendered());
+        static::assertSame('<p>This is a public root note with a mention to &#64;<span><a href="https://another-instance.gnusocial.test/actor/43">alice&#64;another_instance.gnusocial.test</a></span>.</p>', $note->getRendered());
         static::assertSame('ActivityPub', $note->getSource());
         static::assertNull($note->getReplyTo());
         static::assertFalse($note->getIsLocal());
