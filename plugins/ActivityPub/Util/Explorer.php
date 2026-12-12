@@ -341,6 +341,7 @@ class Explorer
             $response = HTTPClient::get($uri, [
                 'headers'       => HTTPSignature::sign($actor, $uri, body: false, addlHeaders: [], method: 'get'),
                 'max_redirects' => 0,
+                'timeout'       => 20, // The other server fetches our key before answering
             ]);
             $next = \in_array($response->getStatusCode(), [301, 302, 303, 307, 308]) ? $response->getInfo('redirect_url') : null;
             if (!\is_string($next) || !Common::isValidHttpUrl($next) || --$max_redirects < 0) {
