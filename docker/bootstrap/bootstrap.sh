@@ -5,16 +5,15 @@
 
 . bootstrap.env
 
-# TODO: Add mail domain when implemented
 rm -f /etc/nginx/conf.d/default.conf
-sed -ri "s/%hostname%/${WEB_DOMAIN}/" /etc/nginx/conf.d/challenge.conf
+sed -ri "s/%hostname%/${WEB_DOMAIN} ${MAIL_DOMAIN}/" /etc/nginx/conf.d/challenge.conf
 
 nginx
 
-# TODO Expose these in the configuration utility
-RSA_KEY_SIZE=4096
+# The first two come from bootstrap.env
+RSA_KEY_SIZE="${RSA_KEY_SIZE:-4096}"
+SELF_SIGNED_CERTIFICATE_TTL="${SELF_SIGNED_CERTIFICATE_TTL:-365}"
 PREFIX="/etc/letsencrypt"
-SELF_SIGNED_CERTIFICATE_TTL=365
 
 echo "Starting bootstrap"
 
@@ -61,5 +60,6 @@ obtain_certificates () {
 }
 
 obtain_certificates "${WEB_DOMAIN}"
-#TODO: Uncomment when implemented (:
-#obtain_certificates "${MAIL_DOMAIN}"
+if [ -n "${MAIL_DOMAIN}" ] && [ "${MAIL_DOMAIN}" != "${WEB_DOMAIN}" ]; then
+    obtain_certificates "${MAIL_DOMAIN}"
+fi

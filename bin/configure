@@ -36,7 +36,7 @@ validate_exit () {
 # --------------------------------------------------------------------------
 
 
-# TODO Add suport for other webservers
+# If not using the nginx container, see docs/administrator/src/install/no_docker_shell.md for the web server configuration
 # ------------ Pick which services to configure through docker-compose and which to configure externally --------------
 SERVICES=$(${WHIPTAIL} --title 'GNU social' --clear --backtitle 'GNU social' \
                        --menu "\nWelcome to the GNU social configurator. This program will help configure your GNU social node.\n\n\
@@ -47,7 +47,7 @@ Choose whether you prefer social to handle all the services it needs though dock
                        3>&1 1>&2 2>&3)
 validate_exit $?
 case ${SERVICES} in
-    'docker') DOCKER='"nginx" "certbot" "php" "db" "redis" "worker"' ;; # TODO enable and configure "mail"
+    'docker') DOCKER='"nginx" "certbot" "php" "db" "redis" "worker"' ;; # "mail" isn't ready for use
     'mixed')
         DOCKER=$(${WHIPTAIL} --title 'GNU social Docker services' --clear --backtitle 'GNU social' \
                              --checklist "\nPick which of the following services you'd like to add to docker-compose.\n* indicates a service that has extra configuration" 0 0 0 \
@@ -235,6 +235,30 @@ validate_exit $?
 
 
 
+# ------------ Admin user --------------
+ADMIN_NICK=$(${WHIPTAIL} --title 'GNU social admin nickname' --clear --backtitle 'GNU social' \
+                         --inputbox "\nEnter the nickname of the admin user (optional, can be empty)" 0 0 \
+                         3>&1 1>&2 2>&3)
+validate_exit $?
+if [ -n "${ADMIN_NICK}" ]; then
+    while true; do
+        ADMIN_PASSWORD=$(${WHIPTAIL} --title 'GNU social admin password' --clear --backtitle 'GNU social' \
+                                     --passwordbox "\nEnter a password for the admin user" 0 0 \
+                                     3>&1 1>&2 2>&3)
+        validate_exit $?
+        if [ -n "${ADMIN_PASSWORD}" ]; then break; fi
+    done
+    while [ -z "${EMAIL}" ]; do
+        EMAIL=$(${WHIPTAIL} --title 'GNU social admin email' --clear --backtitle 'GNU social' \
+                            --inputbox "\nEnter the email to register the admin user under" 0 0 \
+                            3>&1 1>&2 2>&3)
+        validate_exit $?
+    done
+fi
+# --------------------------------------------------------------------------
+
+
+
 # ------------ Mail server --------------
 MAILER_DSN='sendmail://localhost'
 if false; then
@@ -312,6 +336,8 @@ DOMAIN_ROOT=${DOMAIN_ROOT}
 WEB_DOMAIN=${DOMAIN}
 MAIL_DOMAIN=${MAIL_DOMAIN}
 SIGNED=${LE_CERT}
+RSA_KEY_SIZE=${RSA_KEY_SIZE:-4096}
+SELF_SIGNED_CERTIFICATE_TTL=${SELF_SIGNED_CERTIFICATE_TTL:-365}
 EOF
 [ -n "${EMAIL}" ] && echo EMAIL="${EMAIL}" >> "${INSTALL_DIR}/docker/bootstrap/bootstrap.env"
 
@@ -360,9 +386,14 @@ MAILER_DSN=${MAILER_DSN}
 EOF
 # --------------------------------------------------------------------------
 
-# TODO create admin user
-#SOCIAL_ADMIN_NICK="${ADMIN_NICK}"
-#SOCIAL_ADMIN_PASSWORD="${ADMIN_PASSWORD}"
+# The admin user is created by docker/social/install.sh
+if [ -n "${ADMIN_NICK}" ]; then
+    {
+        echo "SOCIAL_ADMIN_NICK=${ADMIN_NICK}"
+        echo "SOCIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+    } >> "${INSTALL_DIR}/docker/social/social.env"
+    chmod 600 "${INSTALL_DIR}/docker/social/social.env"
+fi
 
 
 

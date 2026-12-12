@@ -34,6 +34,10 @@ if [ ${DB_EXISTS} -ne 0 ]; then
 
     ./bin/install_plugins.sh
 
+    if [ -n "${SOCIAL_ADMIN_NICK}" ]; then
+        echo "${SOCIAL_ADMIN_PASSWORD}" | php bin/console app:user -n --create="${SOCIAL_ADMIN_EMAIL}" --operator "${SOCIAL_ADMIN_NICK}" || exit 1
+    fi
+
     echo "GNU social is installed"
 else
     echo "GNU social is already installed"
