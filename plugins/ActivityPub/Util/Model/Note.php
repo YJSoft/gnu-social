@@ -137,6 +137,7 @@ class Note extends Model
     {
         $map    = $type_note->get('contentMap');
         $html   = $type_note->get('content') ?? (\is_array($map) ? (array_values($map)[0] ?? null) : null);
+        $html   = \is_array($html) ? ($html[0] ?? null) : $html; // There can be many, if it was normalised
         $html   = \is_string($html) ? $html : null;
         $locale = \is_array($map) && \count($map) === 1 ? (string) array_key_first($map) : null;
         if (\is_array($context = $type_note->get('@context'))) {
@@ -617,11 +618,11 @@ class Note extends Model
             ];
         }
 
-        // Language. Not everyone understands the one in the context
+        // Language. It can't be the default of the context too, as then `content` would be another value in that same
+        // language, and Mastodon shows both when it normalises what has a signature
         if (!\is_null($locale = $object->getLanguageLocale()) && !\is_null($attr['content'])) {
             $attr['contentMap'] = [$locale => $attr['content']];
         }
-        $attr['@context'][] = ['@language' => $object->getLanguageLocale() ?? 'und'];
 
         $type = self::jsonToType($attr);
         Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
