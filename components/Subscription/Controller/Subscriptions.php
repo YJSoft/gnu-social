@@ -61,7 +61,7 @@ class Subscriptions extends CircleController
             'empty_message'    => _m('Haven\'t subscribed anyone.'),
             'sort_form_fields' => [],
             'page'             => $this->int('page') ?? 1,
-            'actors'           => $actor->getSubscribers(),
+            'actors'           => $actor->getSubscriptions(),
         ];
     }
 }
