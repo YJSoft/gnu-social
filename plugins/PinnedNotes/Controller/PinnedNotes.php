@@ -26,14 +26,11 @@ namespace Plugin\PinnedNotes\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
-use App\Util\Exception\ClientException;
 use App\Util\Exception\NoSuchNoteException;
-use App\Util\Exception\RedirectException;
 use Component\Collection\Collection;
 use Component\Collection\Util\Controller\FeedController;
 use Plugin\PinnedNotes\Entity as E;
@@ -94,17 +91,7 @@ class PinnedNotes extends FeedController
             }
             DB::flush();
 
-            // redirect user to where they came from, but prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                } else {
-                    throw new RedirectException(url: $from);
-                }
-            } else {
-                // If we don't have a URL to return to, go to the instance root
-                throw new RedirectException('root');
-            }
+            $this->redirectBack($id);
         }
 
         return [

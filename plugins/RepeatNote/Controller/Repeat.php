@@ -27,8 +27,6 @@ use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Form;
-use App\Core\Log;
-use App\Core\Router;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
@@ -88,19 +86,7 @@ class Repeat extends Controller
             DB::flush();
             Event::handle('NewNotification', [$actor, $activity, $activity->getAttentionTargets(), _m('{actor_id} repeated note {note_id}.', ['{actor_id}' => $actor->getId(), '{note_id}' => $activity->getObjectId()])]);
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$actor_id} attempted to reply to a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                }
-                // TODO anchor on element id
-                throw new RedirectException(url: $from);
-            }
-
-            // If we don't have a URL to return to, go to the instance root
-            throw new RedirectException('root');
+            $this->redirectBack($note_id);
         }
 
         return [
@@ -154,19 +140,7 @@ class Repeat extends Controller
                 throw new ClientException(_m('Note wasn\'t repeated!'));
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$actor_id} attempted to reply to a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                }
-                // TODO anchor on element id
-                throw new RedirectException(url: $from);
-            }
-
-            // If we don't have a URL to return to, go to the instance root
-            throw new RedirectException('root');
+            $this->redirectBack($note_id);
         }
 
         return [

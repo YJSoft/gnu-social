@@ -26,8 +26,6 @@ namespace Component\Subscription\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Log;
-use App\Core\Router;
 use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -102,20 +100,7 @@ class Subscribers extends CircleController
                 SubscriptionComponent::refreshSubscriptionCount($subject, $object);
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$object_id} attempted to reply to a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                }
-
-                // TODO anchor on element id
-                throw new RedirectException(url: $from);
-            }
-
-            // If we don't have a URL to return to, go to the instance root
-            throw new RedirectException('root');
+            $this->redirectBack();
         }
 
         return [
@@ -152,20 +137,7 @@ class Subscribers extends CircleController
                 SubscriptionComponent::refreshSubscriptionCount($subject, $object);
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$object_id} attempted to subscribe an actor and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                }
-
-                // TODO anchor on element id
-                throw new RedirectException(url: $from);
-            }
-
-            // If we don't have a URL to return to, go to the instance root
-            throw new RedirectException('root');
+            $this->redirectBack();
         }
 
         return [

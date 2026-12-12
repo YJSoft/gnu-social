@@ -27,8 +27,6 @@ use App\Core\DB;
 use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Log;
-use App\Core\Router;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
@@ -94,20 +92,7 @@ class Favourite extends FeedController
                 throw new ClientException(_m('Note already favoured!'));
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$actor_id} attempted to favourite a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                } else {
-                    // TODO anchor on element id
-                    throw new RedirectException(url: $from);
-                }
-            } else {
-                // If we don't have a URL to return to, go to the instance root
-                throw new RedirectException('root');
-            }
+            $this->redirectBack($id);
         }
 
         return [
@@ -160,20 +145,7 @@ class Favourite extends FeedController
                 throw new ClientException(_m('Note already unfavoured!'));
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$actor_id} attempted to reply to a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                } else {
-                    // TODO anchor on element id
-                    throw new RedirectException(url: $from);
-                }
-            } else {
-                // If we don't have a URL to return to, go to the instance root
-                throw new RedirectException('root');
-            }
+            $this->redirectBack($id);
         }
 
         $note = DB::findOneBy(Note::class, ['id' => $id]);

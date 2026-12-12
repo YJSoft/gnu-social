@@ -27,8 +27,6 @@ use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Log;
-use App\Core\Router;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -77,20 +75,7 @@ class DeleteNote extends Controller
                 throw new ClientException(_m('Note already deleted!'));
             }
 
-            // Redirect user to where they came from
-            // Prevent open redirect
-            if (!\is_null($from = $this->string('from'))) {
-                if (Router::isAbsolute($from)) {
-                    Log::warning("Actor {$user->getId()} attempted to delete to a note and then get redirected to another host, or the URL was invalid ({$from})");
-                    throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
-                } else {
-                    // TODO anchor on element id
-                    throw new RedirectException(url: $from);
-                }
-            } else {
-                // If we don't have a URL to return to, go to the instance root
-                throw new RedirectException('root');
-            }
+            $this->redirectBack($note->getReplyTo());
         }
 
         return [

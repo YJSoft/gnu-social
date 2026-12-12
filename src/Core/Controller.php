@@ -108,6 +108,30 @@ abstract class Controller extends AbstractController implements EventSubscriberI
     }
 
     /**
+     * Redirect users to where they came from (the `from` parameter) after performing some action,
+     * or to the instance root if we don't know. Prevents open redirects
+     *
+     * @param null|int $note_id Note to scroll to
+     *
+     * @throws ClientException
+     * @throws RedirectException
+     */
+    protected function redirectBack(?int $note_id = null): never
+    {
+        if (\is_null($from = $this->string('from'))) {
+            throw new RedirectException('root');
+        }
+        if (Router::isAbsolute($from)) {
+            Log::warning('Actor ' . (Common::user()?->getId() ?? '(not logged in)') . " attempted to get redirected to another host, or the URL was invalid ({$from})");
+            throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
+        }
+        if (!\is_null($note_id)) {
+            $from = explode('#', $from, 2)[0] . "#note-anchor-{$note_id}";
+        }
+        throw new RedirectException(url: $from);
+    }
+
+    /**
      * Symfony event when it's searching for which controller to use
      */
     public function onKernelController(ControllerEvent $event): ControllerEvent

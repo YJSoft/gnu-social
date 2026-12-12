@@ -76,9 +76,17 @@ class Router extends Loader
         self::$router = $rtr;
     }
 
-    public static function isAbsolute(string $url)
+    /**
+     * Whether $url may point to another host, as browsers see it: they ignore control characters and accept `\\` as `/`
+     */
+    public static function isAbsolute(string $url): bool
     {
-        return isset(parse_url($url)['host']);
+        $url = str_replace('\\', '/', preg_replace('/[\x00-\x20]/', '', $url));
+        if (str_starts_with($url, '/')) {
+            return str_starts_with($url, '//');
+        }
+        $parts = parse_url($url);
+        return $parts === false || isset($parts['host']) || isset($parts['scheme']);
     }
 
     /**
