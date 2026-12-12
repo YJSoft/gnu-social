@@ -21,12 +21,14 @@ declare(strict_types = 1);
 
 namespace App\Core\Modules;
 
+use AllowDynamicProperties;
 use App\Util\Common;
 use EventResult;
 
 /**
- * Base class for all GNU social modules (plugins and components)
+ * Base class for all GNU social modules (plugins and components). The values in its configuration are set as properties
  */
+#[AllowDynamicProperties]
 abstract class Module
 {
     public const MODULE_TYPE = 'module';

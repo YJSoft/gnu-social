@@ -38,7 +38,7 @@ use InvalidArgumentException;
 /**
  * Base class to all entities, with some utilities
  *
- * @method int getId() // Not strictly true FIXME
+ * @method int getId() Only in entities with an `id` field, which excludes those with composite primary keys
  */
 abstract class Entity
 {

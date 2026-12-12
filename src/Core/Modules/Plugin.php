@@ -9,9 +9,7 @@ use function App\Core\I18n\_m;
 use EventResult;
 
 /**
- * TODO Plugins aren't tested yet
- *
- * @codeCoverageIgnore
+ * Base class of all plugins, which are modules that can be disabled
  */
 abstract class Plugin extends Module
 {

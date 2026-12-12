@@ -79,9 +79,8 @@ abstract class Controller extends AbstractController implements EventSubscriberI
     }
 
     /**
-     * TODO: Not currently used, so not tested, but should be
-     *
-     * @codeCoverageIgnore
+     * Entry point for controllers routed to as a class, rather than a method. Calls the method for the
+     * HTTP method of the request (like onGet or onPost), or `handle`, with the route parameters as arguments
      */
     public function __invoke(Request $request)
     {
@@ -196,7 +195,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             $controller = $controller[0];
         }
         if (is_subclass_of($controller, FeedController::class)) {
-            // XXX
+            // Apply the scope of the notes, filter and format them
             $this->vars = $controller->postProcess($this->vars); // @phpstan-ignore-line
         }
 
