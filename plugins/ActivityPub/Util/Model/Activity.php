@@ -196,6 +196,12 @@ class Activity extends Model
                 if ($type_object instanceof \App\Entity\Actor && !$actor->getIsLocal() && $type_object->getId() === $actor->getId()) {
                     ActivitypubActor::refresh($actor->getId());
                 }
+                // It was edited. What we have is the old version, so look at what was sent
+                if ($type_object instanceof \App\Entity\Note && !$type_object->getIsLocal() && $type_object->getActorId() === $actor->getId()) {
+                    $new = $type_activity->get('object');
+                    $new = $new instanceof AbstractObject && $new->has('attributedTo') ? $new : self::jsonToType(Explorer::get(ActivityPub::getUriByObject($type_object))->getContent());
+                    Note::update($type_object, $new);
+                }
                 break;
             default:
                 Log::debug('ActivityPub: nothing to handle for type ' . $t);
@@ -250,6 +256,11 @@ class Activity extends Model
                 $attr['object']   = self::jsonToType(Model::toJson($child));
                 $attr['@context'] = $attr['object']->get('@context');
                 $attr['object']->set('@context', null);
+                if ($attr['object']->has('attributedTo')) {
+                    // Who can see the note is who can know that it was made
+                    $attr['to'] = $attr['object']->get('to');
+                    $attr['cc'] = $attr['object']->get('cc');
+                }
             } else {
                 $attr['object'] = ActivityPub::getUriByObject($child);
             }

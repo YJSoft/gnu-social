@@ -79,6 +79,14 @@ abstract class Model
         }
         unset($data);
 
+        // Otherwise the types that aren't in ActivityStreams are refused
+        TypeConfiguration::set('undefined_properties', 'include');
+        if (\is_array($attributes['type'])) {
+            // There can be many, but only one that says what to do with it
+            $attributes['type'] = array_values(array_filter($attributes['type'], fn ($type) => \is_string($type) && TypeResolver::exists($type)))[0]
+                ?? throw new InvalidArgumentException('Unknown "type" attribute in $data.');
+        }
+
         try {
             $type = TypeResolver::getClass($attributes['type']);
         } catch (Exception $e) {
@@ -101,7 +109,6 @@ abstract class Model
             }
         }
 
-        TypeConfiguration::set('undefined_properties', 'include');
         foreach ($attributes as $name => $value) {
             $type->set($name, $value);
         }

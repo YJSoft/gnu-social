@@ -43,10 +43,12 @@ use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Exception;
+use InvalidArgumentException;
+use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Plugin\ActivityPub\Util\Explorer;
-use Plugin\ActivityPub\Util\HTTPSignature;
+use Plugin\ActivityPub\Util\IncomingSignature;
 use Plugin\ActivityPub\Util\Model;
 use Plugin\ActivityPub\Util\TypeResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -82,79 +84,67 @@ class Inbox extends Controller
             Log::error("ActivityPub Error Answer: {$m}", ['exception' => $e]);
             return new TypeResponse(json_encode(['error' => $m]), $status);
         };
-        $path = Router::url('activitypub_inbox', type: Router::ABSOLUTE_PATH);
+        // What was signed includes where it was sent to
+        $url = Router::url('activitypub_inbox', type: Router::ABSOLUTE_URL);
 
         if (!\is_null($actor_id)) {
             try {
                 $owner = DB::findOneBy(Actor::class, ['id' => $actor_id, 'is_local' => true]); // Either a person or a group
-                $path  = Router::url('activitypub_actor_inbox', ['actor_id' => $owner->getId()], type: Router::ABSOLUTE_PATH);
+                $url   = Router::url('activitypub_actor_inbox', ['actor_id' => $owner->getId()], type: Router::ABSOLUTE_URL);
             } catch (Exception $e) {
                 throw new ClientException(_m('No such actor.'), 404, previous: $e);
             }
         }
 
         Log::debug('ActivityPub Inbox: Received a POST request.');
-        $body = (string) $this->request->getContent();
+        $body = (string) $request->getContent();
         Log::debug('ActivityPub Inbox: Request Body content: ' . $body);
-        $type = Model::jsonToType($body);
+        try {
+            $signature = IncomingSignature::fromRequest($request, $url);
+        } catch (InvalidArgumentException $e) {
+            // Unlike with 400, servers try again later, and those that support more than one kind of signature try another
+            return $error($e->getMessage(), $e, 401);
+        }
+        try {
+            $type = Model::jsonToType($body);
+        } catch (Exception $e) {
+            return $error('Invalid activity.', $e);
+        }
 
-        if ($type->has('actor') === false) {
+        $actor_uri = $type->get('actor');
+        $actor_uri = $actor_uri instanceof AbstractObject ? $actor_uri->get('id') : $actor_uri;
+        if (!\is_string($actor_uri) || !Common::isValidHttpUrl($actor_uri)) {
             return $error('Actor not found in the request.');
+        }
+        $type->set('actor', $actor_uri);
+
+        // Servers tell everyone when someone leaves. There's nothing to do if we never knew them, and their key is gone
+        $object     = $type->get('object');
+        $object_uri = $object instanceof AbstractObject ? $object->get('id') : $object;
+        if ($type->get('type') === 'Delete' && $object_uri === $actor_uri
+            && DB::count(ActivitypubActor::class, ['uri' => $actor_uri]) === 0) {
+            return new TypeResponse($type, status: 202);
         }
 
         $to_actor = $this->deriveActivityTo($type);
 
+        // It may have been passed on by another, such as a relay
+        $signer_uri = ActivityPub::sameAuthority($signature->key_id, $actor_uri) ? $actor_uri : explode('#', $signature->key_id)[0];
         try {
-            $resource_parts = parse_url($type->get('actor'));
-            if ($resource_parts['host'] !== Common::config('site', 'server')) {
-                $actor = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($type->get('actor'), try_online: true, on_behalf_of: $to_actor));
-                $ap_actor = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()]);
-            } else {
+            if (ActivityPub::sameAuthority($signer_uri, Router::url('root', type: Router::ABSOLUTE_URL))) {
                 throw new Exception('Only remote actors can use this endpoint.');
             }
-            unset($resource_parts);
+            $actor    = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($signer_uri, try_online: true, on_behalf_of: $to_actor));
+            $ap_actor = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()]);
         } catch (Exception $e) {
             return $error('Invalid actor.', $e);
         }
 
-        $activitypub_rsa  = ActivitypubRsa::getByActor($actor);
-        $actor_public_key = $activitypub_rsa->getPublicKey();
-
-        $headers = $this->request->headers->all();
-        Log::debug('ActivityPub Inbox: Request Headers.', [$headers]);
-        // Flattify headers
-        foreach ($headers as $key => $val) {
-            $headers[$key] = $val[0];
-        }
-
-        if (!isset($headers['signature'])) {
-            Log::debug('ActivityPub Inbox: HTTP Signature: Missing Signature header.');
-            return $error('Missing Signature header.'); // The only method in use
-        }
-
-        // Extract the signature properties
-        $signatureData = HTTPSignature::parseSignatureHeader($headers['signature']);
-        Log::debug('ActivityPub Inbox: HTTP Signature Data.', [$signatureData]);
-        if (isset($signatureData['error'])) {
-            return $error(json_encode($signatureData, \JSON_PRETTY_PRINT));
-        }
-
-        // The signature has to cover what we rely on, or it could be reused for something else
-        $signed = explode(' ', mb_strtolower($signatureData['headers']));
-        foreach (['(request-target)', 'host', 'date', 'digest'] as $required) {
-            if (!\in_array($required, $signed)) {
-                return $error("The signature must cover {$required}.");
-            }
-        }
-        $date = strtotime($headers['date'] ?? '');
-        if ($date === false || abs(time() - $date) > 12 * 3600) {
-            return $error('Expired or invalid Date header.');
-        }
-
-        [$verified, /*$headers*/] = HTTPSignature::verify($actor_public_key, $signatureData, $headers, $path, $body);
+        $activitypub_rsa = ActivitypubRsa::getByActor($actor);
+        $verified        = $signature->isFrom($activitypub_rsa->getPublicKey());
 
         // If the signature fails verification the first time, update profile as it might have changed public key
-        if ($verified !== 1) {
+        if (!$verified) {
             try {
                 $res = Explorer::getRemoteActorActivity($ap_actor->getUri(), $to_actor);
                 if (\is_null($res)) {
@@ -171,22 +161,19 @@ class Inbox extends Controller
             } catch (Exception $e) {
                 return $error('Failed to update remote actor information.', $e);
             }
-            $actor_public_key = $activitypub_rsa->getPublicKey(); // it may have been rotated
-
-            [$verified, /*$headers*/] = HTTPSignature::verify($actor_public_key, $signatureData, $headers, $path, $body);
+            $verified = $signature->isFrom($activitypub_rsa->getPublicKey()); // it may have been rotated
         }
 
         // If it still failed despite profile update
-        if ($verified !== 1) {
+        if (!$verified) {
             Log::debug('ActivityPub Inbox: HTTP Signature: Invalid signature.');
-            return $error('Invalid signature.', null, 401); // Unlike with 400, servers try again later
+            return $error('Invalid signature.', null, 401);
         }
 
         if ($actor->isPerson() && !$actor->canParticipate()) {
             return $error('This actor has not been approved to participate.', null, 403);
         }
 
-        // HTTP signature checked out, make sure the "actor" of the activity matches that of the signature
         Log::debug('ActivityPub Inbox: HTTP Signature: Authorised request. Will now start the inbox handler.');
 
         Queue::enqueue(
@@ -214,6 +201,9 @@ class Inbox extends Controller
     {
         foreach (['to', 'cc'] as $field) {
             foreach ((array) $type->get($field) as $uri) {
+                if (!\is_string($uri)) {
+                    continue;
+                }
                 $actor = self::uriToMaybeLocalActor($uri);
                 if (!\is_null($actor)) {
                     return $actor;
@@ -251,10 +241,10 @@ class Inbox extends Controller
     {
         $parsed = parse_url($uri);
         // check if this uri belongs to us
-        if ($parsed['host'] === Common::config('site', 'server')) {
+        if (($parsed['host'] ?? null) === Common::config('site', 'server')) {
             // it is our uri so we should be able to get
             // the actor without making any remote calls
-            $actor = Explorer::getLocalActorForPath($parsed['path']);
+            $actor = Explorer::getLocalActorForPath($parsed['path'] ?? '/');
             if (!\is_null($actor)) {
                 return $actor;
             }

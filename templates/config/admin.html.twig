@@ -21,6 +21,14 @@
                     {{ macros.settings_details_element(category.title, category.desc, id, content, _context) }}
                 </li>
             {% endfor %}
+            {% for link in links %}
+                <li class="admin-links">
+                    <a href="{{ link.url }}">
+                        <strong class="section-settings-details-title">{{ link.title }}</strong>
+                        <span class="section-settings-details-summary">{{ link.desc }}</span>
+                    </a>
+                </li>
+            {% endfor %}
         </ul>
     </section>
 {% endblock body %}

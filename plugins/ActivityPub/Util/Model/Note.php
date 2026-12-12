@@ -73,6 +73,7 @@ use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubObject;
 use Plugin\ActivityPub\Util\Explorer;
 use Plugin\ActivityPub\Util\Model;
+use Plugin\ActivityPub\Util\Quote;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
@@ -86,6 +87,145 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  */
 class Note extends Model
 {
+    /** What we can show as a note */
+    public const SUPPORTED_TYPES = ['Note', 'ChatMessage', 'Article', 'Page', 'Question', 'Video', 'Audio', 'Image', 'Event'];
+
+    /** Those where the content is only a description, so there has to be a link to the original */
+    private const LINKED_TYPES = ['Video', 'Audio', 'Image', 'Event'];
+
+    private const MAX_TITLE_LENGTH = 129;
+
+    /** How far to go back in a conversation that we didn't know about */
+    private const MAX_ANCESTORS = 20;
+
+    /**
+     * The URIs in a property that can have one, many, or objects with it
+     *
+     * @return string[]
+     */
+    public static function uris(mixed $value): array
+    {
+        $uris = array_map(
+            fn (mixed $item) => $item instanceof AbstractObject ? ($item->get('id') ?? $item->get('href')) : $item,
+            \is_array($value) ? array_values($value) : [$value],
+        );
+        return array_values(array_filter($uris, fn (mixed $uri) => \is_string($uri) && $uri !== ''));
+    }
+
+    /**
+     * The page to see it in, as `url` can have links to it in many formats
+     */
+    private static function url(AbstractObject $type_note): string
+    {
+        foreach (\is_array($urls = $type_note->get('url')) ? $urls : [$urls] as $url) {
+            if ($url instanceof AbstractObject) {
+                $url = \in_array($url->get('mediaType'), [null, 'text/html']) ? $url->get('href') : null;
+            }
+            if (\is_string($url) && Common::isValidHttpUrl($url)) {
+                return $url;
+            }
+        }
+        return $type_note->get('id');
+    }
+
+    /**
+     * The text of a note in any of the ways it can be given
+     *
+     * @return array{content: ?string, content_type: ?string, rendered: ?string, title: ?string, locale: ?string}
+     */
+    private static function text(AbstractObject $type_note, ?GSActor $actor): array
+    {
+        $map    = $type_note->get('contentMap');
+        $html   = $type_note->get('content') ?? (\is_array($map) ? (array_values($map)[0] ?? null) : null);
+        $html   = \is_string($html) ? $html : null;
+        $locale = \is_array($map) && \count($map) === 1 ? (string) array_key_first($map) : null;
+        if (\is_array($context = $type_note->get('@context'))) {
+            $locale = array_column(array_filter($context, 'is_array'), '@language')[0] ?? $locale;
+        }
+        if ($locale === 'und') {
+            $locale = null;
+        }
+
+        // Figure out the title of the note;
+        // try 'name' first (GS), then 'summary' (Mastodon/GtS/Pleroma)
+        $title = null;
+        foreach (['name', 'summary'] as $property) {
+            if (\is_null($title) && \is_string($value = $type_note->get($property))) {
+                $value = trim(html_entity_decode(strip_tags($value), \ENT_QUOTES | \ENT_HTML5));
+                $title = $value === '' ? null : (mb_strlen($value) <= self::MAX_TITLE_LENGTH ? $value : mb_substr($value, 0, self::MAX_TITLE_LENGTH - 1) . '…');
+            }
+        }
+
+        $type = $type_note->get('type');
+        if ($type === 'Question') {
+            $options = array_filter(array_map(
+                fn (mixed $option) => $option instanceof AbstractObject ? $option->get('name') : null,
+                $type_note->get('oneOf') ?? $type_note->get('anyOf') ?? [],
+            ), 'is_string');
+            $html .= '<ul>' . implode('', array_map(fn (string $option) => '<li>' . htmlspecialchars($option) . '</li>', $options)) . '</ul>';
+        }
+        if (\in_array($type, [...self::LINKED_TYPES, 'Question'])) {
+            $url = htmlspecialchars(self::url($type_note));
+            $html .= "<p><a href=\"{$url}\">{$url}</a></p>";
+        }
+
+        $text = [
+            'content'      => $html,
+            'content_type' => \is_null($html) ? null : 'text/html',
+            'rendered'     => \is_null($html) ? null : HTML::sanitize($html),
+            'title'        => $title,
+            'locale'       => $locale,
+        ];
+        $source = $type_note->get('source');
+        $source = $source instanceof AbstractObject ? $source->toArray() : $source;
+        if (\is_array($source) && \is_string($source['content'] ?? null) && \in_array($type, ['Note', 'ChatMessage', 'Article', 'Page'])) {
+            $text['content_type'] = \is_string($source['mediaType'] ?? null) ? $source['mediaType'] : 'text/plain';
+            $text['content']      = $source['content'];
+            if (\is_null($text['rendered']) && !\is_null($actor)) {
+                // It doesn't have the content pre-rendered, we can render it ourselves then
+                Event::handle('RenderNoteContent', [$text['content'], $text['content_type'], &$text['rendered'], $actor, $locale, /*&$mentions = */ []]);
+            }
+        }
+        return $text;
+    }
+
+    /**
+     * The language, or the closest that we know
+     */
+    private static function language(string $locale): ?Language
+    {
+        foreach ([str_replace('-', '_', $locale), explode('-', $locale)[0]] as $candidate) {
+            $language = DB::findOneBy(Language::class, ['locale' => $candidate], return_null: true);
+            if (!\is_null($language)) {
+                return $language;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Change a note of another server to its new version. The attachments and who it's for stay the same
+     */
+    public static function update(GSNote $note, AbstractObject $type_note): void
+    {
+        if ($type_note->get('id') !== ActivityPub::getUriByObject($note) || !\in_array($note->getActor()->getUri(), self::uris($type_note->get('attributedTo')))) {
+            throw new Exception('This is another note.');
+        }
+        $note = DB::findOneBy(GSNote::class, ['id' => $note->getId()]); // It can come from the cache, and changes to that would be lost
+        $text = self::text($type_note, $note->getActor());
+        $note->setContent($text['content']);
+        if (!\is_null($text['content_type'])) {
+            $note->setContentType($text['content_type']);
+        }
+        $note->setRendered($text['rendered']);
+        $note->setTitle($text['title']);
+        $note->setModified(new DateTime());
+        Quote::handle($note, $type_note);
+        DB::persist($note);
+        DB::flush();
+        Cache::delete(GSNote::cacheKeys($note->getId())['note']);
+    }
+
     /**
      * Create an Entity from an ActivityStreams 2.0 JSON string
      * This will persist a new GSNote
@@ -101,13 +241,17 @@ class Note extends Model
      */
     public static function fromJson(string|AbstractObject $json, array $options = []): GSNote
     {
-        $handleInReplyTo = function (AbstractObject|string $type_note): ?int {
+        $depth           = $options['reply_depth'] ?? 0;
+        $handleInReplyTo = function (AbstractObject|string $type_note) use ($depth): ?int {
             try {
-                $parent_note = \is_null($type_note->get('inReplyTo')) ? null : ActivityPub::getObjectByUri($type_note->get('inReplyTo'), try_online: true);
+                $parent_uri  = self::uris($type_note->get('inReplyTo'))[0] ?? null;
+                $parent_note = \is_null($parent_uri) ? null : ActivityPub::getObjectByUri($parent_uri, try_online: $depth < self::MAX_ANCESTORS);
                 if ($parent_note instanceof GSNote) {
                     return $parent_note->getId();
-                } elseif ($parent_note instanceof Type\AbstractObject && $parent_note->get('type') === 'Note') {
-                    return self::fromJson($parent_note)->getId();
+                } elseif ($parent_note instanceof Type\AbstractObject && \in_array($parent_note->get('type'), self::SUPPORTED_TYPES)) {
+                    $parent_note = self::fromJson($parent_note, ['reply_depth' => $depth + 1]);
+                    DB::flush(); // Otherwise it isn't found when looking for its conversation
+                    return $parent_note->getId();
                 } else {
                     return null;
                 }
@@ -121,13 +265,15 @@ class Note extends Model
 
         $source    = $options['source'] ?? 'ActivityPub';
         $type_note = \is_string($json) ? self::jsonToType($json) : $json;
+        // Some have more than one author, like videos with who uploaded it and the channel
+        $type_note->set('attributedTo', self::uris($type_note->get('attributedTo'))[0] ?? null);
         if (!ActivityPub::sameAuthority($type_note->get('id'), $type_note->get('attributedTo'))) {
             throw new Exception('The author of this note has no authority over its id.');
         }
         $actor_id  = null;
         $actor     = null;
-        $to        = $type_note->has('to') ? (\is_string($type_note->get('to')) ? [$type_note->get('to')] : $type_note->get('to')) : [];
-        $cc        = $type_note->has('cc') ? (\is_string($type_note->get('cc')) ? [$type_note->get('cc')] : $type_note->get('cc')) : [];
+        $to        = self::uris($type_note->get('to'));
+        $cc        = self::uris($type_note->get('cc'));
         if ($json instanceof AbstractObject
             && \array_key_exists('test_authority', $options)
             && $options['test_authority']
@@ -149,35 +295,15 @@ class Note extends Model
             $actor_id = $actor->getId();
         }
 
-        // Figure the locale of the note when possible
-        $locale = null;
-        if ($type_note->has('@context') && \is_array($type_note->get('@context'))) {
-            $locale = array_column($type_note->get('@context'), '@language');
-            if ($locale !== []) {
-                $locale = $locale[0];
-                if ($locale === 'und') {
-                    $locale = null;
-                }
-            } else {
-                $locale = null;
-            }
-        }
-
-        // Figure out the title of the note;
-        // try 'name' first (GS), then 'summary' (Mastodon/GtS/Pleroma)
-        $title = null;
-        if ($type_note->has('name') && !empty($type_note->get('name'))) {
-            $title = $type_note->get('name');
-        } else if ($type_note->has('summary') && !empty($type_note->get('summary'))) {
-            $title = $type_note->get('summary');
-        }
+        $text     = self::text($type_note, $actor);
+        $language = \is_null($text['locale']) ? null : self::language($text['locale']);
 
         $map = [
             'is_local'    => false,
             'created'     => new DateTime($type_note->get('published') ?? 'now'),
-            'title'       => $title,
-            'language_id' => \is_null($locale) ? null : Language::getByLocale($locale)->getId(),
-            'url'         => $type_note->get('url') ?? $type_note->get('id'),
+            'title'       => $text['title'],
+            'language_id' => \is_null($language) ? null : $language->getId(),
+            'url'         => self::url($type_note),
             'actor_id'    => $actor_id,
             'reply_to'    => $reply_to = $handleInReplyTo($type_note),
             'modified'    => new DateTime(),
@@ -190,17 +316,17 @@ class Note extends Model
         ];
 
         // Scope
-        if (\in_array('https://www.w3.org/ns/activitystreams#Public', $to)) {
+        if (array_intersect(ActivityPub::PUBLIC_TO, $to) !== []) {
             // Public: Visible for all, shown in public feeds
             $map['scope'] = VisibilityScope::EVERYWHERE;
-        } elseif (\in_array('https://www.w3.org/ns/activitystreams#Public', $cc)) {
+        } elseif (array_intersect(ActivityPub::PUBLIC_TO, $cc) !== []) {
             // Unlisted: Visible for all but not shown in public feeds
             // It isn't the note that dictates what feed is shown in but the feed, it only dictates who can access it.
             $map['scope'] = 'unlisted';
         } else {
             // Either Followers-only or Direct
             if ($type_note->get('type') === 'ChatMessage' // Is DM explicitly?
-                || ($type_note->get('cc') === [])) { // Only has TO targets
+                || $cc === []) { // Only has TO targets
                 $map['scope'] = VisibilityScope::MESSAGE;
             } else { // Then is collection
                 $map['scope'] = VisibilityScope::COLLECTION;
@@ -251,30 +377,31 @@ class Note extends Model
         }
 
         // content and rendered
-        $map['content']      = $type_note->get('content') ?? null;
-        $map['content_type'] = \is_null($map['content']) ? null : 'text/html';
-        $map['rendered']     = \is_null($map['content']) ? null : HTML::sanitize($map['content']);
-        if ($type_note->has('source') && !empty($type_note->get('source'))) {
-            $map['content_type'] = $type_note->get('source')['mediaType'] ?? null;
-            $map['content']      = $type_note->get('source')['content'];
-            if (\is_null($map['rendered'])) {
-                // It doesn't have the content pre-rendered, we can render it ourselves then
-                Event::handle('RenderNoteContent', [$map['content'], $map['content_type'], &$map['rendered'], $actor, $locale, /*&$mentions = */ []]);
-            }
+        $map['content'] = $text['content'];
+        if (!\is_null($text['content_type'])) {
+            $map['content_type'] = $text['content_type'];
         }
+        $map['rendered'] = $text['rendered'];
 
         $obj = GSNote::create($map);
         DB::persist($obj);
 
+        // Before anything that stores things, as it's mandatory
+        Conversation::assignLocalConversation($obj, $reply_to);
+
         // Attachments
         $processed_attachments = [];
-        foreach ($type_note->get('attachment') ?? [] as $attachment) {
-            if ($attachment->get('type') === 'Document') {
+        foreach (\is_array($attachments = $type_note->get('attachment') ?? []) ? $attachments : [$attachments] as $attachment) {
+            if ($attachment instanceof AbstractObject && \in_array($attachment->get('type'), ['Document', 'Image', 'Video', 'Audio'])) {
+                $url = self::uris($attachment->get('url'))[0] ?? null;
+                if (\is_null($url) || !Common::isValidHttpUrl($url)) {
+                    continue;
+                }
                 // Retrieve media
                 try {
-                    $media = HTTPClient::get($attachment->get('url'))->getContent();
+                    $media = HTTPClient::get($url)->getContent();
                 } catch (HttpClientException $e) {
-                    Log::info("ActivityPub: Couldn't get the attachment {$attachment->get('url')}: {$e->getMessage()}");
+                    Log::info("ActivityPub: Couldn't get the attachment {$url}: {$e->getMessage()}");
                     continue; // Better to have the note without it than not at all
                 }
                 // Ignore empty files
@@ -295,9 +422,6 @@ class Note extends Model
             }
         }
 
-        // Assign conversation to this note
-        Conversation::assignLocalConversation($obj, $reply_to);
-
         // Update replies cache
         if (!\is_null($reply_to)) {
             Cache::delete(GSNote::cacheKeys($reply_to)['replies-count']);
@@ -307,7 +431,10 @@ class Note extends Model
         }
 
         $mention_uris = [];
-        foreach ($type_note->get('tag') ?? [] as $ap_tag) {
+        foreach (\is_array($tags = $type_note->get('tag') ?? []) ? $tags : [$tags] as $ap_tag) {
+            if (!$ap_tag instanceof AbstractObject) {
+                continue;
+            }
             switch ($ap_tag->get('type')) {
                 case 'Mention':
                     try {
@@ -335,7 +462,10 @@ class Note extends Model
             }
         }
 
-        Event::handle('ProcessNoteContent', [$obj, $obj->getContent(), $obj->getContentType(), $process_note_content_extra_args = ['TagProcessed' => true, 'ignoreLinks' => $mention_uris]]);
+        // What's quoted is shown as such, so there's no need for a preview of the link to it
+        $quote_uris = Quote::handle($obj, $type_note, $options['quote_depth'] ?? 0);
+
+        Event::handle('ProcessNoteContent', [$obj, $obj->getContent() ?? '', $obj->getContentType(), $process_note_content_extra_args = ['TagProcessed' => true, 'ignoreLinks' => [...$mention_uris, ...$quote_uris]]]);
 
         foreach ($attention_targets as $target) {
             DB::persist(Attention::create(['object_type' => GSNote::schemaName(), 'object_id' => $obj->getId(), 'target_id' => $target->getId()]));
@@ -364,7 +494,7 @@ class Note extends Model
         }
         DB::persist($ap_obj);
 
-        if (\is_null($reply_to) && \is_string($parent_uri = $type_note->get('inReplyTo')) && $parent_uri !== '' && \strlen($parent_uri) <= 2000) {
+        if (\is_null($reply_to) && \is_string($parent_uri = self::uris($type_note->get('inReplyTo'))[0] ?? null) && \strlen($parent_uri) <= 2000) {
             DB::persist(ActivitypubPendingReply::create(['note_id' => $obj->getId(), 'parent_uri' => $parent_uri]));
         }
         ActivitypubPendingReply::resolve($type_note->get('id'), $obj);
@@ -414,6 +544,8 @@ class Note extends Model
             case VisibilityScope::EVERYWHERE:
                 $attr['to'] = ['https://www.w3.org/ns/activitystreams#Public'];
                 $attr['cc'] = [];
+                // Anyone can quote it, see FEP-044f
+                $attr['interactionPolicy'] = ['canQuote' => ['automaticApproval' => ['https://www.w3.org/ns/activitystreams#Public']]];
                 foreach ($attentions as $target) {
                     if ($object->getScope() === VisibilityScope::GROUP && $target->isGroup()) {
                         $attr['to'][] = $target->getUri(Router::ABSOLUTE_URL);
@@ -485,7 +617,10 @@ class Note extends Model
             ];
         }
 
-        // Language
+        // Language. Not everyone understands the one in the context
+        if (!\is_null($locale = $object->getLanguageLocale()) && !\is_null($attr['content'])) {
+            $attr['contentMap'] = [$locale => $attr['content']];
+        }
         $attr['@context'][] = ['@language' => $object->getLanguageLocale() ?? 'und'];
 
         $type = self::jsonToType($attr);

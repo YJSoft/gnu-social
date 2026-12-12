@@ -1,0 +1,13 @@
+{% set actor = note.getActor() %}
+<blockquote class="note-quote" cite="{{ note.getUrl() }}">
+    <header>
+        <img class="avatar" src="{{ note.getActorAvatarUrl('small') }}" alt="" width="20" height="20">
+        <a class="note-quote-author" href="{{ actor.getUrl() }}"><strong>{{ actor.getBestName() }}</strong> <small>{{ mention(actor) }}</small></a>
+        <a class="note-quote-time" href="{{ note.getUrl() }}" title="{{ note.getCreated() | date('Y-m-d H:i') }}"><time datetime="{{ note.getCreated() | date('c') }}">{{ note.getCreated() | ago }}</time></a>
+    </header>
+    {% if note.getTitle() is not empty %}<p><strong>{{ note.getTitle() }}</strong></p>{% endif %}
+    <div class="note-text">{{ note.getRendered() | raw }}</div>
+    {% if note.getAttachments() is not empty %}
+        <p class="note-quote-attachments"><a href="{{ note.getUrl() }}">{{ trans({'1': 'An attachment', 'other': '# attachments'}, {'count': note.getAttachments() | length}) }}</a></p>
+    {% endif %}
+</blockquote>

@@ -1,0 +1,32 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Relays{% endtrans %}{% endblock %}
+
+{% block body %}
+    {% set states = {
+        'idle': 'Disabled',
+        'pending': 'Waiting for the relay to accept it',
+        'accepted': 'Enabled',
+        'rejected': 'Rejected by the relay'
+    } %}
+    <header class="feed-header"><h1>{% trans %}Relays{% endtrans %}</h1></header>
+    <section class="page-section relays">
+        <p>{% trans %}A relay passes the public notes of each server that uses it on to all the others. With it, people here can find notes from servers where they do not follow anyone yet, and the other way around. A busy relay sends a lot of notes.{% endtrans %}</p>
+        {{ form(add_form) }}
+        {% if relays is not empty %}
+            <ul class="relays-list">
+                {% for item in relays %}
+                    <li>
+                        <div>
+                            <strong>{{ item.relay.getInboxUrl() }}</strong>
+                            <span class="relays-state relays-state-{{ item.relay.getState() }}">{{ states[item.relay.getState()] | trans }}</span>
+                        </div>
+                        {{ form(item.form) }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="relays-empty">{% trans %}No relays are in use.{% endtrans %}</p>
+        {% endif %}
+    </section>
+{% endblock body %}

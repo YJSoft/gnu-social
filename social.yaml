@@ -179,6 +179,7 @@ parameters:
         - theme
         - settings
         - admin
+        - instance_actor
       featured: []
 
     password:

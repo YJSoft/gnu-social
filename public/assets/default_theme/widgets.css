@@ -793,3 +793,51 @@ span.container-block {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 }
+
+/* Lists of things that can be changed or removed, such as relays and applications */
+.relays-list {
+    margin-top: var(--space-6);
+}
+
+.relays-list > li {
+    align-items: center;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    justify-content: space-between;
+    padding: var(--space-3) 0;
+}
+
+.relays-list > li > div {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.relays-list form,
+.relays-list form > div[id] {
+    display: flex;
+    gap: var(--space-2);
+    width: auto;
+}
+
+.relays-state,
+.relays-empty {
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.relays-state-rejected {
+    color: var(--danger);
+}
+
+.admin-links a {
+    color: inherit;
+    display: grid;
+    padding: var(--space-3) var(--space-4);
+}
+
+.admin-links a:hover {
+    background: var(--hover);
+}

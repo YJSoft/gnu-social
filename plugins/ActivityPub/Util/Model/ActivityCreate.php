@@ -52,16 +52,16 @@ class ActivityCreate extends Activity
     protected static function handle_core_activity(\App\Entity\Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): ActivitypubActivity
     {
         if ($type_object instanceof AbstractObject) {
-            if ($type_object->get('type') === 'Note' || $type_object->get('type') === 'ChatMessage' || $type_object->get('type') === 'Page') {
-                $actual_to = array_flip(\is_string($type_object->get('to')) ? [$type_object->get('to')] : $type_object->get('to'));
-                $actual_cc = array_flip(\is_string($type_object->get('cc')) ? [$type_object->get('cc')] : $type_object->get('cc'));
-                foreach (\is_string($type_activity->get('to')) ? [$type_activity->get('to')] : ($type_activity->get('to') ?? []) as $to) {
-                    if ($to !== 'https://www.w3.org/ns/activitystreams#Public') {
+            if (\in_array($type_object->get('type'), Note::SUPPORTED_TYPES)) {
+                $actual_to = array_flip(Note::uris($type_object->get('to')));
+                $actual_cc = array_flip(Note::uris($type_object->get('cc')));
+                foreach (Note::uris($type_activity->get('to')) as $to) {
+                    if (!\in_array($to, ActivityPub::PUBLIC_TO)) {
                         $actual_to[$to] = true;
                     }
                 }
-                foreach (\is_string($type_activity->get('cc')) ? [$type_activity->get('cc')] : ($type_activity->get('cc') ?? []) as $cc) {
-                    if ($cc !== 'https://www.w3.org/ns/activitystreams#Public') {
+                foreach (Note::uris($type_activity->get('cc')) as $cc) {
+                    if (!\in_array($cc, ActivityPub::PUBLIC_TO)) {
                         $actual_cc[$cc] = true;
                     }
                 }
@@ -69,7 +69,7 @@ class ActivityCreate extends Activity
                 $type_object->set('cc', array_keys($actual_cc));
                 $note = Note::fromJson($type_object, ['test_authority' => true, 'actor_uri' => $type_activity->get('actor'), 'actor' => $actor, 'actor_id' => $actor->getId()]);
             } else {
-                throw new NotImplementedException('ActivityPub plugin can only handle Create with objects of type Note.');
+                throw new NotImplementedException('ActivityPub plugin can only handle Create with the types in Note::SUPPORTED_TYPES.');
             }
         } elseif ($type_object instanceof \App\Entity\Note) {
             $note = $type_object;

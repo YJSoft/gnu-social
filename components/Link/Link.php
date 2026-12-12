@@ -66,8 +66,20 @@ class Link extends Component
         $ignore = $process_note_content_extra_args['ignoreLinks'] ?? [];
         if (Common::config('attachments', 'process_links')) {
             $matched_urls = [];
-            preg_match_all($this->getURLRegex(), $content, $matched_urls);
-            $matched_urls = array_unique($matched_urls[1]);
+            if ($content_type === 'text/html') {
+                // Only where they point to, as the text of a link can be just part of it. Mentions and tags aren't something to preview
+                preg_match_all('/<a\s[^>]*>/i', $content, $anchors);
+                foreach ($anchors[0] as $anchor) {
+                    if (preg_match('/\bhref="(https?:[^"]+)"/i', $anchor, $href) === 1
+                        && preg_match('/\b(?:class="[^"]*\b(?:mention|hashtag)\b|rel="[^"]*\btag\b)/i', $anchor) !== 1) {
+                        $matched_urls[] = html_entity_decode($href[1]);
+                    }
+                }
+            } else {
+                preg_match_all($this->getURLRegex(), $content, $matched_urls);
+                $matched_urls = $matched_urls[1];
+            }
+            $matched_urls = array_unique($matched_urls);
             foreach ($matched_urls as $match) {
                 if (\in_array($match, $ignore)) {
                     continue;

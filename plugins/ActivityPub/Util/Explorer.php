@@ -32,7 +32,6 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util;
 
-use App\Core\ActorLocalRoles;
 use App\Core\Router;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 
@@ -326,8 +325,8 @@ class Explorer
         // just do a bare request
         $response = HTTPClient::get($uri, ['headers' => ActivityPub::HTTP_CLIENT_HEADERS]);
         // Some servers only answer to those who identify themselves
-        if (\in_array($response->getStatusCode(), [401, 403]) && !\is_null($actor = self::getDefaultSigner())) {
-            return self::signedGet($uri, $actor);
+        if (\in_array($response->getStatusCode(), [401, 403])) {
+            return self::signedGet($uri, InstanceActor::get());
         }
         return $response;
     }
@@ -344,25 +343,16 @@ class Explorer
                 'max_redirects' => 0,
                 'timeout'       => 20, // The other server fetches our key before answering
             ]);
+            if ($response->getStatusCode() === 401) {
+                // It may only understand the newer way of signing
+                $response = HTTPClient::get($uri, ['headers' => HTTPSignature::signMessage($actor, $uri, method: 'get'), 'max_redirects' => 0, 'timeout' => 20]);
+            }
             $next = \in_array($response->getStatusCode(), [301, 302, 303, 307, 308]) ? $response->getInfo('redirect_url') : null;
             if (!\is_string($next) || !Common::isValidHttpUrl($next) || --$max_redirects < 0) {
                 return $response;
             }
             $uri = $next;
         }
-    }
-
-    /**
-     * Who to sign requests with when they're not on behalf of someone in particular: who's
-     * logged in or, for things done in the background, the first operator of this instance
-     */
-    private static function getDefaultSigner(): ?Actor
-    {
-        return Common::actor() ?? DB::dql(
-            'SELECT a FROM actor a WHERE a.is_local = true AND a.type = :type AND BIT_AND(a.roles, :operator) > 0 ORDER BY a.id ASC',
-            ['type' => Actor::PERSON, 'operator' => ActorLocalRoles::OPERATOR],
-            ['limit' => 1],
-        );
     }
 
     /**

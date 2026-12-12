@@ -103,9 +103,9 @@ class FollowTest extends GNUsocialTestCase
         $deliveries = array_values(array_filter($bus->messages, fn ($m) => $m->queue === 'ActivitypubPostman'));
         static::assertCount(1, $deliveries);
         $sent    = [];
-        $answers = [401, 503, 202, 410];
+        $answers = [401, 401, 503, 202, 410];
         $property->setValue(null, new MockHttpClient(function (string $method, string $url, array $options) use (&$sent, &$answers) {
-            $sent[] = [$url, json_decode($options['body'], true)];
+            $sent[] = [$url, json_decode($options['body'], true), implode("\n", $options['headers'])];
             return new MockResponse('{"error":"x"}', ['http_code' => array_shift($answers)]);
         }));
         try {
@@ -121,7 +121,12 @@ class FollowTest extends GNUsocialTestCase
         } finally {
             $property->setValue(null, $old);
         }
-        static::assertCount(4, $sent);
+        static::assertCount(5, $sent);
+        // When it's refused, it's signed in the other way
+        static::assertStringNotContainsString('Signature-Input:', $sent[0][2]);
+        static::assertStringContainsString('Signature-Input: sig1=("@method" "@target-uri" "content-digest")', $sent[1][2]);
+        // Both to who passes it on and who gets it from them
+        static::assertSame('RsaSignature2017', $sent[0][1]['signature']['type']);
         static::assertSame($ap_actor->getInboxSharedUri(), $sent[0][0]);
         static::assertSame(['Create', $followed->getUri(), 'Note'], [$sent[0][1]['type'], $sent[0][1]['actor'], $sent[0][1]['object']['type']]);
         static::assertMatchesRegularExpression('%href="https?://[^/"]+/note-tag/hashtag%', $sent[0][1]['object']['content']);
@@ -228,6 +233,28 @@ class FollowTest extends GNUsocialTestCase
             static::assertSame(202, self::post($client, $path, $make(1), $private), $path . " " . $client->getResponse()->getContent());
         }
         static::assertSame(404, self::post($client, '/actor/9999999/inbox.json', $make(1), $private));
+
+        // As in RFC 9421
+        $body   = json_encode($make(1), \JSON_UNESCAPED_SLASHES);
+        $server = Common::config('site', 'server') ?: 'localhost';
+        $send   = function (string $body, string $digest_of, int $created, string $covered = '"@method" "@target-uri" "content-digest"') use ($client, $server, $private): int {
+            $digest = 'sha-256=:' . base64_encode(hash('sha256', $digest_of, true)) . ':';
+            $params = "({$covered});created={$created};keyid=\"" . self::FOLLOWER . '#main-key";alg="rsa-v1_5-sha256"';
+            $values = ['"@method"' => 'POST', '"@target-uri"' => \App\Core\Router::url('activitypub_inbox', type: \App\Core\Router::ABSOLUTE_URL), '"content-digest"' => $digest];
+            $lines  = array_map(fn (string $name) => "{$name}: {$values[$name]}", explode(' ', $covered));
+            openssl_sign(implode("\n", [...$lines, "\"@signature-params\": {$params}"]), $signature, $private, \OPENSSL_ALGO_SHA256);
+            $client->request('POST', '/inbox.json', server: [
+                'HTTP_HOST'            => $server,
+                'HTTP_CONTENT_DIGEST'  => $digest,
+                'HTTP_SIGNATURE_INPUT' => "sig1={$params}",
+                'HTTP_SIGNATURE'       => 'sig1=:' . base64_encode($signature) . ':',
+            ], content: $body);
+            return $client->getResponse()->getStatusCode();
+        };
+        static::assertSame(202, $send($body, $body, time()), $client->getResponse()->getContent());
+        static::assertSame(401, $send($body, 'another', time()));
+        static::assertSame(401, $send($body, $body, time() - 24 * 3600));
+        static::assertSame(401, $send($body, $body, time(), '"@method" "content-digest"'));
 
         $bus = self::recordingBus();
         Queue::setMessageBus($bus);

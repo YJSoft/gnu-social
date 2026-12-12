@@ -35,6 +35,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use App\Core\Controller;
+use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Util\Common;
@@ -87,8 +88,12 @@ class AdminPanel extends Controller
             $categories[$details_id] = ['title' => $category['title'], 'desc' => $category['desc'], 'form' => $form->createView()];
         }
 
+        $links = [];
+        Event::handle('PopulateAdminLinks', [&$links]);
+
         return [
             '_template'          => 'config/admin.html.twig',
+            'links'              => $links,
             'categories'         => $categories,
             'open_details_query' => $open,
         ];

@@ -41,6 +41,7 @@ use Throwable;
 
 use ActivityPhp\Type;
 use ActivityPhp\Type\AbstractObject;
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\HTTPClient;
@@ -49,6 +50,7 @@ use App\Core\Log;
 use App\Core\Modules\Plugin;
 use App\Core\Queue;
 use App\Core\Router;
+use App\Core\VisibilityScope;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
@@ -58,18 +60,31 @@ use App\Util\Exception\NotFoundException;
 use Component\Collection\Util\Controller\OrderedCollection;
 use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Util\Discovery;
+use Component\FreeNetwork\Util\WebfingerResource;
+use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceActor;
+use Component\Subscription\Subscription;
 use EventResult;
 use Exception;
 use InvalidArgumentException;
 use Plugin\ActivityPub\Controller\Inbox;
+use Plugin\ActivityPub\Controller\NodeInfo;
 use Plugin\ActivityPub\Controller\Outbox;
+use Plugin\ActivityPub\Controller\QuoteAuthorization;
+use Plugin\ActivityPub\Controller\Relays;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubObject;
+use Plugin\ActivityPub\Entity\ActivitypubQuote;
+use Plugin\ActivityPub\Entity\ActivitypubQuoteAuthorization;
+use Plugin\ActivityPub\Entity\ActivitypubRelay;
 use Plugin\ActivityPub\Util\Explorer;
+use Plugin\ActivityPub\Util\Forwarded;
 use Plugin\ActivityPub\Util\HTTPSignature;
+use Plugin\ActivityPub\Util\InstanceActor;
+use Plugin\ActivityPub\Util\LinkedDataSignature;
 use Plugin\ActivityPub\Util\Model;
 use Plugin\ActivityPub\Util\OrderedCollectionController;
+use Plugin\ActivityPub\Util\Quote;
 use Plugin\ActivityPub\Util\Response\ActivityResponse;
 use Plugin\ActivityPub\Util\Response\ActorResponse;
 use Plugin\ActivityPub\Util\Response\NoteResponse;
@@ -77,6 +92,7 @@ use Plugin\ActivityPub\Util\TypeResponse;
 use Plugin\ActivityPub\Util\Validator\contentLangModelValidator;
 use Plugin\ActivityPub\Util\Validator\manuallyApprovesFollowersModelValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
@@ -123,6 +139,17 @@ class ActivityPub extends Plugin
         ['litepub'     => 'http://litepub.social/ns#'],
         ['chatMessage' => 'litepub:chatMessage'],
         [
+            'Hashtag'                   => 'as:Hashtag',
+            'ChatMessage'               => 'litepub:ChatMessage',
+            'manuallyApprovesFollowers' => 'as:manuallyApprovesFollowers',
+            'canonical'                 => 'gs:canonical',
+            'private'                   => 'gs:private',
+            'gts'                       => 'https://gotosocial.org/ns#',
+            'interactionPolicy'         => ['@id' => 'gts:interactionPolicy', '@type' => '@id'],
+            'canQuote'                  => ['@id' => 'gts:canQuote', '@type' => '@id'],
+            'automaticApproval'         => ['@id' => 'gts:automaticApproval', '@type' => '@id'],
+        ],
+        [
             'inConversation' => [
                 '@id'   => 'gs:inConversation',
                 '@type' => '@id',
@@ -133,12 +160,43 @@ class ActivityPub extends Plugin
     public function onInitializePlugin(): EventResult
     {
         Event::handle('ActivityStreamsTwoContext', [&self::$activity_streams_two_context]);
-        self::$activity_streams_two_context = array_unique(self::$activity_streams_two_context, \SORT_REGULAR);
+        self::$activity_streams_two_context = array_values(array_unique(self::$activity_streams_two_context, \SORT_REGULAR)); // With gaps it would be an object in JSON
         return Event::next;
     }
 
     public function onQueueActivitypubInbox(ActivitypubActor $ap_actor, Actor $actor, string|AbstractObject $type): EventResult
     {
+        $type     = \is_string($type) ? Model::jsonToType($type) : $type;
+        $object   = $type->get('object');
+        $name     = $type->get('type');
+        $is_relay = ActivitypubRelay::isRelay($ap_actor);
+        if ($type->get('actor') !== $ap_actor->getUri()) {
+            Forwarded::handle($ap_actor, $type);
+            return Event::stop;
+        }
+        if ($name === 'Announce' && $is_relay) {
+            // It's just how some relays tell about a note, and not something that they like
+            foreach (Model\Note::uris($object) as $uri) {
+                if (\is_null(self::findKnown($uri))) {
+                    Forwarded::import($uri);
+                }
+            }
+            return Event::stop;
+        }
+        if (\in_array($name, ['Accept', 'Reject'])) {
+            if (!ActivitypubRelay::handleAnswer($ap_actor, $type) && $name === 'Reject') {
+                self::followRejected($actor, $object);
+            }
+            return Event::stop; // Nothing to do when it's accepted, as we didn't wait for it
+        }
+        if ($name === 'QuoteRequest') {
+            Quote::handleRequest($ap_actor, $actor, $type);
+            return Event::stop;
+        }
+        if ($name === 'Delete' && !\is_null($uri = Model\Note::uris($object)[0] ?? null) && Quote::handleRevocation($ap_actor, $uri)) {
+            return Event::stop;
+        }
+
         // Whether the actor has authority over it is checked for each type
         // Store Activity
         $ap_act = Model\Activity::fromJson($type, ['source' => 'ActivityPub']);
@@ -153,8 +211,7 @@ class ActivityPub extends Plugin
             return Event::stop; // Nothing to do for this type
         }
 
-        $type = \is_string($type) ? Model::jsonToType($type) : $type;
-        if ($type->get('type') === 'Follow') {
+        if ($name === 'Follow') {
             self::acceptFollow($type, $ap_actor, $ap_act->getActivity());
         }
 
@@ -165,6 +222,44 @@ class ActivityPub extends Plugin
         }
 
         return Event::stop;
+    }
+
+    /**
+     * We consider it accepted until told otherwise, which can also be long after
+     */
+    private static function followRejected(Actor $followed, mixed $follow): void
+    {
+        $follower = null;
+        if ($follow instanceof AbstractObject && \is_string($uri = $follow->get('actor'))) {
+            $follower = self::findKnown($uri);
+        } elseif (\is_string($follow)) {
+            $activity = self::findKnown($follow);
+            $follower = $activity instanceof Activity && $activity->getVerb() === 'subscribe' && $activity->getObjectId() === $followed->getId()
+                ? $activity->getActor()
+                : null;
+        }
+        if ($follower instanceof Actor && $follower->getIsLocal() && !\is_null(Subscription::unsubscribe($follower, $followed, 'ActivityPub'))) {
+            DB::flush();
+            Subscription::refreshSubscriptionCount($follower, $followed);
+        }
+    }
+
+    public function onQueueActivitypubQuote(int $note_id, int $depth): EventResult
+    {
+        Quote::check($note_id, $depth);
+        return Event::stop;
+    }
+
+    /**
+     * Show what the note quotes
+     */
+    public function onShowNoteContent(Request $request, Note $note, array &$res): EventResult
+    {
+        $quoted = $note->getIsLocal() ? null : ActivitypubQuote::getByNoteId($note->getId())?->getQuoted();
+        if (!\is_null($quoted) && $quoted->getScope() === VisibilityScope::EVERYWHERE) {
+            $res[] = Formatting::twigRenderFile('activitypub/quote.html.twig', ['note' => $quoted]);
+        }
+        return Event::next;
     }
 
     public function onQueueActivitypubRefreshActor(int $actor_id): EventResult
@@ -266,6 +361,14 @@ class ActivityPub extends Plugin
             [Outbox::class, 'viewOutboxByActorId'],
             options: ['accept' => self::$accept_headers, 'format' => self::$accept_headers[0]],
         );
+        $r->connect(
+            'activitypub_quote_authorization',
+            '/object/quote-authorization/{uuid<' . Router::UUID_REGEX . '>}',
+            [QuoteAuthorization::class, 'show'],
+        );
+        $r->connect('activitypub_nodeinfo_discovery', '/.well-known/nodeinfo', [NodeInfo::class, 'discovery']);
+        $r->connect('activitypub_nodeinfo', '/nodeinfo/2.0', [NodeInfo::class, 'show']);
+        $r->connect('activitypub_relays', '/admin/relays', [Relays::class, 'manage']);
         return Event::next;
     }
 
@@ -368,7 +471,68 @@ class ActivityPub extends Plugin
         if (!\is_null($pending)) {
             DB::remove($pending);
         }
+        foreach ([ActivitypubQuote::class, ActivitypubQuoteAuthorization::class] as $entity) {
+            foreach (DB::findBy($entity, ['note_id' => $note->getId()]) as $related) {
+                DB::remove($related);
+            }
+        }
+        Cache::delete(ActivitypubQuote::cacheKey($note->getId()));
+        if ($note->getIsLocal() && $note->getScope() === VisibilityScope::EVERYWHERE) {
+            self::$deleted_public_notes[$note->getId()] = true;
+        }
         return Event::next;
+    }
+
+    /** Those deleted in this request. Once that's done we can't know who could see them */
+    private static array $deleted_public_notes = [];
+
+    /**
+     * Relays get everything that's public, even when no one in another server follows who made it
+     *
+     * @param Actor[] $targets
+     */
+    public function onNewNotificationEnd(Actor $sender, Activity $activity, array $targets, ?string $reason = null): EventResult
+    {
+        if (!$sender->getIsLocal() || $activity->getSource() === 'ActivityPub' || !self::isForRelays($activity)) {
+            return Event::next;
+        }
+        foreach (ActivitypubRelay::allEnabled() as $relay) {
+            Queue::enqueue(payload: [$sender, $activity, $relay->getInboxUrl()], queue: 'ActivitypubRelay', priority: false);
+        }
+        return Event::next;
+    }
+
+    private static function isForRelays(Activity $activity): bool
+    {
+        $is_public = fn (): bool => $activity->getObjectType() === Note::schemaName()
+            && DB::findOneBy(Note::class, ['id' => $activity->getObjectId()], return_null: true)?->getScope() === VisibilityScope::EVERYWHERE;
+        return match ($activity->getVerb()) {
+            'create', 'repeat' => $is_public(),
+            'delete'           => \array_key_exists($activity->getObjectId(), self::$deleted_public_notes),
+            'undo'             => $activity->getObjectType() === Activity::schemaName() && $activity->getObject()->getVerb() === 'repeat',
+            default            => false,
+        };
+    }
+
+    /**
+     * If it can't be delivered this throws, so it's tried again later
+     *
+     * @param mixed[] $retry_args
+     */
+    public function onQueueActivitypubRelay(Actor $sender, Activity $activity, string $inbox, array &$retry_args): EventResult
+    {
+        if (DB::count(ActivitypubRelay::class, ['inbox_url' => $inbox, 'state' => ActivitypubRelay::ACCEPTED]) === 0) {
+            return Event::stop; // No longer in use
+        }
+        try {
+            // It's passed on as it is, so it has to be signed to be believed
+            $data = LinkedDataSignature::sign($sender, Model::toType($activity)->toArray());
+        } catch (Exception $e) {
+            Log::warning("ActivityPub: activity {$activity->getId()} can't be relayed: {$e->getMessage()}", [$e]);
+            return Event::stop;
+        }
+        self::postman($sender, json_encode($data, \JSON_UNESCAPED_SLASHES), $inbox);
+        return Event::stop;
     }
 
     // FreeNetworkComponent Events
@@ -404,7 +568,7 @@ class ActivityPub extends Plugin
                 $type = $object->get('type');
                 if (\array_key_exists($type, Model\Actor::$_as2_actor_type_to_gs_actor_type)) {
                     $object = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($object->get('id')));
-                } elseif (\in_array($type, ['Note', 'Article', 'Page'])) {
+                } elseif (\in_array($type, Model\Note::SUPPORTED_TYPES)) {
                     $object = DB::wrapInTransaction(fn () => Model\Note::fromJson($object));
                 } else {
                     $object = DB::wrapInTransaction(fn () => Model\Activity::fromJson($object));
@@ -458,7 +622,16 @@ class ActivityPub extends Plugin
                 ]);
             }
         }
-        if (self::postman($sender, $data->toJson(), $inbox)) {
+        $data = $data->toArray();
+        if ($activity->getObjectType() === Note::schemaName() && array_intersect(self::PUBLIC_TO, (array) ($data['to'] ?? [])) !== []) {
+            // So that they can pass it on, for instance to who follows the author of the note this replies to
+            try {
+                $data = LinkedDataSignature::sign($sender, $data);
+            } catch (InvalidArgumentException $e) {
+                Log::info("ActivityPub: activity {$activity->getId()} is sent without its own signature: {$e->getMessage()}");
+            }
+        }
+        if (self::postman($sender, json_encode($data, \JSON_UNESCAPED_SLASHES), $inbox)) {
             foreach ($to_actors as $actor) {
                 if ($actor->isPerson()) {
                     FreeNetworkActorProtocol::protocolSucceeded(
@@ -521,6 +694,14 @@ class ActivityPub extends Plugin
         $headers  = HTTPSignature::sign($sender, $inbox, $json_activity);
         $response = HTTPClient::post($inbox, ['headers' => $headers, 'body' => $json_activity]);
         $status   = $response->getStatusCode();
+        if (\in_array($status, [400, 401])) {
+            // It may only understand the newer way of signing
+            $again = HTTPClient::post($inbox, ['headers' => HTTPSignature::signMessage($sender, $inbox, $json_activity), 'body' => $json_activity]);
+            if (HTTPClient::statusCodeIsOkay($again)) {
+                $response = $again;
+                $status   = $again->getStatusCode();
+            }
+        }
         $answer   = mb_substr($response->getContent(throw: false), 0, 500);
         Log::debug("ActivityPub Postman: Delivery result with status code {$status}: {$answer}");
         if (($status >= 200 && $status < 300) || $status === 409) {
@@ -548,11 +729,34 @@ class ActivityPub extends Plugin
     // WebFinger Events
 
     /**
+     * Other servers check who signs what we ask them for
+     */
+    public function onStartGetWebFingerResource(string $resource, ?WebfingerResource &$target = null, array $args = []): EventResult
+    {
+        if (mb_strtolower(urldecode($resource)) === 'acct:' . InstanceActor::NICKNAME . '@' . mb_strtolower(Common::config('site', 'server'))) {
+            $target = new WebfingerResourceActor(InstanceActor::get());
+            return Event::stop;
+        }
+        return Event::next;
+    }
+
+    /**
+     * Add a way to get to the relays from the site settings
+     *
+     * @param array<array{title: string, desc: string, url: string}> $links
+     */
+    public function onPopulateAdminLinks(array &$links): EventResult
+    {
+        $links[] = ['title' => _m('Relays'), 'desc' => _m('Share public notes with other servers through a relay'), 'url' => Router::url('activitypub_relays')];
+        return Event::next;
+    }
+
+    /**
      * Add activity+json mimetype to WebFinger
      */
     public function onEndWebFingerProfileLinks(XRDDocument $xrd, Actor $object): EventResult
     {
-        if ($object->isPerson()) {
+        if ($object->isPerson() || InstanceActor::is($object)) {
             $link = new XRDLink(
                 rel: 'self',
                 href: $object->getUri(Router::ABSOLUTE_URL),//Router::url('actor_view_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
@@ -659,6 +863,18 @@ class ActivityPub extends Plugin
         $a = parse_url($a, \PHP_URL_HOST);
         $b = parse_url($b, \PHP_URL_HOST);
         return !empty($a) && !empty($b) && mb_strtolower($a) === mb_strtolower($b);
+    }
+
+    /**
+     * Something that we already have, or null
+     */
+    public static function findKnown(string $uri): mixed
+    {
+        try {
+            return self::getObjectByUri($uri, try_online: false);
+        } catch (Exception) {
+            return null;
+        }
     }
 
     /**

@@ -70,6 +70,33 @@ class HTTPSignature
     }
 
     /**
+     * Sign a message according to RFC 9421, HTTP Message Signatures
+     *
+     * Not every server understands it, so it's for those that refuse the other
+     *
+     * @throws Exception Attempted to sign something that belongs to an Actor we don't own
+     *
+     * @return array Headers to be used in request
+     */
+    public static function signMessage(Actor $user, string $url, string|bool $body = false, string $method = 'post'): array
+    {
+        $headers = self::_headersToSign($url, method: $method);
+        unset($headers['(request-target)']);
+        $covered = ['@method' => mb_strtoupper($method), '@target-uri' => $url];
+        if ($body) {
+            $headers['Content-Digest']  = 'sha-256=:' . self::_digest($body) . ':';
+            $covered['content-digest'] = $headers['Content-Digest'];
+        }
+        $params = '("' . implode('" "', array_keys($covered)) . '");created=' . time() . ';keyid="' . $user->getUri() . '#public-key"';
+        $lines  = array_map(fn (string $name, string $value) => "\"{$name}\": {$value}", array_keys($covered), $covered);
+        $key    = openssl_pkey_get_private(ActivitypubRsa::getByActor($user)->getPrivateKey());
+        openssl_sign(implode("\n", [...$lines, "\"@signature-params\": {$params}"]), $signature, $key, \OPENSSL_ALGO_SHA256);
+        $headers['Signature-Input'] = "sig1={$params}";
+        $headers['Signature']       = 'sig1=:' . base64_encode($signature) . ':';
+        return $headers;
+    }
+
+    /**
      * @param array|string $body array or json string $body
      */
     private static function _digest(array|string $body): string
