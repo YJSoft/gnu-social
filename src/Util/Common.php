@@ -154,7 +154,7 @@ abstract class Common
     public static function setConfigs(array $values): void
     {
         // Only touch the settings that changed, and replace the file atomically
-        $file   = INSTALLDIR . '/social.local.yaml';
+        $file   = realpath(INSTALLDIR . '/social.local.yaml') ?: INSTALLDIR . '/social.local.yaml'; // It may be a link
         $locals = file_exists($file) ? (Yaml\Yaml::parseFile($file) ?? []) : [];
         foreach ($values as $section => $settings) {
             foreach ($settings as $setting => $value) {

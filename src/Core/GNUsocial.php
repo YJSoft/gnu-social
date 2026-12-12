@@ -302,17 +302,19 @@ class GNUsocial implements EventSubscriberInterface
     {
         // Overriding doesn't work as we want, overrides the top-most key, do it manually
         $local_file = INSTALLDIR . '/social.local.yaml';
-        if (!file_exists($local_file)) {
-            $node_name = $_ENV['CONFIG_NODE_NAME'];
-            $domain    = $_ENV['CONFIG_DOMAIN'];
+        if (!file_exists($local_file) && !empty($domain = $_ENV['CONFIG_DOMAIN'] ?? null)) {
+            $node_name = $_ENV['CONFIG_NODE_NAME'] ?? $domain;
             $yaml      = (new Yaml\Dumper(indentation: 2))->dump(['parameters' => ['locals' => ['gnusocial' => ['site' => ['server' => $domain, 'name' => $node_name]]]]], Yaml\Yaml::DUMP_OBJECT_AS_MAP);
             file_put_contents($local_file, $yaml);
         }
 
         // Load .local
-        $loader->load($local_file);
-        $locals = $container->getParameter('locals') ?? [];
-        $container->getParameterBag()->remove('locals');
+        $locals = [];
+        if (file_exists($local_file)) { // Otherwise, such as while installing the dependencies, it isn't configured yet
+            $loader->load($local_file);
+            $locals = $container->getParameter('locals') ?? [];
+            $container->getParameterBag()->remove('locals');
+        }
 
         // Load normal config
         $loader->load(INSTALLDIR . '/social' . Kernel::CONFIG_EXTS, 'glob');
