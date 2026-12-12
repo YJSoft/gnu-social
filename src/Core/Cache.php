@@ -529,7 +529,8 @@ abstract class Cache
             }
             return $res;
         } else {
-            throw new NotImplementedException;
+            $map = self::get($map_key, $calculate_map, $pool);
+            return \is_string($key) ? ($map[$key] ?? false) : array_combine($key, array_map(fn ($k) => $map[$k] ?? false, $key));
         }
     }
 }
