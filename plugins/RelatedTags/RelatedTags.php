@@ -25,7 +25,6 @@ use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
-use Component\Circle\Entity\ActorTag;
 use Component\Tag\Entity\NoteTag;
 use EventResult;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +32,7 @@ use Symfony\Component\HttpFoundation\Request;
 class RelatedTags extends Plugin
 {
     /**
-     * Add a pinnned block containing tags related to the current page, be it note tags or actor tags
+     * Add a pinnned block containing tags related to those in the current page
      */
     public function onAddPinnedFeedContent(Request $request, array &$pinned): EventResult
     {
@@ -63,26 +62,6 @@ class RelatedTags extends Plugin
                 ),
             );
             $pinned[] = ['template' => 'related_tags/note_tags.html.twig', 'vars' => $related];
-            break;
-
-        case 'single_actor_tag':
-            // fall-through
-        case 'multi_actor_tags':
-            $related = Cache::getList(
-                'related-actor-tags-' . implode('-', $tags),
-                fn () => DB::sql(
-                    <<<'EOQ'
-                        select distinct on (at.tag) tag, at.tagger, at.tagged, at.tag, at.modified
-                        from actor_tag at
-                        where at.tagged in (select at.tagged from actor_tag at where at.tag in (:tags))
-                              and not at.tag in (:tags)
-                        limit 5
-                        EOQ,
-                    ['tags' => $tags],
-                    entities: ['at' => ActorTag::class],
-                ),
-            );
-            $pinned[] = ['template' => 'related_tags/actor_tags.html.twig', 'vars' => $related];
             break;
         }
         return Event::next;
