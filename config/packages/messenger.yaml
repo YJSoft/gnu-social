@@ -4,7 +4,14 @@ framework:
         transports:
             failed: 'doctrine://default?queue_name=failed'
             high: '%env(MESSENGER_TRANSPORT_DSN_HIGH)%'
-            low: '%env(MESSENGER_TRANSPORT_DSN_LOW)%'
+            low:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN_LOW)%'
+                # Other servers may be down for a while, so this keeps trying for around 16 hours
+                retry_strategy:
+                    max_retries: 8
+                    delay: 10000
+                    multiplier: 4
+                    max_delay: 21600000
 
         routing:
             'App\Core\Queue\MessageHigh': high
