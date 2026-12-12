@@ -1,4 +1,8 @@
-GNU Social package for Debian
+GNU social package for Debian
 =============================
 
-Had moved to the gnusocial-debian repository of bashrc in the former GNU social GitLab, which is no longer available
+**This doesn't work with this version.** It's for GNU social 2, with PHP 5 and `config.php`, and it's only kept in case it
+helps someone to make a new one.
+
+To install GNU social 3 in Debian, see the [System Administrator's
+handbook](https://yjsoft.github.io/gnu-social/administrator/install/no_docker_shell.html).

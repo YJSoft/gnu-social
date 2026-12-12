@@ -6,7 +6,7 @@ pkgver=3.0.0dev.293c6fe
 pkgrel=1
 pkgdesc="GNU social is a social communication software used in federated social networks. It is widely supported and has a large user base. It is already used by the Free Software Foundation"
 arch=(any)
-url="https://www.gnusocial.rocks/"
+url="https://github.com/YJSoft/gnu-social"
 license=('AGPL')
 groups=()
 depends=(php nginx)
@@ -23,7 +23,7 @@ md5sums=()
 
 prepare() {
     if [ ! -d "${srcdir}/${pkgname%-git}" ]; then
-        git clone --depth 1 'https://codeberg.org/GNUsocial/gnu-social.git' "${srcdir}/${pkgname%-git}"
+        git clone --depth 1 -b v3 'https://github.com/YJSoft/gnu-social.git' "${srcdir}/${pkgname%-git}"
     else
         git pull
     fi

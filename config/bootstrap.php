@@ -31,7 +31,7 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = (int) $_SERVER['APP_DEBUG'] || filt
 \define('GNUSOCIAL_ENGINE_NAME', 'GNU social');
 \define('GNUSOCIAL_PROJECT_URL', 'https://gnusocial.rocks/');
 \define('GNUSOCIAL_ENGINE_URL', GNUSOCIAL_PROJECT_URL);
-\define('GNUSOCIAL_REPOSITORY_URL', 'https://code.undefinedhackers.net/GNUsocial/gnu-social');
+\define('GNUSOCIAL_REPOSITORY_URL', 'https://github.com/YJSoft/gnu-social');
 // Current base version, major.minor.patch
 \define('GNUSOCIAL_BASE_VERSION', '3.0.0');
 // 'dev', 'alpha[0-9]+', 'beta[0-9]+', 'rc[0-9]+', 'release'

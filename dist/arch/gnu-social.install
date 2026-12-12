@@ -10,9 +10,9 @@ Next steps:
     - Add group write permission for `/var/www/gnu-social` to match the user nginx is using
     - Configure a PostgreSQL or MariaDB user
     - Run `nginx -s reload`
-    - Visit https://<yourhostname>/install and follow the instructions
+    - Configure it, install the libraries and create the tables, as described in
+    https://yjsoft.github.io/gnu-social/administrator/install/no_docker_shell.html
 
-    See https://docs.gnusocial.rocks/administrator/install/no_docker_shell.html
-    if you need help, or contact the developers in #social IRC
+    Report any problem in https://github.com/YJSoft/gnu-social/issues
 EOF
 }
