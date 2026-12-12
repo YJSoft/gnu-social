@@ -7,6 +7,7 @@
     - [Instal without Docker with only web access](./install/no_docker_web.md)
 - [Configure]()
     - [Queue](./queue.md)
+    - [Streaming](./streaming.md)
     - [Theme](./theme.md)
     - [Private node](./private.md)
 - [Backups](./backups.md)

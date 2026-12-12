@@ -916,3 +916,86 @@ span.container-block {
 .oauth2-credentials dd {
     margin: 0 0 var(--space-3);
 }
+
+.nav-badge {
+    background: var(--accent);
+    border-radius: var(--radius-full);
+    color: var(--on-accent);
+    flex: none;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.25rem;
+    min-width: 1.25rem;
+    padding-inline: 0.375rem;
+    text-align: center;
+}
+
+.nav-badge[hidden] {
+    display: none;
+}
+
+.bottom-bar .nav-link {
+    position: relative;
+}
+
+.bottom-bar .nav-badge {
+    left: 50%;
+    position: absolute;
+    top: 0.25rem;
+}
+
+/* Where only the icons are shown */
+@media (min-width: 44.01rem) and (max-width: 73rem) {
+    .page-header .nav-link {
+        position: relative;
+    }
+
+    .page-header .nav-badge {
+        left: 55%;
+        position: absolute;
+        top: 0;
+    }
+}
+
+/* It has no height, so that the notes don't move when it's shown */
+.new-notes-container {
+    display: flex;
+    height: 0;
+    justify-content: center;
+    position: sticky;
+    top: var(--bar); /* Below the title */
+    z-index: 4;
+}
+
+@media (max-width: 44rem) {
+    .new-notes-container {
+        top: calc(2 * var(--bar));
+    }
+}
+
+.new-notes {
+    align-self: start;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+    margin-top: var(--space-3);
+}
+
+.new-notes[hidden] {
+    display: none;
+}
+
+@keyframes note-new {
+    from {
+        background-color: var(--accent-soft);
+    }
+}
+
+.note-new {
+    animation: note-new 2.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .note-new {
+        animation: none;
+    }
+}

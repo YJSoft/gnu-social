@@ -1,0 +1,7 @@
+parameters:
+  streaming:
+    enabled: true # only used while the `streaming:serve` command is running
+    address: 127.0.0.1:4040 # the web server has to forward /api/v1/streaming here
+    socket: '%kernel.project_dir%/var/streaming.sock' # how that command is told about what's new
+    max_connections: 400
+    max_connections_per_address: 30
