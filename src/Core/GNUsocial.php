@@ -189,6 +189,15 @@ class GNUsocial implements EventSubscriberInterface
     }
 
     /**
+     * Before the router, as when it isn't cached it asks the modules for their routes
+     */
+    public function onKernelRequestFirst(RequestEvent $event): void
+    {
+        $this->request = $event->getRequest();
+        $this->initialize();
+    }
+
+    /**
      * Event very early on in the Symfony HTTP lifecycle, but after everything is registered
      * where we get access to the event dispatcher
      */
@@ -350,7 +359,7 @@ class GNUsocial implements EventSubscriberInterface
     {
         return [
             // After routing (32), but before the security firewall (8), which loads our users; modules only after that
-            KernelEvents::REQUEST             => [['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
+            KernelEvents::REQUEST             => [['onKernelRequestFirst', 33], ['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
             // Before any other, as these need us initialized
             KernelEvents::EXCEPTION           => ['onKernelException', 255],
             'console.command'                 => 'onCommand',
