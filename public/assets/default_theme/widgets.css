@@ -569,7 +569,7 @@ span.container-block {
 }
 
 .profile-main:has(.cover) > header {
-    margin-top: -4.5rem;
+    margin-top: -3.5rem;
 }
 
 .profile-main .profile-info {
