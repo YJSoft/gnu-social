@@ -78,15 +78,17 @@ class GroupFeed extends FeedController
             }
         }
 
-        $notes = DB::dql(<<<'EOF'
-            SELECT n FROM \App\Entity\Note AS n
-            WHERE n.id IN (
-                SELECT act.object_id FROM \App\Entity\Activity AS act
-                    WHERE act.object_type = 'note' AND act.id IN
-                        (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :id)
-                )
-            ORDER BY n.created DESC
-            EOF, ['id' => $group->getId()]);
+        $notes = $this->queryNotes(
+            <<<'EOF'
+                note.id IN (
+                    SELECT act.object_id FROM \App\Entity\Activity AS act
+                        WHERE act.object_type = 'note' AND act.id IN
+                            (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :id)
+                    )
+                EOF,
+            ['id' => $group->getId()],
+            in: $group,
+        );
 
         return [
             '_template'        => 'group/view.html.twig',

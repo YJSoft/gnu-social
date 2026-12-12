@@ -76,8 +76,11 @@ class PinnedNotes extends Plugin
 
     public function onBeforeFeed(Request $request, array &$res): EventResult
     {
+        if ($request->query->getInt('page', 1) > 1) {
+            return Event::next;
+        }
         $path = $request->attributes->get('_route');
-        if ($path === 'actor_view_nickname') {
+        if ($path === 'person_actor_view_nickname') {
             $actor = LocalUser::getByNickname($request->attributes->get('nickname'))->getActor();
         } elseif ($path === 'actor_view_id') {
             $actor = DB::findOneBy(Actor::class, ['id' => $request->attributes->get('id')]);
@@ -86,9 +89,9 @@ class PinnedNotes extends Plugin
         }
 
         $locale = Common::currentLanguage()->getLocale();
-        $notes  = Collection::query('pinned:true actor:' . $actor->getId(), 1, $locale, $actor);
+        $notes  = Collection::query('pinned:true actor:' . $actor->getId(), 1, $locale, Common::actor(), per_page: 0);
 
-        $res[] = Formatting::twigRenderFile('PinnedNotes/notes.html.twig', ['pinned_notes' => $notes['notes']]);
+        $res[] = Formatting::twigRenderFile('PinnedNotes/notes.html.twig', ['pinned_notes' => array_map(fn (Note $note) => ['note' => $note, 'replies' => [], 'show_more' => false], $notes['notes'])]);
 
         return Event::next;
     }
@@ -104,12 +107,13 @@ class PinnedNotes extends Plugin
     public function onCollectionQueryCreateExpression(ExpressionBuilder $eb, string $term, ?string $language, ?Actor $actor, &$note_expr, &$actor_expr): EventResult
     {
         if ($term === 'pinned:true') {
-            $note_expr = $eb->neq('pinned_notes', null);
+            $note_expr = $eb->neq('pinned_notes.note_id', null);
             return Event::stop;
         }
         if (str_starts_with($term, 'actor:')) {
             $actor_id   = (int) mb_substr($term, 6);
             $actor_expr = $eb->eq('actor.id', $actor_id);
+            $note_expr  = $eb->eq('note.actor_id', $actor_id);
             return Event::stop;
         }
         return Event::next;

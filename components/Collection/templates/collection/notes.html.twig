@@ -54,5 +54,7 @@
                 <span>{% trans %}No notes here...{% endtrans %}</span>
             </section>
         {% endif %}
+
+        {% block pagination %}{% include 'collection/pagination.html.twig' %}{% endblock pagination %}
     {% endif %}
 {% endblock body %}

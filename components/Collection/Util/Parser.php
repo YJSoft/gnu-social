@@ -25,109 +25,157 @@ namespace Component\Collection\Util;
 
 use App\Core\Event;
 use App\Entity\Actor;
-use App\Util\Exception\ServerException;
 use Doctrine\Common\Collections\Criteria;
+use Doctrine\Common\Collections\Expr\CompositeExpression;
+use Doctrine\Common\Collections\Expr\Expression;
 
-abstract class Parser
+/**
+ * Parser for the queries used in feeds and in search
+ *
+ *  - Terms are either text or `name:value`
+ *  - `AND`, `&` or just a space: match everything
+ *  - `OR` or `|`: match either side, has lower precedence
+ *  - `"quoted text"`: search for exactly that, instead of for each of the words
+ *  - Parentheses for grouping
+ *
+ * It's never an error, anything invalid (e.g. unbalanced parentheses) is ignored
+ *
+ * @phpstan-type Expressions array{?Expression, ?Expression}
+ */
+class Parser
 {
-    /**
-     * Merge $parts into $criteria_arr
-     *
-     * @param mixed[]    $parts
-     * @param Criteria[] $criteria_arr
-     */
-    private static function connectParts(array &$parts, array &$criteria_arr, string $last_op, mixed $eb, bool $force = false): void
+    private const TOKEN_REGEX = '/
+            \s*(?:
+                (?<open>\()
+                | (?<close>\))
+                | (?<or>\||OR(?=[\s(]))
+                | (?<and>&|AND(?=[\s(]))
+                | (?<term>(?:"[^"]*"?|[^\s()|&"])+)
+            )
+        /xu';
+
+    /** @var array<array{string, string}> type and value */
+    private array $tokens = [];
+    private int $position = 0;
+
+    private function __construct(string $input, private ?string $locale, private ?Actor $actor)
     {
-        foreach ([' ' => 'orX', '|' => 'orX', '&' => 'andX'] as $op => $func) {
-            if ($last_op === $op || $force) {
-                $criteria_arr[] = $eb->{$func}(...$parts);
-                break;
+        preg_match_all(self::TOKEN_REGEX, $input, $matches, \PREG_SET_ORDER | \PREG_UNMATCHED_AS_NULL);
+        foreach ($matches as $match) {
+            foreach (['open', 'close', 'or', 'and', 'term'] as $type) {
+                if (!\is_null($match[$type] ?? null)) {
+                    $this->tokens[] = [$type, $match[$type]];
+                    break;
+                }
             }
         }
     }
 
     /**
-     * Parse $input string into a Doctrine query Criteria
+     * Parse $input string into Doctrine expressions, one for the notes and another for the actors. Null if there
+     * are no conditions for either, in which case nothing should be returned
      *
-     * Currently doesn't support nesting with parenthesis and
-     * recognises either spaces (currently `or`, should be fuzzy match), `OR` or `|` (`or`) and `AND` or `&` (`and`)
-     *
-     * TODO: Better fuzzy match, implement exact match with quotes and nesting with parens
-     * TODO: Proper parser, tokenize better. Mostly a rewrite
-     *
-     * @return array{?Criteria, ?Criteria} [?$note_criteria, ?$actor_criteria]
+     * @return Expressions
      */
-    public static function parse(string $input, ?string $locale = null, ?Actor $actor = null, int $level = 0): array
+    public static function parse(string $input, ?string $locale = null, ?Actor $actor = null): array
     {
-        if ($level === 0) {
-            $input = trim(preg_replace(['/\s+/', '/\s+AND\s+/', '/\s+OR\s+/'], [' ', '&', '|'], $input), ' |&');
+        $parser = new self($input, $locale, $actor);
+        $result = [];
+        while (!\is_null($parser->peek())) {
+            $result[] = $parser->parseOr();
+            $parser->next(); // Extraneous closing parenthesis
         }
+        return self::combine(CompositeExpression::TYPE_AND, $result);
+    }
 
-        $left               = 0;
-        $right              = 0;
-        $lenght             = mb_strlen($input);
-        $eb                 = Criteria::expr();
-        $note_criteria_arr  = [];
-        $actor_criteria_arr = [];
-        $note_parts         = [];
-        $actor_parts        = [];
-        $last_op            = null;
+    private function peek(): ?string
+    {
+        return $this->tokens[$this->position][0] ?? null;
+    }
 
-        for ($index = 0; $index < $lenght; ++$index) {
-            $end   = false;
-            $match = false;
+    private function next(): ?string
+    {
+        return $this->tokens[$this->position++][1] ?? null;
+    }
 
-            foreach (['&', '|', ' '] as $delimiter) {
-                if ($input[$index] === $delimiter || $end = ($index === $lenght - 1)) {
-                    $term      = mb_substr($input, $left, $end ? null : $right - $left);
-                    $note_res  = null;
-                    $actor_res = null;
-                    Event::handle('CollectionQueryCreateExpression', [$eb, $term, $locale, $actor, &$note_res, &$actor_res]);
-                    if (\is_null($note_res) && \is_null($actor_res)) { // @phpstan-ignore-line
-                        //throw new ServerException("No one claimed responsibility for a match term: {$term}");
-                        // It's okay if the term doesn't exist, just perform a regular search
-                    }
-                    if (!empty($note_res)) { // @phpstan-ignore-line currently an open bug. See https://web.archive.org/web/20220226131651/https://github.com/phpstan/phpstan/issues/6234
-                        if (\is_array($note_res)) {
-                            $note_res = $eb->orX(...$note_res);
-                        }
-                        $note_parts[] = $note_res;
-                    }
-                    if (!empty($actor_res)) { // @phpstan-ignore-line currently an open bug. See https://web.archive.org/web/20220226131651/https://github.com/phpstan/phpstan/issues/6234
-                        if (\is_array($actor_res)) {
-                            $actor_res = $eb->orX(...$actor_res);
-                        }
-                        $actor_parts[] = $actor_res;
-                    }
+    /**
+     * @return Expressions
+     */
+    private function parseOr(): array
+    {
+        $parts = [$this->parseAnd()];
+        while ($this->peek() === 'or') {
+            $this->next();
+            $parts[] = $this->parseAnd();
+        }
+        return self::combine(CompositeExpression::TYPE_OR, $parts);
+    }
 
-                    $right = $left = $index + 1;
-
-                    if (!\is_null($last_op) && $last_op !== $delimiter) {
-                        self::connectParts($note_parts, $note_criteria_arr, $last_op, $eb, force: false);
-                    } else {
-                        $last_op = $delimiter;
-                    }
-                    $match = true;
+    /**
+     * @return Expressions
+     */
+    private function parseAnd(): array
+    {
+        $parts = [];
+        while (true) {
+            switch ($this->peek()) {
+                case 'and':
+                    $this->next();
                     break;
-                }
+                case 'term':
+                    $parts[] = $this->parseTerm($this->next());
+                    break;
+                case 'open':
+                    $this->next();
+                    $parts[] = $this->parseOr();
+                    if ($this->peek() === 'close') {
+                        $this->next();
+                    }
+                    break;
+                default:
+                    return self::combine(CompositeExpression::TYPE_AND, $parts);
             }
-            // TODO
-            if (!$match) {
-                ++$right;
-            }
         }
+    }
 
-        $note_criteria  = null;
-        $actor_criteria = null;
-        if (!empty($note_parts)) {
-            self::connectParts($note_parts, $note_criteria_arr, $last_op, $eb, force: true);
-            $note_criteria = new Criteria($eb->orX(...$note_criteria_arr));
-        }
-        if (!empty($actor_parts)) { // @phpstan-ignore-line weird, but this whole thing needs a rewrite
-            self::connectParts($actor_parts, $actor_criteria_arr, $last_op, $eb, force: true);
-            $actor_criteria = new Criteria($eb->orX(...$actor_criteria_arr));
-        }
+    /**
+     * @return Expressions
+     */
+    private function parseTerm(string $term): array
+    {
+        $term      = str_replace('"', '', $term);
+        $eb        = Criteria::expr();
+        $note_res  = null;
+        $actor_res = null;
+        Event::handle('CollectionQueryCreateExpression', [$eb, $term, $this->locale, $this->actor, &$note_res, &$actor_res]);
+        // It's okay if no one claimed responsibility for the term. Arrays are alternatives
+        return array_map(
+            fn ($res) => match (true) {
+                empty($res)     => null, // @phpstan-ignore-line
+                \is_array($res) => \count($res) === 1 ? $res[0] : new CompositeExpression(CompositeExpression::TYPE_OR, $res),
+                default         => $res,
+            },
+            [$note_res, $actor_res],
+        );
+    }
 
-        return [$note_criteria, $actor_criteria];
+    /**
+     * @param Expressions[] $parts
+     *
+     * @return Expressions
+     */
+    private static function combine(string $type, array $parts): array
+    {
+        return array_map(
+            function (int $i) use ($type, $parts) {
+                $expressions = array_values(array_filter(array_column($parts, $i)));
+                return match (\count($expressions)) {
+                    0       => null,
+                    1       => $expressions[0],
+                    default => new CompositeExpression($type, $expressions),
+                };
+            },
+            [0, 1],
+        );
     }
 }

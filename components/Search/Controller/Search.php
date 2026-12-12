@@ -52,7 +52,7 @@ class Search extends FeedController
     {
         $actor    = Common::actor();
         $language = !\is_null($actor) ? $actor->getTopLanguage()->getLocale() : null;
-        $q        = $this->string('q');
+        $q        = $this->string('q') ?? '';
 
         $data   = $this->query(query: $q, locale: $language);
         $notes  = $data['notes'];
@@ -144,7 +144,6 @@ class Search extends FeedController
             'notes_feed_title'    => (new Heading(level: 3, classes: ['section-title'], text: 'Notes found')),
             'actors_feed_title'   => (new Heading(level: 3, classes: ['section-title'], text: 'Actors found')),
             'actors'              => $actors ?? [],
-            'page'                => 1, // TODO paginate
         ];
     }
 }

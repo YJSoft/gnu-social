@@ -34,20 +34,27 @@ namespace Plugin\NoteTypeFeedFilter;
 use App\Core\Event;
 use function App\Core\I18n\_m;
 use App\Core\Modules\Plugin;
-use App\Entity\Actor;
-use App\Entity\Note;
+use App\Util\Common;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
 use App\Util\Formatting;
 use App\Util\Functional as GSF;
+use Component\Attachment\Entity\AttachmentToNote;
+use Component\Link\Entity\NoteToLink;
+use Component\Tag\Entity\NoteTag;
+use Doctrine\ORM\QueryBuilder;
 use EventResult;
-use Functional as F;
 use Symfony\Component\HttpFoundation\Request;
 
-// TODO: Migrate this to query filters
 class NoteTypeFeedFilter extends Plugin
 {
     public const ALLOWED_TYPES = ['media', 'link', 'text', 'tag'];
+
+    private const ENTITIES = [
+        'filter_attachment' => AttachmentToNote::class,
+        'filter_link'       => NoteToLink::class,
+        'filter_tag'        => NoteTag::class,
+    ];
 
     private function unknownType(string $type): ClientException
     {
@@ -91,49 +98,41 @@ class NoteTypeFeedFilter extends Plugin
     }
 
     /**
-     * Remove Notes from $notes if the GET parameter note-types requests they shoud
+     * Exclude notes if the GET parameter note-types requests they should
      *
      * Includes if any positive type matches, but removes if any negated matches
      */
-    public function onFilterNoteList(?Actor $actor, array &$notes, Request $request): EventResult
+    public function onCollectionFilterNotes(QueryBuilder $note_qb): EventResult
     {
-        $types = $this->normalizeTypesList(\is_null($request->get('note-types')) ? [] : explode(',', $request->get('note-types')));
-        $notes = F\select(
-            $notes,
-            /**
-             * Filter each note based on the requested $types
-             *
-             * @TODO Would like to express this as a reduce of some sort
-             */
-            function (Note $note) use ($types) {
-                $include = false;
-                foreach ($types as $type) {
-                    $is_negate = $type[0] === '!';
-                    $type      = Formatting::removePrefix($type, '!');
-                    switch ($type) {
-                        case 'text':
-                            $ret = !\is_null($note->getContent());
-                            break;
-                        case 'media':
-                            $ret = !empty($note->getAttachments());
-                            break;
-                        case 'link':
-                            $ret = !empty($note->getLinks());
-                            break;
-                        case 'tag':
-                            $ret = !empty($note->getTags());
-                            break;
-                        default:
-                            throw new BugFoundException("Unkown note type requested {$type}", previous: $this->unknownType($type));
-                    }
-                    if ($is_negate && $ret) {
-                        return false;
-                    }
-                    $include = $include || $ret;
-                }
-                return $include;
-            },
-        );
+        $requested = Common::getRequest()?->get('note-types');
+        if (empty($requested) || !\is_string($requested)) {
+            return Event::next;
+        }
+        $types = $this->normalizeTypesList(explode(',', $requested), add_missing: false);
+        if ($types === self::ALLOWED_TYPES) {
+            return Event::next;
+        }
+        $has = fn (string $entity) => "note.id IN (SELECT {$entity}.note_id FROM " . self::ENTITIES[$entity] . " {$entity})";
+
+        $include = [];
+        foreach ($types as $type) {
+            $name      = Formatting::removePrefix($type, '!');
+            $condition = match ($name) {
+                'text'  => "(note.content IS NOT NULL AND note.content <> '')",
+                'media' => $has('filter_attachment'),
+                'link'  => $has('filter_link'),
+                'tag'   => $has('filter_tag'),
+                default => throw new BugFoundException("Unkown note type requested {$type}", previous: $this->unknownType($type)),
+            };
+            if ($type[0] === '!') {
+                $note_qb->andWhere("NOT ({$condition})");
+            } else {
+                $include[] = $condition;
+            }
+        }
+        if ($include !== []) {
+            $note_qb->andWhere(implode(' OR ', $include));
+        }
         return Event::next;
     }
 

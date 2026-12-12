@@ -4,50 +4,49 @@ declare(strict_types = 1);
 
 namespace Component\Tag\Controller;
 
-use App\Core\Cache;
-use App\Core\Controller;
-use App\Util\Common;
+use App\Entity\Note;
+use function App\Core\I18n\_m;
+use function App\Core\I18n\_m_list;
+use Component\Collection\Util\Controller\FeedController;
 use Component\Language\Entity\Language;
+use Component\Tag\Entity\NoteTag;
 use Component\Tag\Tag as CompTag;
 
-class Tag extends Controller
+/**
+ * Feeds with the notes that have some tag. Query parameters:
+ *  - `locale`: only the notes whose tag is in this language
+ *  - `canonical`: also the notes with any other tag that has the same canonical representation
+ *
+ * @extends FeedController<Note>
+ */
+class Tag extends FeedController
 {
-    // TODO: Use Feed::query
-    // TODO: If ?canonical=something, respect
-    // TODO: Allow to set locale of tag being selected
     /**
-     * @param (null|string|string[]) $tag_single_or_multi
+     * @param string[] $tags
      *
      * @return ControllerResultType
      */
-    private function process(null|string|array $tag_single_or_multi, string $key, string $query, string $template, bool $include_locale = false): array
+    private function process(array $tags, string $title): array
     {
-        $actor = Common::actor();
-        $page  = $this->int('page') ?: 1;
+        $locale    = $this->string('locale');
+        $canonical = $this->bool('canonical') ?? false;
 
-        $query_args = ['tag' => $tag_single_or_multi];
-
-        if ($include_locale) {
-            if (!\is_null($locale = $this->string('locale'))) {
-                $query_args['language_id'] = Language::getByLocale($locale)->getId();
-            } else {
-                $query_args['language_id'] = Common::currentLanguage()->getId();
-            }
+        if ($canonical) {
+            $tags = array_map(fn (string $tag) => CompTag::canonicalTag($tag, $locale), $tags);
+        }
+        $where = 'note_tag.' . ($canonical ? 'canonical' : 'tag') . ' IN (:tags)';
+        $args  = ['tags' => $tags];
+        if (!\is_null($locale)) {
+            $where .= ' AND note_tag.language_id = :language_id';
+            $args['language_id'] = Language::getByLocale($locale)->getId();
         }
 
-        $results = Cache::pagedStream(
-            key: $key,
-            query: $query,
-            query_args: $query_args,
-            actor: $actor,
-            page: $page,
-        );
-
         return [
-            '_template' => $template,
-            'tag_name'  => $tag_single_or_multi,
-            'results'   => $results,
-            'page'      => $page,
+            '_template'  => 'note_tag_feed.html.twig',
+            'page_title' => $title,
+            'locale'     => $locale,
+            'canonical'  => $canonical,
+            'notes'      => $this->queryNotes('note.id IN (SELECT note_tag.note_id FROM ' . NoteTag::class . " note_tag WHERE {$where})", $args),
         ];
     }
 
@@ -56,13 +55,7 @@ class Tag extends Controller
      */
     public function single_note_tag(string $tag): array
     {
-        return $this->process(
-            tag_single_or_multi: $tag,
-            key: CompTag::cacheKeys($tag)['note_single'],
-            query: 'SELECT n FROM note AS n JOIN note_tag AS nt WITH n.id = nt.note_id WHERE nt.tag = :tag AND nt.language_id = :language_id ORDER BY nt.created DESC, nt.note_id DESC',
-            template: 'note_tag_feed.html.twig',
-            include_locale: true,
-        );
+        return $this->process([$tag], title: _m('Notes with tag: {tag}', ['{tag}' => $tag]));
     }
 
     /**
@@ -70,12 +63,7 @@ class Tag extends Controller
      */
     public function multi_note_tags(string $tags): array
     {
-        return $this->process(
-            tag_single_or_multi: explode(',', $tags),
-            key: CompTag::cacheKeys(str_replace(',', '-', $tags))['note_multi'],
-            query: 'select n from note n join note_tag nt with n.id = nt.note_id where nt.tag in (:tag) AND nt.language_id = :language_id  order by nt.created DESC, nt.note_id DESC',
-            template: 'note_tag_feed.html.twig',
-            include_locale: true,
-        );
+        $tags = array_values(array_unique(array_filter(explode(',', $tags), fn (string $t) => $t !== '')));
+        return $this->process($tags, title: _m('Notes with any of the tags: {tags}', ['{tags}' => \count($tags) <= 5 ? _m_list($tags) : implode(', ', $tags)]));
     }
 }

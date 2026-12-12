@@ -1,0 +1,12 @@
+{% if pagination is defined and pagination is not null and (pagination.page > 1 or pagination.has_more) %}
+    {% set query = app.request.query.all() %}
+    <nav class="frame-section-button-like" title="{% trans %}Pages{% endtrans %}">
+        {% if pagination.page > 1 %}
+            <a rel="prev" href="{{ app.request.pathInfo ~ '?' ~ (query | merge({'page': pagination.page - 1}) | url_encode) }}">{% trans %}Newer{% endtrans %}</a>
+        {% endif %}
+        <span>{{ 'Page {page}' | trans({'{page}': pagination.page}) }}</span>
+        {% if pagination.has_more %}
+            <a rel="next" href="{{ app.request.pathInfo ~ '?' ~ (query | merge({'page': pagination.page + 1}) | url_encode) }}">{% trans %}Older{% endtrans %}</a>
+        {% endif %}
+    </nav>
+{% endif %}

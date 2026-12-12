@@ -97,6 +97,8 @@
     </section>
 {% endblock search %}
 
+{% block pagination %}{% endblock pagination %}
+
 {% block body %}
     {{ block('search') }}
     <div class="frame-section frame-section-padding">
@@ -122,9 +124,7 @@
             {% endif %}
         </section>
 
-        <div class="frame-section-button-like">
-            {{ "Page: " ~ page }}
-        </div>
+        {% include 'collection/pagination.html.twig' %}
     </div>
 {% endblock body %}
 

@@ -26,7 +26,6 @@ namespace Component\Person\Controller;
 use function App\Core\I18n\_m;
 use App\Core\Router;
 use App\Entity\Actor;
-use App\Entity as E;
 use App\Entity\LocalUser;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\ServerException;
@@ -89,7 +88,7 @@ class PersonFeed extends FeedController
             '_template'        => 'actor/view.html.twig',
             'actor'            => $person,
             'nickname'         => $person->getNickname(),
-            'notes'            => E\Note::getAllNotesByActor($person),
+            'notes'            => $this->queryNotes('note.actor_id = :actor_id', ['actor_id' => $person->getId()]),
             'page_title'       => _m('{nickname}\'s profile', ['{nickname}' => $person->getNickname()]),
             'notes_feed_title' => (new Heading(level: 2, classes: ['section-title'], text: 'Notes by ' . $person->getNickname())),
         ];

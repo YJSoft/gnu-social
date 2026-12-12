@@ -214,7 +214,7 @@ class RepeatNote extends NoteHandlerPlugin
     {
         // Replaces repeat with original note on Actor feed
         // it's pretty cool
-        if (str_starts_with($request->get('_route'), 'actor_view_')) {
+        if (str_contains($request->get('_route'), 'actor_view_')) {
             $notes = array_map(
                 static fn (Note $note) => RepeatEntity::isNoteRepeat($note)
                     ? Note::getById(RepeatEntity::getByPK($note->getId())->getRepeatOf())

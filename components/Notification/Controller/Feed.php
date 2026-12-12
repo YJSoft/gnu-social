@@ -34,13 +34,15 @@ declare(strict_types = 1);
 
 namespace Component\Notification\Controller;
 
-use App\Core\Controller;
-use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Util\Common;
+use Component\Collection\Util\Controller\FeedController;
 use Symfony\Component\HttpFoundation\Request;
 
-class Feed extends Controller
+/**
+ * @extends FeedController<\App\Entity\Note>
+ */
+class Feed extends FeedController
 {
     /**
      * Everything with attention to current user
@@ -50,14 +52,16 @@ class Feed extends Controller
     public function notifications(Request $request): array
     {
         $user  = Common::ensureLoggedIn();
-        $notes = DB::dql(<<<'EOF'
-            SELECT n FROM \App\Entity\Note AS n
-            WHERE n.id IN (
-                SELECT act.object_id FROM \App\Entity\Activity AS act
-                    WHERE act.object_type = 'note' AND act.id IN
-                        (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :target_id)
-                )
-            EOF, [':target_id' => $user->getId()]);
+        $notes = $this->queryNotes(
+            <<<'EOF'
+                note.id IN (
+                    SELECT act.object_id FROM \App\Entity\Activity AS act
+                        WHERE act.object_type = 'note' AND act.id IN
+                            (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :target_id)
+                    )
+                EOF,
+            ['target_id' => $user->getId()],
+        );
         return [
             '_template'     => 'collection/notes.html.twig',
             'page_title'    => _m('Notifications'),

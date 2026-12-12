@@ -34,7 +34,6 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Controller;
 
-use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Util\Common;
 use Component\Collection\Util\Controller\FeedController;
@@ -68,17 +67,14 @@ class Feeds extends FeedController
     public function clique(Request $request): array
     {
         Common::ensureLoggedIn();
-        // TODO: maybe make this a Collection::query
-        $notes = DB::dql(
+        $notes = $this->queryNotes(
             <<<'EOF'
-                SELECT n FROM \App\Entity\Note AS n
-                WHERE n.is_local = true OR n.id IN (
+                note.is_local = true OR note.id IN (
                     SELECT act.object_id FROM \App\Entity\Activity AS act
                         WHERE act.object_type = 'note' AND act.id IN
-                            (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id IN 
+                            (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id IN
                                 (SELECT a.id FROM \App\Entity\Actor a WHERE a.is_local = true))
                     )
-                ORDER BY n.created DESC, n.id DESC
                 EOF,
         );
         return [

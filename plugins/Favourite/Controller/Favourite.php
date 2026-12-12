@@ -40,6 +40,7 @@ use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use Component\Collection\Util\Controller\FeedController;
 use Component\Notification\Entity\Attention;
+use Plugin\Favourite\Entity\NoteFavourite;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -158,14 +159,11 @@ class Favourite extends FeedController
 
     public function favouritesViewByActorId(Request $request, int $id)
     {
-        $notes = DB::dql(
-            <<< 'EOF'
-                select n from note n
-                join note_favourite f with n.id = f.note_id
-                where f.actor_id = :id
-                order by f.created DESC
-                EOF,
+        $notes = $this->queryNotes(
+            'favourite.actor_id = :id',
             ['id' => $id],
+            join: [NoteFavourite::class, 'favourite', 'favourite.note_id = note.id'],
+            order_by: ['favourite.created' => 'DESC', 'note.id' => 'DESC'],
         );
 
         return [
@@ -178,7 +176,7 @@ class Favourite extends FeedController
     public function favouritesViewByActorNickname(Request $request, string $nickname)
     {
         $user = DB::findOneBy(LocalUser::class, ['nickname' => $nickname]);
-        return self::favouritesViewByActorId($request, $user->getId());
+        return $this->favouritesViewByActorId($request, $user->getId());
     }
 
     /**
@@ -190,14 +188,8 @@ class Favourite extends FeedController
      */
     public function reverseFavouritesViewByActorId(Request $request, int $id): array
     {
-        $notes = DB::dql(
-            <<< 'EOF'
-                select n from note n
-                join note_favourite f with n.id = f.note_id
-                where f.actor_id != :id
-                and n.actor_id = :id
-                order by f.created DESC
-                EOF,
+        $notes = $this->queryNotes(
+            'note.actor_id = :id AND note.id IN (SELECT favourite.note_id FROM ' . NoteFavourite::class . ' favourite WHERE favourite.actor_id != :id)',
             ['id' => $id],
         );
 
@@ -211,6 +203,6 @@ class Favourite extends FeedController
     public function reverseFavouritesViewByActorNickname(Request $request, string $nickname)
     {
         $user = DB::findOneBy(LocalUser::class, ['nickname' => $nickname]);
-        return self::reverseFavouritesViewByActorId($request, $user->getId());
+        return $this->reverseFavouritesViewByActorId($request, $user->getId());
     }
 }

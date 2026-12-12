@@ -84,9 +84,6 @@ class Tag extends Component
             'use_canonical' => $extra_args['tag_use_canonical'] ?? false,
             'language_id'   => $lang_id,
         ]));
-        foreach (self::cacheKeys($canonical_tag) as $key) {
-            Cache::delete($key);
-        }
         return $note_tag;
     }
 
@@ -145,16 +142,6 @@ class Tag extends Component
     {
         $text = preg_replace_callback(self::TAG_REGEX, fn ($m) => $m[1] . self::tagLink($m[2], $locale), $text);
         return Event::next;
-    }
-
-    public static function cacheKeys(string $tag_single_or_multi): array
-    {
-        return [
-            'note_single'  => "note-tag-feed-{$tag_single_or_multi}",
-            'note_multi'   => "note-tags-feed-{$tag_single_or_multi}",
-            'actor_single' => "actor-tag-feed-{$tag_single_or_multi}",
-            'actor_multi'  => "actor-tags-feed-{$tag_single_or_multi}",
-        ];
     }
 
     private static function tagLink(string $tag, ?string $locale): string
@@ -227,10 +214,8 @@ class Tag extends Component
         if (!str_contains($term, ':')) {
             return Event::next;
         }
-        if (\is_null($locale)) {
-            $locale = Common::currentLanguage();
-        }
-        [$search_type, $search_term] = explode(':', $term);
+        $locale ??= Common::currentLanguage()->getLocale();
+        [, $search_term] = explode(':', $term, 2);
         if (str_starts_with($search_term, '#')) {
             $search_term           = self::sanitize($search_term);
             $canonical_search_term = self::canonicalTag($search_term, $locale);

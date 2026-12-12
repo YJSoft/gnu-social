@@ -88,14 +88,12 @@ class Attachment extends Component
     public function onCollectionQueryCreateExpression(ExpressionBuilder $eb, string $term, ?string $locale, ?Actor $actor, &$note_expr, &$actor_expr): EventResult
     {
         $include_term = str_contains($term, ':') ? explode(':', $term)[1] : $term;
-        if (Formatting::startsWith($term, ['note-types:', 'notes-incude:', 'note-filter:'])) {
+        if (Formatting::startsWith($term, ['note-types:', 'notes-include:', 'note-filter:'])) {
             if (\is_null($note_expr)) {
                 $note_expr = [];
             }
             if (array_intersect(explode(',', $include_term), ['media', 'image', 'images', 'attachment']) !== []) {
                 $note_expr[] = $eb->neq('attachment_to_note.note_id', null);
-            } else {
-                $note_expr[] = $eb->eq('attachment_to_note.note_id', null);
             }
         }
         return Event::next;

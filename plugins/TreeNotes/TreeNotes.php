@@ -63,8 +63,10 @@ class TreeNotes extends Plugin
         $tree                = [];
         $notes               = array_reverse($notes);
         $max_replies_to_show = Common::config('plugin_tree_notes', 'feed_replies');
+        $actor               = Common::actor();
         foreach ($notes as $note) {
-            if (!\is_null($children = $note->getReplies(limit: $max_replies_to_show))) {
+            $children = array_values(array_filter($note->getReplies(limit: $max_replies_to_show), fn (Note $n) => $n->isVisibleTo($actor)));
+            if ($children !== []) {
                 $total_replies = $note->getRepliesCount();
                 $show_more     = $total_replies > $max_replies_to_show;
                 $notes         = array_filter($notes, fn (Note $n) => !\in_array($n, $children));

@@ -58,7 +58,8 @@ abstract class FeedController extends OrderedCollection
      */
     protected function postProcess(array $result): array
     {
-        $actor = Common::actor();
+        $actor                = Common::actor();
+        $result['pagination'] ??= $this->pagination;
         if (\array_key_exists('notes', $result)) {
             $notes = $result['notes'];
             self::enforceScope($notes, $actor, $result['actor'] ?? null);

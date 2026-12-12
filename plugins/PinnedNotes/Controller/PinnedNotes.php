@@ -26,12 +26,10 @@ namespace Plugin\PinnedNotes\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\NoSuchNoteException;
-use Component\Collection\Collection;
 use Component\Collection\Util\Controller\FeedController;
 use Plugin\PinnedNotes\Entity as E;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -55,10 +53,11 @@ class PinnedNotes extends FeedController
 
     public function listPins(Request $request, int $id)
     {
-        $locale = Common::currentLanguage()->getLocale();
-        $actor  = DB::findOneBy(Actor::class, ['id' => $id]);
-        $page   = (int) ($request->query->get('page') ?? 1);
-        return Collection::query('pinned:true actor:' . $id, $page, $locale, $actor);
+        return [
+            '_template'  => 'collection/notes.html.twig',
+            'page_title' => _m('Pinned notes'),
+            'notes'      => $this->query('pinned:true actor:' . $id)['notes'],
+        ];
     }
 
     public function togglePin(Request $request, int $id)

@@ -36,7 +36,6 @@ use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoLoggedInUser;
 use App\Util\Exception\NoSuchNoteException;
-use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use App\Util\HTML\Heading;
 use Component\Collection\Util\Controller\FeedController;
@@ -70,6 +69,7 @@ class Conversation extends FeedController
             'notes'     => $this->query(
                 query: "note-conversation:{$conversation_id}",
                 note_order_by: ['note.created' => 'ASC', 'note.id' => 'ASC'],
+                per_page: 0,
             )['notes'] ?? [],
             'should_format'    => false,
             'page_title'       => $page_title,
@@ -135,6 +135,7 @@ class Conversation extends FeedController
             'notes'     => $this->query(
                 query: "note-conversation:{$conversation_id}",
                 note_order_by: ['note.created' => 'ASC', 'note.id' => 'ASC'],
+                per_page: 0,
             )['notes'] ?? [],
             'is_muted' => $is_muted,
             'form'     => $form->createView(),

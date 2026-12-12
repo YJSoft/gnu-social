@@ -7,12 +7,19 @@ namespace Component\Collection;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Component;
+use App\Core\VisibilityScope;
 use App\Entity\Actor;
 use App\Entity\Note;
+use App\Util\Common;
 use App\Util\Formatting;
 use Component\Collection\Util\Parser;
+use Component\Notification\Entity\Attention;
 use Component\Subscription\Entity\ActorSubscription;
+use Doctrine\Common\Collections\Expr\Comparison;
+use Doctrine\Common\Collections\Expr\Expression;
 use Doctrine\Common\Collections\ExpressionBuilder;
+use Doctrine\ORM\Query\QueryExpressionVisitor;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\QueryBuilder;
 use EventResult;
@@ -27,10 +34,11 @@ class Collection extends Component
      *
      * @param array<string, OrderByType> $note_order_by
      * @param array<string, OrderByType> $actor_order_by
+     * @param null|int                   $per_page       0 for everything
      *
-     * @return array{notes: null|Note[], actors: null|Actor[]}
+     * @return array{notes: Note[], actors: Actor[], has_more: bool}
      */
-    public static function query(string $query, int $page, ?string $locale = null, ?Actor $actor = null, array $note_order_by = [], array $actor_order_by = []): array
+    public static function query(string $query, int $page, ?string $locale = null, ?Actor $actor = null, array $note_order_by = [], array $actor_order_by = [], ?int $per_page = null): array
     {
         $note_criteria  = null;
         $actor_criteria = null;
@@ -38,37 +46,122 @@ class Collection extends Component
             [$note_criteria, $actor_criteria] = Parser::parse($query, $locale, $actor);
         }
 
-        $note_qb  = DB::createQueryBuilder();
+        $note_qb  = self::noteQueryBuilder($actor, $note_order_by);
         $actor_qb = DB::createQueryBuilder();
-        // TODO consider selecting note related stuff, to avoid separate queries (though they're cached, so maybe it's okay)
-        $note_qb->select('note')->from('App\Entity\Note', 'note');
-        $actor_qb->select('actor')->from('App\Entity\Actor', 'actor');
+        $actor_qb->select('actor')->from(Actor::class, 'actor');
         Event::handle('CollectionQueryAddJoins', [&$note_qb, &$actor_qb, $note_criteria, $actor_criteria]);
 
-        // Handle ordering
-        $note_order_by  = !empty($note_order_by) ? $note_order_by : ['note.created' => 'DESC', 'note.id' => 'DESC'];
-        $actor_order_by = !empty($actor_order_by) ? $actor_order_by : ['actor.created' => 'DESC', 'actor.id' => 'DESC'];
-        foreach ($note_order_by as $field => $order) {
-            $note_qb->addOrderBy($field, $order);
-        }
-        foreach ($actor_order_by as $field => $order) {
+        foreach ($actor_order_by ?: ['actor.created' => 'DESC', 'actor.id' => 'DESC'] as $field => $order) {
             $actor_qb->addOrderBy($field, $order);
         }
 
-        $notes  = [];
-        $actors = [];
+        $notes       = [];
+        $actors      = [];
+        $more_notes  = false;
+        $more_actors = false;
         if (!\is_null($note_criteria)) {
-            $note_qb->addCriteria($note_criteria);
-            $notes = $note_qb->getQuery()->execute();
+            self::addExpression($note_qb, $note_criteria);
+            [$notes, $more_notes] = self::fetchPage($note_qb, $page, $per_page);
         }
 
         if (!\is_null($actor_criteria)) {
-            $actor_qb->addCriteria($actor_criteria);
-            $actors = $actor_qb->getQuery()->execute();
+            self::addExpression($actor_qb, $actor_criteria);
+            [$actors, $more_actors] = self::fetchPage($actor_qb, $page, $per_page);
         }
 
-        // N.B.: Scope is only enforced at FeedController level
-        return ['notes' => $notes ?? null, 'actors' => $actors ?? null];
+        // N.B.: Scope is also enforced at FeedController level
+        return ['notes' => $notes, 'actors' => $actors, 'has_more' => $more_notes || $more_actors];
+    }
+
+    /**
+     * Base of every list of notes: aliased as `note`, sorted, and only those $actor may see. This is done
+     * here, and not only after fetching them, so there's the same number of notes in each page
+     *
+     * @param array<string, OrderByType> $order_by
+     * @param null|Actor                 $in       The group the notes are going to be shown in, if any
+     */
+    public static function noteQueryBuilder(?Actor $actor, array $order_by = [], ?Actor $in = null): QueryBuilder
+    {
+        $qb = DB::createQueryBuilder();
+        $qb->select('note')->from(Note::class, 'note');
+
+        $scopes = [VisibilityScope::EVERYWHERE->value, VisibilityScope::LOCAL->value];
+        if (!\is_null($in)) {
+            $scopes[] = VisibilityScope::GROUP->value;
+        }
+        $visible = 'note.scope IN (' . implode(', ', $scopes) . ')';
+        if (!\is_null($actor)) {
+            $visible .= ' OR note.actor_id = :visible_to OR note.id IN (SELECT visible_attention.object_id FROM ' . Attention::class
+                . " visible_attention WHERE visible_attention.object_type = 'note' AND visible_attention.target_id = :visible_to)";
+            $qb->setParameter('visible_to', $actor->getId());
+        }
+        $qb->andWhere($visible);
+
+        foreach ($order_by ?: ['note.created' => 'DESC', 'note.id' => 'DESC'] as $field => $order) {
+            $qb->addOrderBy($field, $order);
+        }
+        Event::handle('CollectionFilterNotes', [$qb]);
+        return $qb;
+    }
+
+    /**
+     * @return array{mixed[], bool} the entities in the page and whether there are more after it
+     */
+    public static function fetchPage(QueryBuilder $qb, int $page = 1, ?int $per_page = null): array
+    {
+        $per_page ??= Common::config('feeds', 'entries_per_page');
+        self::removeUnusedJoins($qb);
+        if ($per_page > 0) {
+            $qb->setFirstResult($per_page * (max($page, 1) - 1))->setMaxResults($per_page + 1);
+        }
+        // Joins may result in many rows for the same entity, so they can't be counted directly
+        $results = $qb->getDQLPart('join') === [] ? $qb->getQuery()->getResult() : iterator_to_array(new Paginator($qb), preserve_keys: false);
+        if ($per_page <= 0) {
+            return [$results, false];
+        }
+        return [\array_slice($results, 0, $per_page), \count($results) > $per_page];
+    }
+
+    /**
+     * Every component adds what it may need, but having to go through all of it would be too slow
+     */
+    private static function removeUnusedJoins(QueryBuilder $qb): void
+    {
+        $used  = implode(' ', [$qb->getDQLPart('where'), ...$qb->getDQLPart('orderBy')]);
+        $joins = [];
+        foreach ($qb->getDQLPart('join') as $root => $root_joins) {
+            foreach (array_reverse($root_joins) as $join) { // They can only refer to previous ones
+                if ($join->getJoinType() !== Expr\Join::LEFT_JOIN || preg_match('/\b' . $join->getAlias() . '\b/', $used) === 1) {
+                    $used .= ' ' . $join->getCondition();
+                    $joins[$root] = [$join, ...$joins[$root] ?? []];
+                }
+            }
+        }
+        $qb->resetDQLPart('join');
+        if ($joins !== []) {
+            $qb->add('join', $joins);
+        }
+    }
+
+    /**
+     * Same as QueryBuilder::addCriteria, but text comparisons aren't case sensitive
+     */
+    private static function addExpression(QueryBuilder $qb, Expression $expression): void
+    {
+        $visitor = new class($qb->getAllAliases()) extends QueryExpressionVisitor {
+            public function walkComparison(Comparison $comparison)
+            {
+                $expr = parent::walkComparison($comparison);
+                if (\in_array($comparison->getOperator(), [Comparison::CONTAINS, Comparison::STARTS_WITH, Comparison::ENDS_WITH]) && $expr instanceof Expr\Comparison) {
+                    return new Expr\Comparison("LOWER({$expr->getLeftExpr()})", $expr->getOperator(), "LOWER({$expr->getRightExpr()})");
+                }
+                return $expr;
+            }
+        };
+        $qb->andWhere($visitor->dispatch($expression));
+        foreach ($visitor->getParameters() as $parameter) {
+            $qb->getParameters()->add($parameter);
+        }
     }
 
     public function onCollectionQueryAddJoins(QueryBuilder &$note_qb, QueryBuilder &$actor_qb): EventResult
@@ -110,8 +203,6 @@ class Collection extends Component
                         }
                         if (array_intersect(explode(',', $term[1]), ['text', 'words']) !== []) {
                             $note_expr[] = $eb->neq('note.content', null);
-                        } else {
-                            $note_expr[] = $eb->eq('note.content', null);
                         }
                         break;
                     case 'note-conversation':
@@ -119,6 +210,9 @@ class Collection extends Component
                         break;
                     case 'note-from':
                     case 'notes-from':
+                        if (\is_null($actor)) {
+                            break;
+                        }
                         $subscribed_expr = $eb->eq('subscription.subscriber_id', $actor->getId());
                         $type_consts     = [];
                         if ($term[1] === 'subscribed') {
@@ -146,7 +240,6 @@ class Collection extends Component
                     case 'actor-types':
                     case 'actors-include':
                     case 'actor-filter':
-                    case 'actor-local':
                         if (\is_null($actor_expr)) {
                             $actor_expr = [];
                         }
@@ -158,15 +251,17 @@ class Collection extends Component
                             ] as $type => $match) {
                             if (array_intersect(explode(',', $term[1]), $match) !== []) {
                                 $actor_expr[] = $eb->eq('actor.type', $type);
-                            } else {
-                                $actor_expr[] = $eb->neq('actor.type', $type);
                             }
                         }
                         break;
+                    case 'actor-local':
+                        $actor_expr = $eb->eq('actor.is_local', filter_var($term[1], \FILTER_VALIDATE_BOOLEAN));
+                        break;
                 }
             }
-        } else {
-            $note_expr = $eb->contains('note.content', $term);
+        } elseif ($term !== '') {
+            $note_expr  = $eb->contains('note.content', $term);
+            $actor_expr = $eb->orX($eb->contains('actor.nickname', $term), $eb->contains('actor.fullname', $term));
         }
         return Event::next;
     }
