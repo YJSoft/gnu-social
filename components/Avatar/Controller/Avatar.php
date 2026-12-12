@@ -30,19 +30,16 @@ use App\Core\Form;
 use App\Core\GSFile;
 use App\Core\GSFile as M;
 use function App\Core\I18n\_m;
-use App\Core\Log;
 use App\Util\Common;
-use App\Util\Exception\ClientException;
-use App\Util\TemporaryFile;
 use Component\Avatar\Entity\Avatar as AvatarEntity;
 use Exception;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Validator\Constraints\File;
 
 class Avatar extends Controller
 {
@@ -66,9 +63,10 @@ class Avatar extends Controller
     public static function settings_avatar(Request $request): array
     {
         $form = Form::create([
-            ['avatar', FileType::class, ['label' => _m('Avatar'), 'help' => _m('You can upload your personal avatar. The maximum file size is 2MB.'), 'multiple' => false, 'required' => false]],
+            ['avatar', FileType::class, ['label' => _m('Avatar'), 'help' => _m('You can upload your personal avatar. The maximum file size is 2MB.'), 'multiple' => false, 'required' => false,
+                'constraints' => [new File(maxSize: '2048k', mimeTypes: ['image/gif', 'image/png', 'image/jpeg', 'image/bmp', 'image/webp'], mimeTypesMessage: _m('Please upload a valid image'))],
+            ]],
             ['remove', CheckboxType::class, ['label' => _m('Remove avatar'), 'help' => _m('Remove your avatar and use the default one'), 'required' => false, 'value' => false]],
-            ['hidden', HiddenType::class, []],
             ['save_avatar', SubmitType::class, ['label' => _m('Submit')]],
         ]);
 
@@ -84,30 +82,11 @@ class Avatar extends Controller
                 } else {
                     $avatar->delete();
                 }
+            } elseif (\is_null($file = $data['avatar'])) {
+                $form->addError(new FormError(_m('Please upload a valid image')));
             } else {
-                $attachment = null;
-                $title      = $data['avatar']?->getClientOriginalName() ?? null;
-                if (isset($data['hidden'])) {
-                    // Cropped client side
-                    $matches = [];
-                    if (!empty(preg_match('/data:([^;]*)(;(base64))?,(.*)/', $data['hidden'], $matches))) {
-                        [, , , $encoding_user, $data_user] = $matches;
-                        if ($encoding_user === 'base64') {
-                            $data_user = base64_decode($data_user);
-                            $tempfile  = new TemporaryFile(['prefix' => 'gs-avatar']);
-                            $tempfile->write($data_user);
-                            $attachment = GSFile::storeFileAsAttachment($tempfile);
-                        } else {
-                            Log::info('Avatar upload got an invalid encoding, something\'s fishy and/or wrong');
-                        }
-                    }
-                } elseif (isset($data['avatar'])) {
-                    // Cropping failed (e.g. disabled js), use file as uploaded
-                    $file       = $data['avatar'];
-                    $attachment = GSFile::storeFileAsAttachment($file);
-                } else {
-                    throw new ClientException(_m('Invalid form.'));
-                }
+                $title      = $file->getClientOriginalName();
+                $attachment = GSFile::storeFileAsAttachment($file);
                 // Delete current avatar if there's one
                 if (!\is_null($avatar = DB::findOneBy(AvatarEntity::class, ['actor_id' => $actor_id], return_null: true))) {
                     $avatar->delete();
