@@ -105,6 +105,9 @@ abstract class Entity
         }
 
         if (\is_null($obj)) {
+            if (property_exists($class, 'created') && !isset($args['created'])) {
+                $args['created'] = $date;
+            }
             $obj = $class::create($args, _delegated_call: true);
         }
 

@@ -26,6 +26,7 @@ namespace Component\Person\tests\Controller;
 use App\Core\DB;
 use App\Core\Router;
 use App\Entity\LocalUser;
+use Component\Notification\Entity\UserNotificationPrefs;
 use App\Util\GNUsocialTestCase;
 use Jchook\AssertThrows\AssertThrows;
 
@@ -112,33 +113,32 @@ class PersonSettingsTest extends GNUsocialTestCase
         $this->assertResponseStatusCodeSame(401);
     }
 
-// TODO: First actually implement this functionality
-//    public function testNotifications()
-//    {
-//        $client = static::createClient();
-//        $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
-//        $client->loginUser($user);
-//
-//        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
-//        $this->assertResponseIsSuccessful();
-//        $crawler = $client->submitForm('Save notification settings for Email', [
-//            'save_email[activity_by_subscribed]' => false,
-//            'save_email[mention]'                => true,
-//            'save_email[reply]'                  => false,
-//            'save_email[subscription]'           => true,
-//            'save_email[favorite]'               => false,
-//            'save_email[nudge]'                  => true,
-//            'save_email[dm]'                     => false,
-//            'save_email[enable_posting]'         => true,
-//        ]);
-//        $settings = DB::findOneBy('user_notification_prefs', ['user_id' => $user->getId(), 'transport' => 'email']);
-//        static::assertSame($settings->getActivityBySubscribed(), false);
-//        static::assertSame($settings->getMention(), true);
-//        static::assertSame($settings->getReply(), false);
-//        static::assertSame($settings->getSubscription(), true);
-//        static::assertSame($settings->getFavorite(), false);
-//        static::assertSame($settings->getNudge(), true);
-//        static::assertSame($settings->getDm(), false);
-//        static::assertSame($settings->getEnablePosting(), true);
-//    }
+    public function testNotifications()
+    {
+        $client = static::createClient();
+        $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
+        $client->loginUser($user);
+
+        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $this->assertResponseIsSuccessful();
+        $crawler = $client->submitForm('Save notification settings for Email', [
+            'save_email_notifications[activity_by_subscribed]' => false,
+            'save_email_notifications[mention]'                => true,
+            'save_email_notifications[reply]'                  => false,
+            'save_email_notifications[subscription]'           => true,
+            'save_email_notifications[favorite]'               => false,
+            'save_email_notifications[nudge]'                  => true,
+            'save_email_notifications[dm]'                     => false,
+            'save_email_notifications[enable_posting]'         => true,
+        ]);
+        $settings = DB::findOneBy(UserNotificationPrefs::class, ['user_id' => $user->getId(), 'transport' => 'email']);
+        static::assertSame($settings->getActivityBySubscribed(), false);
+        static::assertSame($settings->getMention(), true);
+        static::assertSame($settings->getReply(), false);
+        static::assertSame($settings->getSubscription(), true);
+        static::assertSame($settings->getFavorite(), false);
+        static::assertSame($settings->getNudge(), true);
+        static::assertSame($settings->getDm(), false);
+        static::assertSame($settings->getEnablePosting(), true);
+    }
 }

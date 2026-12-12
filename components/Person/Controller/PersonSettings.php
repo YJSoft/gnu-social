@@ -43,7 +43,9 @@ use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Core\Log;
+use App\Core\Mailer;
 use App\Entity\Actor;
+use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\AuthenticationException;
 use App\Util\Exception\NicknameEmptyException;
@@ -54,14 +56,13 @@ use App\Util\Exception\NicknameTooLongException;
 use App\Util\Exception\NoLoggedInUser;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
-use App\Util\Form\ActorArrayTransformer;
 use App\Util\Form\ActorForms;
 use App\Util\Form\FormFields;
 use App\Util\Formatting;
+use App\Util\Exception\EmailTakenException;
 use Component\Language\Controller\Language as LanguageController;
 use Component\Notification\Entity\UserNotificationPrefs;
 use Doctrine\DBAL\Types\Types;
-use Exception;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -124,7 +125,6 @@ class PersonSettings extends Controller
     private static function email(Request $request): FormInterface
     {
         $user = Common::ensureLoggedIn();
-        // TODO Add support missing settings
 
         $form = Form::create([
             ['outgoing_email_sanitized', TextType::class,
@@ -148,12 +148,21 @@ class PersonSettings extends Controller
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $data = $form->getData();
+            $data      = $form->getData();
+            $old_email = $user->getOutgoingEmail();
+            $other     = DB::findBy(LocalUser::class, ['and' => ['or' => ['outgoing_email' => $data['outgoing_email_sanitized'], 'incoming_email' => $data['incoming_email_sanitized']], 'neq' => ['id' => $user->getId()]]], limit: 1);
+            if ($other !== []) {
+                throw new EmailTakenException($other[0]->getActor());
+            }
             foreach ($data as $key => $val) {
                 $method = 'set' . ucfirst(Formatting::snakeCaseToCamelCase($key));
                 if (method_exists($user, $method)) {
                     $user->{$method}($val);
                 }
+            }
+            if (Mailer::isEnabled() && $user->getOutgoingEmail() !== $old_email) {
+                $user->setIsEmailVerified(false);
+                Mailer::sendEmailConfirmation($user);
             }
             DB::flush();
         }
@@ -171,7 +180,6 @@ class PersonSettings extends Controller
     private static function password(Request $request): FormInterface
     {
         $user = Common::ensureLoggedIn();
-        // TODO Add support missing settings
 
         $form = Form::create([
             ['old_password', PasswordType::class, ['label' => _m('Old password'), 'required' => true, 'help' => _m('Enter your old password for verification'), 'attr' => ['placeholder' => '********']]],
@@ -219,20 +227,17 @@ class PersonSettings extends Controller
         $form_defs = ['placeholder' => []];
         foreach ($columns as $name => $col) {
             $type = $col->getType();
-            // TODO: current value is never retrieved properly, form always gets defaults
             $val      = $type->convertToPHPValue($col->getDefault(), $platform);
             $type_str = $type->getName();
             $label    = str_replace('_', ' ', ucfirst($name));
 
             $labels = [
-                'target_actor_id' => 'Target Actors',
-                'dm'              => 'DM',
+                'dm' => 'DM',
             ];
 
             $help = [
-                'target_actor_id'        => 'If specified, these settings apply only to these profiles (comma- or space-separated list)',
                 'activity_by_subscribed' => 'Notify me when someone I subscribed has new activity',
-                'mention'                => 'Notify me when mentions me in a notice',
+                'mention'                => 'Notify me when someone mentions me in a notice',
                 'reply'                  => 'Notify me when someone replies to a notice made by me',
                 'subscription'           => 'Notify me when someone subscribes to me or asks for permission to do so',
                 'favorite'               => 'Notify me when someone favorites one of my notices',
@@ -247,9 +252,7 @@ class PersonSettings extends Controller
                     $form_defs['placeholder'][$name] = [$name, CheckboxType::class, ['data' => $val, 'required' => false, 'label' => _m($labels[$name] ?? $label), 'help' => _m($help[$name])]];
                     break;
                 case Types::INTEGER:
-                    if ($name === 'target_actor_id') {
-                        $form_defs['placeholder'][$name] = [$name, TextType::class, ['data' => $val, 'required' => false, 'label' => _m($labels[$name]), 'help' => _m($help[$name])], 'transformer' => ActorArrayTransformer::class];
-                    }
+                    // target_actor_id, only one row per transport can exist for now, so it can't be set
                     break;
                 default:
                     // @codeCoverageIgnoreStart
@@ -260,7 +263,7 @@ class PersonSettings extends Controller
         }
 
         $form_defs['placeholder']['save'] = fn (string $transport, string $form_name) => [$form_name, SubmitType::class,
-            ['label' => _m('Save notification settings for {transport}', ['transport' => $transport])], ];
+            ['label' => _m('Save notification settings for {transport}', ['{transport}' => $transport])], ];
 
         Event::handle('AddNotificationTransport', [&$form_defs]);
         unset($form_defs['placeholder']);
@@ -268,44 +271,33 @@ class PersonSettings extends Controller
         $tabbed_forms = [];
         foreach ($form_defs as $transport_name => $f) { // @phpstan-ignore-line
             unset($f['save']);
-            $form                                   = Form::create($f);
-            $tabbed_forms[$transport_name]['title'] = $transport_name;
-            $tabbed_forms[$transport_name]['desc']  = _m('{transport} notification settings', ['transport' => $transport_name]);
-            $tabbed_forms[$transport_name]['id']    = "settings-notifications-{$transport_name}";
-            $tabbed_forms[$transport_name]['form']  = $form->createView();
-
-            $form->handleRequest($request);
-            // TODO: on submit, form reports a nonce error. Therefore, user changes are not applied
-            // errors: array:1 [▼
-            //    0 => Symfony\Component\Form\FormError {#2956 ▼
-            //      #messageTemplate: "Invalid nonce"
-            //      #messageParameters: []
-            //      #messagePluralization: null
-            //      -message: "Invalid nonce"
-            //      -cause: Symfony\Component\Security\Csrf\CsrfToken {#2955 ▶}
-            //      -origin: Symfony\Component\Form\Form {#2868}
-            //    }
-            //  ]
-            if ($form->isSubmitted()) {
-                $data = $form->getData();
-                unset($data['translation_domain']);
-                try {
-                    [$entity, $is_update] = UserNotificationPrefs::checkExistingAndCreateOrUpdate(
-                        array_merge(['user_id' => $user->getId(), 'transport' => $transport_name], $data),
-                        find_by_keys: ['user_id', 'transport'],
-                    );
-                    if (!$is_update) {
-                        DB::persist($entity);
-                    }
-                    DB::flush();
-                    // @codeCoverageIgnoreStart
-                } catch (Exception $e) {
-                    // Somehow, the exception doesn't bubble up in phpunit
-                    // dd($data, $e);
-                    // @codeCoverageIgnoreEnd
-                    Log::critical('Exception at ' . $e->getFile() . ':' . $e->getLine() . ': ' . $e->getMessage());
+            // Show the current values instead of the defaults
+            $prefs = UserNotificationPrefs::getByUserAndTransport($user->getId(), $transport_name);
+            foreach ($f as $name => $def) {
+                if (\is_string($name) && !\is_null($prefs)) {
+                    $f[$name][2]['data'] = $prefs->{'get' . ucfirst(Formatting::snakeCaseToCamelCase($name))}();
                 }
             }
+            $form = Form::create(array_values($f));
+            $form->handleRequest($request);
+            if ($form->isSubmitted() && $form->isValid()) {
+                $data = array_intersect_key($form->getData(), $f);
+                [$entity, $is_update] = UserNotificationPrefs::checkExistingAndCreateOrUpdate(
+                    array_merge(['user_id' => $user->getId(), 'transport' => mb_strtolower($transport_name)], $data),
+                    find_by_keys: ['user_id', 'transport'],
+                );
+                if (!$is_update) {
+                    DB::persist($entity);
+                }
+                DB::flush();
+            }
+
+            $tabbed_forms[$transport_name] = [
+                'title' => $transport_name,
+                'desc'  => _m('{transport} notification settings', ['{transport}' => $transport_name]),
+                'id'    => "settings-notifications-{$transport_name}",
+                'form'  => $form->createView(),
+            ];
         }
 
         return $tabbed_forms;

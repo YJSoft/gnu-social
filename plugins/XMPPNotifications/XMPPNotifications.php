@@ -43,7 +43,7 @@ class XMPPNotifications extends Plugin
     public function onAddNotificationTransport(array &$form_defs): EventResult
     {
         $form_defs['XMPP']   = $form_defs['placeholder'];
-        $form_defs['XMPP'][] = $form_defs['placeholder']['save']('XMPP', 'save_xmpp');
+        $form_defs['XMPP'][] = $form_defs['placeholder']['save']('XMPP', 'save_xmpp_notifications');
         return Event::next;
     }
 }

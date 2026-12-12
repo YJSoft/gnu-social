@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace Component\Notification\Entity;
 
+use App\Core\DB;
 use App\Core\Entity;
 use DateTimeInterface;
 
@@ -41,7 +42,7 @@ class UserNotificationPrefs extends Entity
     private int $user_id;
     private string $transport;
     private ?int $target_actor_id        = null;
-    private bool $activity_by_subscribed = true;
+    private bool $activity_by_subscribed = false;
     private bool $mention                = true;
     private bool $reply                  = true;
     private bool $subscription           = true;
@@ -210,6 +211,11 @@ class UserNotificationPrefs extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
+    public static function getByUserAndTransport(int $user_id, string $transport): ?self
+    {
+        return DB::findOneBy(self::class, ['user_id' => $user_id, 'transport' => mb_strtolower($transport)], return_null: true);
+    }
+
     public static function schemaDef(): array
     {
         return [
@@ -218,7 +224,7 @@ class UserNotificationPrefs extends Entity
                 'user_id'                => ['type' => 'int',       'foreign key' => true, 'target' => 'LocalUser.id', 'multiplicity' => 'one to one', 'not null' => true],
                 'transport'              => ['type' => 'varchar',   'length' => 191, 'not null' => true, 'description' => 'transport (ex email. xmpp, aim)'],
                 'target_actor_id'        => ['type' => 'int',       'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'one to one', 'default' => null, 'description' => 'If not null, settings are specific only to a given actors'],
-                'activity_by_subscribed' => ['type' => 'bool',      'not null' => true, 'default' => true,  'description' => 'Notify when a new activity by someone we subscribe is made'],
+                'activity_by_subscribed' => ['type' => 'bool',      'not null' => true, 'default' => false,  'description' => 'Notify when a new activity by someone we subscribe is made'],
                 'mention'                => ['type' => 'bool',      'not null' => true, 'default' => true,  'description' => 'Notify when mentioned by someone we do not subscribe'],
                 'reply'                  => ['type' => 'bool',      'not null' => true, 'default' => true,  'description' => 'Notify when someone replies to a notice made by us'],
                 'subscription'           => ['type' => 'bool',      'not null' => true, 'default' => true,  'description' => 'Notify someone subscribes us'],
