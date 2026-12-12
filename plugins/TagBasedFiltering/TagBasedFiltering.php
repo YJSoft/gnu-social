@@ -42,7 +42,6 @@ use Symfony\Component\HttpFoundation\Request;
 class TagBasedFiltering extends Plugin
 {
     public const NOTE_TAG_FILTER_ROUTE  = 'filter_feeds_edit_blocked_note_tags';
-    public const ACTOR_TAG_FILTER_ROUTE = 'filter_feeds_edit_blocked_actor_tags';
 
     public static function cacheKeys(int|LocalUser|Actor $actor_id): array
     {
@@ -55,7 +54,6 @@ class TagBasedFiltering extends Plugin
     public function onAddRoute(Router $r): EventResult
     {
         $r->connect(id: self::NOTE_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-note-tags/{note_id<\d+>}', target: [Controller\AddBlocked::class, 'addBlockedNoteTags']);
-        $r->connect(id: self::ACTOR_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-actor-tags/{actor_id<\d+>}', target: [Controller\AddBlocked::class, 'addBlockedActorTags']);
         return Event::next;
     }
 
@@ -65,12 +63,6 @@ class TagBasedFiltering extends Plugin
             'title'   => _m('Block note tags'),
             'classes' => '',
             'url'     => Router::url(self::NOTE_TAG_FILTER_ROUTE, ['note_id' => $note->getId()]),
-        ];
-
-        $actions[] = [
-            'title'   => _m('Block people tags'),
-            'classes' => '',
-            'url'     => Router::url(self::ACTOR_TAG_FILTER_ROUTE, ['actor_id' => $note->getActor()->getId()]),
         ];
         return Event::next;
     }
