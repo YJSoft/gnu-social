@@ -1,37 +1,19 @@
-:root {
-    --font-size-sm: .6rem;
-    --font-size-base: 1rem;
-    --font-size-base: 1.3rem;
-    --font-size-md: 1.62rem;
-    --font-size-xxxl: 3rem;
-}
-
 @media (prefers-color-scheme: dark) {
     :root {
-        --foreground: {{ oomox.getColourForegroundDark() | default('#eff0f1') | raw }};
-        --background-hard: {{ oomox.getColourBackgroundHardDark() | default('#0E0E0F') | raw }};
-        --background-card: {{ oomox.getColourBackgroundCardDark() | default('#0E0E0F') | raw }};
-        --border: {{ oomox.getColourBorderDark() | default('#26262C') | raw }};
-        --accent: {{ oomox.getColourAccentDark() | default('#5ddbcf') | raw }};
-        --shadow: 0 5px 20px -10px rgba(255,255,255,0.1)!important;
-        --shadow-inset-accent: inset 0 0 0 2px var(--accent);
-        --background-checkerboard: repeating-conic-gradient(#ffffff66 0 90deg,#ffffff33 0 180deg) 0 0/40px 40px round;
-        --gradient: linear-gradient(5deg,var(--border) -33%,transparent 66%)!important;
-        --gradient-backwards: linear-gradient(-5deg,var(--border) -33%,transparent 66%)!important;
+        --foreground: {{ oomox.getColourForegroundDark() | default('#ececef') | raw }};
+        --background-hard: {{ oomox.getColourBackgroundHardDark() | default('#131316') | raw }};
+        --background-card: {{ oomox.getColourBackgroundCardDark() | default('#1d1d21') | raw }};
+        --border: {{ oomox.getColourBorderDark() | default('#303036') | raw }};
+        --accent: {{ oomox.getColourAccentDark() | default('#f2808a') | raw }};
     }
 }
 
 @media (prefers-color-scheme: light) {
     :root {
-        --foreground: {{ oomox.getColourForegroundLight() | default('#09090d') | raw }};
-        --background-hard: {{ oomox.getColourBackgroundHardLight() | default('#ebebeb') | raw }};
-        --background-card: {{ oomox.getColourBackgroundCardLight() | default('#f0f0f0') | raw }};
-        --border: {{ oomox.getColourBorderLight() | default('#C2C2C2') | raw }};
+        --foreground: {{ oomox.getColourForegroundLight() | default('#17171a') | raw }};
+        --background-hard: {{ oomox.getColourBackgroundHardLight() | default('#ffffff') | raw }};
+        --background-card: {{ oomox.getColourBackgroundCardLight() | default('#f5f5f6') | raw }};
+        --border: {{ oomox.getColourBorderLight() | default('#e3e3e6') | raw }};
         --accent: {{ oomox.getColourAccentLight() | default('#a22430') | raw }};
-        --shadow: 0 25px 42px -10px rgba(0,0,0,0.1)!important;
-        --shadow-inset-accent: inset 0 0 0 2px var(--accent);
-        --background-checkerboard: repeating-conic-gradient(#ffffff66 0 90deg,#ffffff33 0 180deg) 0 0/40px 40px round;
-        --gradient: linear-gradient(10deg,var(--background-hard) 0,transparent 60%)!important;
-        --gradient-backwards: linear-gradient(290deg,var(--background-hard) 0,var(--background-card) 100%)!important;
     }
 }

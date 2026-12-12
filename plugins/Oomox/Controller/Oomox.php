@@ -74,24 +74,24 @@ class Oomox
 
         if (isset($current_oomox_settings)) {
             if ($is_light) {
-                $current_foreground      = $current_oomox_settings->getColourForegroundLight() ?: '#09090d';
-                $current_background_hard = $current_oomox_settings->getColourBackgroundHardLight() ?: '#ebebeb';
-                $current_background_card = $current_oomox_settings->getColourBackgroundCardLight() ?: '#f0f0f0';
-                $current_border          = $current_oomox_settings->getColourBorderLight() ?: '#C2C2C2';
+                $current_foreground      = $current_oomox_settings->getColourForegroundLight() ?: '#17171a';
+                $current_background_hard = $current_oomox_settings->getColourBackgroundHardLight() ?: '#ffffff';
+                $current_background_card = $current_oomox_settings->getColourBackgroundCardLight() ?: '#f5f5f6';
+                $current_border          = $current_oomox_settings->getColourBorderLight() ?: '#e3e3e6';
                 $current_accent          = $current_oomox_settings->getColourAccentLight() ?: '#a22430';
             } else {
-                $current_foreground      = $current_oomox_settings->getColourForegroundDark() ?: '#eff0f1';
-                $current_background_hard = $current_oomox_settings->getColourBackgroundHardDark() ?: '#0E0E0F';
-                $current_background_card = $current_oomox_settings->getColourBackgroundCardDark() ?: '#0E0E0F';
-                $current_border          = $current_oomox_settings->getColourBorderDark() ?: '#26262C';
-                $current_accent          = $current_oomox_settings->getColourAccentDark() ?: '#5ddbcf';
+                $current_foreground      = $current_oomox_settings->getColourForegroundDark() ?: '#ececef';
+                $current_background_hard = $current_oomox_settings->getColourBackgroundHardDark() ?: '#131316';
+                $current_background_card = $current_oomox_settings->getColourBackgroundCardDark() ?: '#1d1d21';
+                $current_border          = $current_oomox_settings->getColourBorderDark() ?: '#303036';
+                $current_accent          = $current_oomox_settings->getColourAccentDark() ?: '#f2808a';
             }
         } else {
-            $current_foreground      = $is_light ? '#09090d' : '#eff0f1';
-            $current_background_hard = $is_light ? '#ebebeb' : '#0E0E0F';
-            $current_background_card = $is_light ? '#f0f0f0' : '#0E0E0F';
-            $current_border          = $is_light ? '#C2C2C2' : '#26262C';
-            $current_accent          = $is_light ? '#a22430' : '#5ddbcf';
+            $current_foreground      = $is_light ? '#17171a' : '#ececef';
+            $current_background_hard = $is_light ? '#ffffff' : '#131316';
+            $current_background_card = $is_light ? '#f5f5f6' : '#1d1d21';
+            $current_border          = $is_light ? '#e3e3e6' : '#303036';
+            $current_accent          = $is_light ? '#a22430' : '#f2808a';
         }
 
         return Form::create([
