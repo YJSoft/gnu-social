@@ -32,9 +32,11 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub;
 
+use App\Entity\LocalUser;
 use App\Util\Formatting;
 use App\Util\Nickname;
 use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
+use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Throwable;
 
 use ActivityPhp\Type;
@@ -446,6 +448,16 @@ class ActivityPub extends Plugin
         $response = HTTPClient::$method($inbox, ['headers' => $headers, 'body' => $json_activity]);
         Log::debug('ActivityPub Postman: Delivery result with status code ' . $response->getStatusCode() . ': ' . $response->getContent());
         return $response;
+    }
+
+    /**
+     * Create the keys right away. If we only did when first signing something, other servers could
+     * ask for the public key (to verify what we've signed) before it's stored
+     */
+    public function onSuccessfulLocalUserRegistration(Actor $actor, LocalUser $user): EventResult
+    {
+        ActivitypubRsa::getByActor($actor);
+        return Event::next;
     }
 
     // WebFinger Events

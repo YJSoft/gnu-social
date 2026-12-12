@@ -96,14 +96,23 @@ class HTTPSignature
     {
         $date = new DateTime('UTC');
 
+        $parts = parse_url($url);
+        $host  = $parts['host'] . (isset($parts['port']) ? ":{$parts['port']}" : '');
+        // The query string is a part of the target, servers refuse the signature without it
+        $target = ($parts['path'] ?? '/') . (isset($parts['query']) ? "?{$parts['query']}" : '');
+
         $headers = [
-            '(request-target)' => mb_strtolower($method) . ' ' . parse_url($url, \PHP_URL_PATH),
+            '(request-target)' => mb_strtolower($method) . ' ' . $target,
             'Date'             => $date->format('D, d M Y H:i:s \G\M\T'),
-            'Host'             => parse_url($url, \PHP_URL_HOST),
+            'Host'             => $host,
             'Accept'           => 'application/ld+json; profile="https://www.w3.org/ns/activitystreams", application/activity+json, application/json',
             'User-Agent'       => 'GNU social ActivityPub Plugin - v' . ActivityPub::version() . ' - ' . GNUSOCIAL_ENGINE_URL,
             'Content-Type'     => 'application/activity+json',
         ];
+
+        if (mb_strtolower($method) === 'get') {
+            unset($headers['Content-Type']); // There's no content
+        }
 
         if ($digest) {
             $headers['Digest'] = 'SHA-256=' . $digest;
@@ -123,7 +132,7 @@ class HTTPSignature
         $signatureData = [];
 
         foreach ($parts as $part) {
-            if (preg_match('/(.+)="(.+)"/', $part, $match)) {
+            if (preg_match('/^\s*(\w+)="?([^"]+)"?\s*$/', $part, $match)) {
                 $signatureData[$match[1]] = $match[2];
             }
         }

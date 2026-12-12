@@ -331,9 +331,23 @@ class Explorer
         return $response;
     }
 
-    private static function signedGet(string $uri, Actor $actor): ResponseInterface
+    /**
+     * Servers with what Mastodon calls authorized fetch or secure mode only answer to signed requests.
+     * The signature includes the host and path, so each redirect has to be signed again
+     */
+    private static function signedGet(string $uri, Actor $actor, int $max_redirects = 5): ResponseInterface
     {
-        return HTTPClient::get($uri, ['headers' => HTTPSignature::sign($actor, $uri, body: false, addlHeaders: [], method: 'get')]);
+        while (true) {
+            $response = HTTPClient::get($uri, [
+                'headers'       => HTTPSignature::sign($actor, $uri, body: false, addlHeaders: [], method: 'get'),
+                'max_redirects' => 0,
+            ]);
+            $next = \in_array($response->getStatusCode(), [301, 302, 303, 307, 308]) ? $response->getInfo('redirect_url') : null;
+            if (!\is_string($next) || !Common::isValidHttpUrl($next) || --$max_redirects < 0) {
+                return $response;
+            }
+            $uri = $next;
+        }
     }
 
     /**
