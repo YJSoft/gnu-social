@@ -59,6 +59,6 @@ class NicknameTakenException extends NicknameException
     protected function defaultMessage(): string
     {
         // TRANS: Validation error in form for registration, actor and group settings, etc.
-        return _m('Nickname is already in use on this server.');
+        return _m('Username is already in use on this server.');
     }
 }

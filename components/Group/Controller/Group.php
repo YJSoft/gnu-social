@@ -120,7 +120,7 @@ class Group extends Controller
     public static function getGroupCreateForm(Request $request, E\Actor $actor): FormInterface
     {
         $create_form = Form::create([
-            ['group_nickname', TextType::class, ['label' => _m('Group nickname')]],
+            ['group_nickname', TextType::class, ['label' => _m('Group username')]],
             ['group_type', ChoiceType::class, ['label' => _m('Type:'), 'multiple' => false, 'expanded' => false, 'choices' => [
                 _m('Group')        => 'group',
                 _m('Organisation') => 'organisation',

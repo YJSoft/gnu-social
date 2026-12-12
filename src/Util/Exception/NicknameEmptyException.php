@@ -48,6 +48,6 @@ class NicknameEmptyException extends NicknameInvalidException
     protected function defaultMessage(): string
     {
         // TRANS: Validation error in form for registration, profile and group settings, etc.
-        return _m('Nickname cannot be empty.');
+        return _m('Username cannot be empty.');
     }
 }

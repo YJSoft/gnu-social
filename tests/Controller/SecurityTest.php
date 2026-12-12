@@ -161,12 +161,12 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterNicknameEmpty()
     {
-        self::testRegisterNicknameLength('', error: 'Please enter a nickname');
+        self::testRegisterNicknameLength('', error: 'Please enter a username');
     }
 
     public function testRegisterNicknameLong()
     {
-        self::testRegisterNicknameLength(str_repeat('f', 128), error: 'Your nickname must be at most');
+        self::testRegisterNicknameLength(str_repeat('f', 128), error: 'Your username must be at most');
     }
 
     public function testRegisterExistingNickname()

@@ -51,6 +51,6 @@ class NicknameTooLongException extends NicknameInvalidException
     protected function defaultMessage(): string
     {
         // TRANS: Validation error in form for registration, profile and group settings, etc.
-        return _m('Nickname cannot be more than # character long.', ['count' => Nickname::MAX_LEN]);
+        return _m('Username cannot be more than # characters long.', ['count' => Nickname::MAX_LEN]);
     }
 }

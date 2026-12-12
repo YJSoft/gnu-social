@@ -15,6 +15,6 @@ class NicknameNotFoundException extends NicknameException
 
     protected function defaultMessage(): string
     {
-        return _m('No user with that nickname was found.');
+        return _m('No user with that username was found.');
     }
 }

@@ -39,7 +39,7 @@
 "{actor_id} unrepeated note {note_id}.": "{actor_id}번 사용자가 {note_id}번 글의 재게시를 취소했습니다."
 "{count, plural, =0 {{formatted} has {action} this note} other {{formatted} have {action} this note} }": "{formatted} 님이 {action}"
 "{count, plural, =1 {Show an additional reply} other {Show # additional replies} }": "답글 {count}개 더 보기"
-"{count, plural, other {Your nickname must be at most # characters long} }": "닉네임은 {count}자 이하여야 합니다"
+"{count, plural, other {Your username must be at most # characters long} }": "아이디는 {count}자 이하여야 합니다"
 "{count, plural, other {Your password should be at least # characters} }": "비밀번호는 {count}자 이상이어야 합니다"
 "{count, plural, other {Your password should be at most # characters} }": "비밀번호는 {count}자 이하여야 합니다"
 "{count, select, 0 {} 1 {%1$s} 2 {%1$s and %2$s} 3 {%1$s, %2$s and %3$s} 4 {%1$s, %2$s, %3$s and %4$s} 5 {%1$s, %2$s, %3$s, %4$s and %5$s} other {NULL} }": "{count, select, 0 {} 1 {%1$s} 2 {%1$s, %2$s} 3 {%1$s, %2$s, %3$s} 4 {%1$s, %2$s, %3$s, %4$s} 5 {%1$s, %2$s, %3$s, %4$s, %5$s} other {}}"

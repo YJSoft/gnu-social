@@ -108,18 +108,18 @@ class Security extends Controller
         $form = Form::create(
             [
                 ['nickname', TextType::class, [
-                    'label'       => _m('Nickname'),
-                    'help'        => _m('Your desired nickname (e.g., j0hnD03)'),
+                    'label'       => _m('Username'),
+                    'help'        => _m('Your desired username (e.g., j0hnD03)'),
                     'constraints' => [
-                        new NotBlank(['message' => _m('Please enter a nickname')]),
+                        new NotBlank(['message' => _m('Please enter a username')]),
                         new Length([
                             'max'        => Nickname::MAX_LEN,
-                            'maxMessage' => _m(['Your nickname must be at most # characters long'], ['count' => Nickname::MAX_LEN]),
+                            'maxMessage' => _m(['Your username must be at most # characters long'], ['count' => Nickname::MAX_LEN]),
                         ]),
                     ],
                     'block_name'      => 'nickname',
                     'label_attr'      => ['class' => 'section-form-label'],
-                    'invalid_message' => _m('Nickname not valid. Please provide a valid nickname.'),
+                    'invalid_message' => _m('Username not valid. Please provide a valid username.'),
                 ]],
                 ['email', EmailType::class, [
                     'label'           => _m('Email'),

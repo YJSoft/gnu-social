@@ -79,8 +79,8 @@ class ActorForms
 
         // Defining the various form fields
         $form_definition = [
-            ['nickname', TextType::class, ['label' => _m('Nickname'), 'required' => true, 'help' => _m('1-64 lowercase letters or numbers, no punctuation or spaces.')]],
-            ['full_name', TextType::class, ['label' => _m('Full Name'), 'required' => false, 'help' => _m('A full name is required, if empty it will be set to your nickname.')]],
+            ['nickname', TextType::class, ['label' => _m('Username'), 'required' => true, 'help' => _m('1-64 lowercase letters or numbers, no punctuation or spaces.')]],
+            ['full_name', TextType::class, ['label' => $target->isGroup() ? _m('Name') : _m('Nickname'), 'required' => false, 'help' => _m('The name shown to others. If empty, your username is used.')]],
             ['homepage', TextType::class, ['label' => _m('Homepage'), 'required' => false, 'help' => _m('URL of your homepage, blog, or profile on another site.')]],
             ['bio', TextareaType::class, ['label' => _m('Bio'), 'required' => false, 'help' => _m('Describe yourself and your interests.')]],
             ['phone_number', PhoneNumberType::class, ['label' => _m('Phone number'), 'required' => false, 'help' => _m('Your phone number'), 'data_class' => null]],
@@ -111,7 +111,7 @@ class ActorForms
             if ($target->getFullname() !== $data['full_name']) {
                 if (!\is_null($data['full_name'])) {
                     if (mb_strlen($data['full_name']) > 64) {
-                        throw new ClientException(_m('Full name cannot be more than 64 character long.'));
+                        throw new ClientException(_m('Nickname cannot be more than 64 characters long.'));
                     }
                 }
             }
