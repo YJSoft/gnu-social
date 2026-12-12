@@ -37,6 +37,8 @@ declare(strict_types = 1);
 
 namespace Plugin\Embed;
 
+use Component\Link\Link as LinkComponent;
+
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
@@ -81,26 +83,6 @@ class Embed extends Plugin
         return '3.0.1';
     }
 
-    /**
-     *  Settings which can be set in social.local.yaml
-     *  WARNING, these are _regexps_ (slashes added later). Always escape your dots and end ('$') your strings
-     */
-    public bool $check_whitelist   = false;
-    public bool $check_blacklist   = false;
-    public array $domain_whitelist = [
-        // hostname
-        '.*', // Default to allowing any host
-    ];
-    public array $domain_blacklist = [];
-    // Whether to maintain a copy of the original media or only a thumbnail of it
-    public bool $store_image = true;
-    public ?int $thumbnail_width;
-    public ?int $thumbnail_height;
-    public ?int $max_size;
-    public ?bool $smart_crop;
-
-    // TODO: storeThumbs setting
-
     private function getMaxFileSize(): int
     {
         return min(Common::config('plugin_embed', 'max_file_size'), Common::config('attachments', 'file_quota'));
@@ -125,22 +107,16 @@ class Embed extends Plugin
      */
     public function onShowHeadElements(Request $request, array &$result): EventResult
     {
-        $matches = [];
-        preg_match(',/?([^/]+)/?(.*),', $request->getPathInfo(), $matches);
-        $url = match ($matches[1]) {
-            'attachment' => "{$matches[1]}/{$matches[2]}",
-            default      => null,
-        };
-
-        if (\is_null($url)) {
+        if (\in_array($request->attributes->get('_route'), Controller\OEmbed::ROUTES)) {
             foreach (['xml', 'json'] as $format) {
                 $result[] = [
                     'link' => [
                         'rel'   => 'alternate',
-                        'type'  => "application/{$format}+oembed",
-                        'href'  => Router::url('oembed', ['format' => $format, 'url' => $url]),
+                        'type'  => $format === 'xml' ? 'text/xml+oembed' : 'application/json+oembed',
+                        'href'  => Router::url('oembed', ['format' => $format, 'url' => $request->getSchemeAndHttpHost() . $request->getPathInfo()], Router::ABSOLUTE_URL),
                         'title' => 'oEmbed',
-                    ], ];
+                    ],
+                ];
             }
         }
         return Event::next;
@@ -207,11 +183,15 @@ class Embed extends Plugin
             }
         }
 
+        if (!LinkComponent::isAllowedDomain($link->getUrl(), 'plugin_embed')) {
+            return Event::next;
+        }
+
         // Create an Embed representation for this URL
         try {
             $embed_data            = $this->getEmbedLibMetadata($link->getUrl());
             $embed_data['link_id'] = $link->getId();
-            $img_data              = \is_null($embed_data['thumbnail_url']) ? null : $this->downloadThumbnail($embed_data['thumbnail_url']);
+            $img_data              = empty($embed_data['thumbnail_url']) || !Common::config('plugin_embed', 'store_thumbnails') ? null : $this->downloadThumbnail($embed_data['thumbnail_url']);
         } catch (HttpClientException|PsrClientException $e) {
             // The note is fine without a preview
             Log::info("Failed to get embed data for {$link->getUrl()}: {$e->getMessage()}");
@@ -243,37 +223,6 @@ class Embed extends Plugin
     }
 
     /**
-     * @return bool true if allowed by the lists, false otherwise
-     */
-    private function allowedLink(string $url): bool
-    {
-        $passed_whitelist = !$this->check_whitelist;
-        $passed_blacklist = !$this->check_blacklist;
-
-        if ($this->check_whitelist) {
-            $passed_whitelist = false; // don't trust be default
-            $host             = parse_url($url, \PHP_URL_HOST);
-            foreach ($this->domain_whitelist as $regex => $provider) {
-                if (preg_match("/{$regex}/", $host)) {
-                    $passed_whitelist = true; // we trust this source
-                }
-            }
-        }
-
-        if ($this->check_blacklist) {
-            // assume it passed by default
-            $host = parse_url($url, \PHP_URL_HOST);
-            foreach ($this->domain_blacklist as $regex => $provider) {
-                if (preg_match("/{$regex}/", $host)) {
-                    $passed_blacklist = false; // we blocked this source
-                }
-            }
-        }
-
-        return $passed_whitelist && $passed_blacklist;
-    }
-
-    /**
      * Perform an oEmbed or OpenGraph lookup for the given $url.
      *
      * Some known hosts are whitelisted with API endpoints where we
@@ -293,7 +242,7 @@ class Embed extends Plugin
         $root_url                  = "{$root_url['scheme']}://{$root_url['host']}";
         $metadata['author_url']    = $info->authorUrl ? (string) $info->authorUrl : $root_url;
         $metadata['provider_name'] = $info->providerName;
-        $metadata['provider_url']  = (string) ($info->providerUrl ?? $metadata['author_name']);
+        $metadata['provider_url']  = (string) ($info->providerUrl ?? $root_url);
 
         if (!\is_null($info->image)) {
             $thumbnail_url = (string) $info->image;
@@ -311,7 +260,7 @@ class Embed extends Plugin
      */
     private static function normalizeEmbedLibMetadata(array $metadata): array
     {
-        if (isset($metadata['thumbnail_url'])) {
+        if (!empty($metadata['thumbnail_url'])) {
             // sometimes sites serve the path, not the full URL, for images
             // let's "be liberal in what you accept from others"!
             // add protocol and host if the thumbnail_url starts with /
@@ -346,7 +295,7 @@ class Embed extends Plugin
         }
 
         // Is this URL trusted?
-        if (!$this->allowedLink($url)) {
+        if (!LinkComponent::isAllowedDomain($url, 'plugin_embed')) {
             Log::info("Blocked URL ({$url}) in Embed->downloadThumbnail.");
             return false;
         }

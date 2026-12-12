@@ -181,15 +181,15 @@ class AttachmentEmbed extends Entity
      */
     public function getImageHTMLAttributes(): array
     {
-        $attr       = ['class' => 'u-photo embed'];
+        $attr       = ['class' => 'u-photo embed', 'has_attachment' => false];
         $attachment = DB::find('attachment', ['id' => $this->getAttachmentId()]);
-        $thumbnail  = $attachment->getThumbnail('medium');
-        if (\is_null($attachment) || \is_null($attachment->getWidth()) || \is_null($attachment->getHeight())) {
-            $attr['has_attachment'] = false;
-        } elseif (!\is_null($thumbnail)) {
-            $attr['has_attachment'] = true;
-            $attr['width']          = $thumbnail->getWidth();
-            $attr['height']         = $thumbnail->getHeight();
+        if (!\is_null($attachment) && !\is_null($attachment->getWidth()) && !\is_null($attachment->getHeight())) {
+            $thumbnail = $attachment->getThumbnail('medium');
+            if (!\is_null($thumbnail)) {
+                $attr['has_attachment'] = true;
+                $attr['width']          = $thumbnail->getWidth();
+                $attr['height']         = $thumbnail->getHeight();
+            }
         }
         return $attr;
     }
