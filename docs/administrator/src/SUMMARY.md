@@ -9,6 +9,7 @@
     - [Queue](./queue.md)
     - [Streaming](./streaming.md)
     - [Theme](./theme.md)
+    - [Custom emojis](./emojis.md)
     - [Private node](./private.md)
 - [Backups](./backups.md)
 - [Upgrading](./upgrading.md)

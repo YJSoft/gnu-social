@@ -1,0 +1,37 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Custom emojis{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Custom emojis{% endtrans %}</h1></header>
+    <section class="page-section">
+        <p>{% trans %}Images that anyone here can use in notes, and in their name and bio, by writing their name between colons.{% endtrans %}</p>
+        {{ form(add_form) }}
+        {% if remove_form is not null %}
+            {{ form_start(remove_form) }}
+                {{ form_errors(remove_form) }}
+                {% set category = null %}
+                <ul class="custom-emoji-list">
+                    {% for choice in remove_form.selected %}
+                        {% set emoji = emojis[choice.vars.value] %}
+                        {% if emoji.getCategory() != category %}
+                            {% set category = emoji.getCategory() %}
+                            <li class="custom-emoji-category">{{ category }}</li>
+                        {% endif %}
+                        <li>
+                            <label>
+                                {{ form_widget(choice) }}
+                                <img class="custom-emoji" src="{{ emoji.getImageUrl() }}" alt="" loading="lazy">
+                                <span>:{{ emoji.getShortcode() }}:</span>
+                            </label>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% do remove_form.selected.setRendered() %}
+                {{ form_row(remove_form.remove_emojis) }}
+            {{ form_end(remove_form) }}
+        {% else %}
+            <p class="relays-empty">{% trans %}There are no custom emojis yet.{% endtrans %}</p>
+        {% endif %}
+    </section>
+{% endblock body %}

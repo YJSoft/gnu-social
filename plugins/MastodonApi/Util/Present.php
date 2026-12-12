@@ -37,6 +37,8 @@ use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubQuote;
 use Plugin\Cover\Entity\Cover;
+use Plugin\CustomEmoji\Entity\CustomEmoji;
+use Plugin\CustomEmoji\Util\Emojis;
 use Plugin\Favourite\Entity\NoteFavourite;
 use Plugin\Poll\Entity\Poll;
 use Plugin\Poll\Entity\PollResponse;
@@ -114,10 +116,24 @@ abstract class Present
             'last_status_at'   => $last?->getCreated()->format('Y-m-d'),
             'hide_collections' => false,
             'noindex'          => false,
-            'emojis'           => [],
+            'emojis'           => self::emojis(Emojis::find($actor, $actor->getBestName(), $actor->getBio())),
             'roles'            => [],
             'fields'           => $fields,
         ];
+    }
+
+    /**
+     * @param CustomEmoji[] $emojis
+     */
+    public static function emojis(array $emojis): array
+    {
+        return array_values(array_map(fn (CustomEmoji $emoji) => [
+            'shortcode'         => $emoji->getShortcode(),
+            'url'               => $url = $emoji->getImageUrl(Router::ABSOLUTE_URL),
+            'static_url'        => $url,
+            'visible_in_picker' => true,
+            'category'          => $emoji->getCategory(),
+        ], $emojis));
     }
 
     public static function relationship(Actor $actor, Actor $other): array
@@ -228,7 +244,7 @@ abstract class Present
                 'acct'     => self::acct($target),
             ], array_filter($targets, fn (Actor $target) => !$target->isGroup()))) : [],
             'tags'   => array_map(fn ($tag) => ['name' => $tag->getTag(), 'url' => $tag->getUrl(type: Router::ABSOLUTE_URL)], $note->getTags()),
-            'emojis' => [],
+            'emojis' => \is_null($original) ? self::emojis(Emojis::find($note, $note->getTitle(), $note->getRendered())) : [],
             'card'   => null,
             'poll'   => \is_null($original) ? self::notePoll($note, $actor) : null,
             'quote'  => $with_quote && \is_null($original) ? self::quote($note, $actor) : null,

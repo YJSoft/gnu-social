@@ -29,6 +29,7 @@ use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
+use Plugin\CustomEmoji\Entity\CustomEmoji;
 use Plugin\MastodonApi\Util\Present;
 
 /**
@@ -150,6 +151,11 @@ abstract class Instance
             'reading:expand:media'       => 'default',
             'reading:expand:spoilers'    => false,
         ];
+    }
+
+    public static function customEmojis(Api $api): array
+    {
+        return Present::emojis(CustomEmoji::getLocal());
     }
 
     public static function nothing(Api $api): array

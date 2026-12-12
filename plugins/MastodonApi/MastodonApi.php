@@ -64,6 +64,7 @@ class MastodonApi extends Plugin
         // Instance
         ['GET', 'v1/instance', [Instance::class, 'v1'], self::ANYONE],
         ['GET', 'v2/instance', [Instance::class, 'v2'], self::ANYONE],
+        ['GET', 'v1/custom_emojis', [Instance::class, 'customEmojis'], self::ANYONE],
         ['GET', 'v1/preferences', [Instance::class, 'preferences'], 'read:accounts'],
         // Accounts
         ['GET', 'v1/accounts/verify_credentials', [Accounts::class, 'verifyCredentials'], 'profile|read:accounts'],
@@ -115,7 +116,7 @@ class MastodonApi extends Plugin
      * Applications ask for these by themselves, and there's never anything in them
      */
     private const EMPTY = [
-        ''               => ['v1/custom_emojis', 'v1/instance/rules', 'v1/instance/peers', 'v1/trends', 'v1/trends/tags', 'v1/trends/statuses', 'v1/trends/links', 'v1/directory', 'v1/accounts/' . self::ID . '/featured_tags', 'v1/instance/translation_languages'],
+        ''               => ['v1/instance/rules', 'v1/instance/peers', 'v1/trends', 'v1/trends/tags', 'v1/trends/statuses', 'v1/trends/links', 'v1/directory', 'v1/accounts/' . self::ID . '/featured_tags', 'v1/instance/translation_languages'],
         'read:accounts'  => ['v1/announcements', 'v1/endorsements', 'v1/suggestions', 'v2/suggestions', 'v1/accounts/familiar_followers', 'v1/accounts/' . self::ID . '/lists', 'v1/featured_tags', 'v1/profile/featured_tags'],
         'read:statuses'  => ['v1/scheduled_statuses', 'v1/conversations'],
         'read:bookmarks' => ['v1/bookmarks'],

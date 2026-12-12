@@ -1,0 +1,4 @@
+parameters:
+  customemoji:
+    dir: '%kernel.project_dir%/file/emoji/'
+    max_size: 1048576 # in bytes, both for ours and for those of other servers

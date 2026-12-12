@@ -26,6 +26,7 @@ runs this code is [social.yumeka.xyz](https://social.yumeka.xyz).
 - Fixed following, replies, mentions, deletions, quotes and profile updates with Mastodon and others, including those with
   secure mode (authorized fetch)
 - [Relays](https://joinrelay.club/), which an administrator can add in the settings
+- [Custom emojis](docs/administrator/src/emojis.md), both our own and those of other servers
 - Search people and notes of other servers by their address
 - Failed deliveries are retried for hours, rather than lost
 

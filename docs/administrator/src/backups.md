@@ -3,7 +3,7 @@
 There is no built-in system for doing backups in GNU social. These are what you need to keep:
 
  - The database: `pg_dump --format=custom social > social.dump`
- - `file`, with what people uploaded and the keys for applications
+ - `file`, with what people uploaded, the custom emojis and the keys for applications
  - `.env.local` and `social.local.yaml`, with the configuration. They have passwords and keys, so keep them private
 
 The keys that other servers use to identify yours are in the database, and some others are derived from `APP_SECRET`, so a
