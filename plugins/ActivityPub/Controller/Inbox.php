@@ -121,8 +121,8 @@ class Inbox extends Controller
         // Servers tell everyone when someone leaves. There's nothing to do if we never knew them, and their key is gone
         $object     = $type->get('object');
         $object_uri = $object instanceof AbstractObject ? $object->get('id') : $object;
-        if ($type->get('type')                                                                                                                                                                                               === 'Delete' && $object_uri === $actor_uri
-                                                                                                                                                                                                                                          && DB::count(ActivitypubActor::class, ['uri' => $actor_uri]) === 0) {
+        if ($type->get('type')                                                                                                                                                                                                                                                                         === 'Delete' && $object_uri === $actor_uri
+                                                                                                                                                                                                                                                                                                                    && DB::count(ActivitypubActor::class, ['uri' => $actor_uri]) === 0) {
             return new TypeResponse($type, status: 202);
         }
 

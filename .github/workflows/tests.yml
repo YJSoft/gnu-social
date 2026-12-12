@@ -20,9 +20,17 @@ jobs:
           php-version: '8.2' # The oldest one supported
           extensions: curl, dom, ffi, fileinfo, gd, iconv, intl, mbstring, openssl, pdo_pgsql, redis, simplexml, sodium, xml
           coverage: none
+      - name: Configure
+        run: |
+          cat > social.local.yaml <<EOF
+          parameters:
+            locals:
+              gnusocial:
+                cache:
+                  adapters:
+                    default: filesystem
+          EOF
       - uses: ramsey/composer-install@v4
-        with:
-          composer-options: --no-scripts
       - name: Check the syntax of PHP files
         if: always()
         run: git ls-files -z '*.php' | xargs -0 -n 1 -P 4 php -l | { grep -v '^No syntax errors' || true; }
@@ -84,9 +92,6 @@ jobs:
           extensions: curl, dom, ffi, fileinfo, gd, iconv, intl, mbstring, openssl, pcntl, pdo_mysql, pdo_pgsql, redis, simplexml, sodium, xml
           ini-values: ffi.enable=true, zend.max_allowed_stack_size=-1
           coverage: none
-      - uses: ramsey/composer-install@v4
-        with:
-          composer-options: --no-scripts
       - name: Configure
         run: |
           case '${{ matrix.database }}' in
@@ -104,7 +109,8 @@ jobs:
                   adapters:
                     default: ${{ matrix.cache == 'redis' && 'redis://127.0.0.1' || 'filesystem' }}
           EOF
-          bin/install_plugins.sh
+      - uses: ramsey/composer-install@v4
+      - run: bin/install_plugins.sh
       - name: Run the tests
         run: vendor/bin/phpunit --display-warnings --display-deprecations --display-errors
       - name: Compare the database with the entities
