@@ -22,7 +22,7 @@ declare(strict_types = 1);
 /**
  * Module and plugin loader code, one of the main features of GNU social
  *
- * Loads plugins from `plugins/enabled`, instances them
+ * Loads modules from `components` and `plugins`, instances them
  * and hooks its events
  *
  * @package   GNUsocial

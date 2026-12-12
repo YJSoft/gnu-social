@@ -1,6 +1,7 @@
 # Attachments, Files, Thumbnails and Links
 
-An attachment in GNU social can represent both a file or a link with a thumbnail.
+An attachment in GNU social is a file that someone uploaded, or that was copied from another server. Those and the links
+in notes are in the Attachment and Link components.
 
 ## Files
 
@@ -25,10 +26,8 @@ image in a transaction fashion before committing its changes:
 // TemporaryFile handles deleting the file if some error occurs
 $temp = new TemporaryFile(['prefix' => 'image', 'suffix' => $extension]);
 
-$image  = Vips\Image::newFromFile($file->getRealPath(), ['access' => 'sequential']);
-$width  = Common::clamp($image->width, 0, Common::config('attachments', 'max_width'));
-$height = Common::clamp($image->height, 0, Common::config('attachments', 'max_height'));
-$image  = $image->crop(0, 0, $width, $height);
+$image = Vips\Image::newFromFile($file->getRealPath(), ['access' => 'sequential']);
+$image = $image->crop(left: 0, top: 0, width: $image->width, height: $image->height);
 $image->writeToFile($temp->getRealPath());
 
 // Replace original file with the sanitized one
@@ -54,13 +53,10 @@ generated to the client. For that, GNU social has
 ### Example
 
 ```php
-public function avatar_view(Request $request, int $gsactor_id)
+public function avatar_view(Request $request, int $actor_id, string $size): Response
 {
-    $res = \Component\Avatar\Avatar::getAvatarFileInfo($gsactor_id);
-    return \App\Core\GSFile::sendFile(filepath: $res['filepath'],
-                                      mimetype: $res['mimetype'],
-                                      output_filename: $res['title'],
-                                      disposition: 'inline');
+    $res = \Component\Avatar\Avatar::getAvatarFileInfo($actor_id, $size);
+    return GSFile::sendFile($res['filepath'], $res['mimetype'], $res['title'], disposition: 'inline');
 }
 ```
 
@@ -70,14 +66,24 @@ Simple enough.
 Finally, you need a way to refer to previous files.
 GNU social calls that representation of `Component\Attachment\Entity\Attachment`.
 If a note refers to an `Attachment` then you can link them
-using the entity `AttachmentToNote`. 
+using the entity `AttachmentToNote`.
 
 > **Important:** The core hashes the files and reuses
 > `Attachment`s. Therefore, if you're deleting a file from
 > storage, you must ensure it is really intended and safe.
 
-Call the functions `Attachment::validateAndStoreFileAsAttachment`
-and `Attachment::validateAndStoreURLAsAttachment`.
+`GSFile::storeFileAsAttachment` checks that the type of the file is allowed, stores it and returns its `Attachment`, either
+a new one or the one that already had the same file. Then, it's up to you to store it in the database:
+
+```php
+Event::handle('EnforceUserFileQuota', [$file->getSize(), $actor->getId()]);
+$attachment = GSFile::storeFileAsAttachment($file);
+DB::persist($attachment);
+DB::persist(AttachmentToNote::create(['attachment_id' => $attachment->getId(), 'note_id' => $note->getId(), 'title' => $file->getClientOriginalName()]));
+DB::flush();
+```
+
+To post a note, `Component\Posting\Posting::storeLocalNote` does that and everything else.
 
 #### Killing an attachment
 
@@ -88,22 +94,18 @@ only remove it if it has lost all its lives.
 
 ## Thumbnails
 
-Both _files_ and _links_ can have an `AttachmentThumbnail`.
-You can have an `AttachmentThumbnail` for every `Attachment`.
-You can only have an `AttachmentThumbnail` if you have an
-attachment first.
-Read a plugin such as `ImageEncoder` to understand how thumbnails
-can be generated from files. And `StoreRemoteMedia` to understand how to generate
-them from URLs.
+You can have an `AttachmentThumbnail` of each size for every `Attachment`. `$attachment->getThumbnail('small')` returns
+it, creating it if there isn't one, or `null` if no plugin knows how to. The sizes are `small`, `medium` and `big`.
 
-The controller asking for them is the `App\Controller\Attachment::attachment_thumbnail` with
-a call to `Component\Attachment\Entity\AttachmentThumbnail::getOrCreate()`.
+They're made by the plugins that handle `FileResizerAvailable`, such as `ImageEncoder` and `VideoEncoder`. Their size in
+pixels and their format are in the [configuration](../administrator/configuration.html#thumbnail).
+
+The addresses of files and thumbnails include the note they're in, so that only who can see the note can see them. That's
+why `getUrl` and `getThumbnailUrl` ask for it.
 
 ## Trade-offs between decoupling and complexity
 
-This kind of questions are deepened in our [wiki](https://agile.gnusocial.rocks/doku.php?id=attachment).
-Despite that, in this case it is relevant enough to walk
-a little through in the documentation. You'll note that
+You'll note that
 the Attachment entity has fairly specific fields such
 as `width` and `height`. Maybe for an Attachment
 you could use the width field for the cover image of a
@@ -121,6 +123,12 @@ understanding outweighs the storage cost.
 
 ## Links
 
-We have Links entities for representing links, these are
-used by the Posting component to represent remote urls.
-These are fairly similar to the attachment entities.
+`Component\Link\Entity\Link` represents an address in a note, with its type. `Link::getOrCreate($url)` asks the server
+for it, so it can take some time.
+
+When a note has one, `NewLinkFromNote` is emitted, and it's handled by:
+
+ - `Embed`, for pages. It looks for their title, description and image
+ - `StoreRemoteMedia`, for files. It stores a copy or a thumbnail
+
+To show something for a link, handle `ViewLink`.

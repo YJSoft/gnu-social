@@ -19,7 +19,7 @@ PHP has concise ways to call a function that returns multiple values (arrays/lis
 tempted to use Exceptions for the purpose. Exceptions are exceptional cases and not part of a regular flow.
 
 Furthermore, do not use [error codes](https://en.wikipedia.org/wiki/Error_code), that's not how we handle errors in
-GNU social. E.g., if you return 42, 1337, 31337, etc. values instead of `FileNotFoundException`, that function can not
+GNU social. E.g., if you return 42, 1337, 31337, etc. values instead of throwing `NoSuchFileException`, that function can not
 be easily understood.
 
 ## Why different exceptions?
@@ -39,28 +39,50 @@ GNU social has two exception hierarchies:
 Do not extend the PHP Exception class, always extend a derivative of one of these two root exception classes.
 
 * [Exception (from PHP)](https://www.php.net/manual/en/language.exceptions.php)
-    - ClientException (Indicates a client request contains some sort of error. HTTP code 400.)
+    - ClientException (The request has some sort of error. HTTP code 400, unless given another one.)
+        * AuthenticationException
+        * EmailException
+            - EmailNotFoundException
+            - EmailTakenException
         * InvalidFormException (Invalid form submitted.)
-        * NicknameException (Nickname empty exception.)
-            - NicknameEmptyException
+        * InvalidRequestException
+        * NicknameException
             - NicknameInvalidException
-            - NicknameReservedException
+                + NicknameEmptyException
+                + NicknameTooLongException
+            - NicknameNotAllowedException
+            - NicknameNotFoundException
             - NicknameTakenException
-            - NicknameTooLongException
-            - NicknameTooShortException
+        * NoSuchActorException
 
-    - ServerException
+    - ServerException (HTTP code 500.)
+        * BugFoundException (Something that should never happen.)
+        * ConfigurationException
         * DuplicateFoundException (Duplicate value found in DB when not expected.)
-        * NoLoggedInUser (No user logged in.)
-        * NotFoundException
-        * TemporaryFileException (TemporaryFile errors.)
-            - NoSuchFileException (No such file found.)
-            - NoSuchNoteException (No such note.)
+        * NotFoundException (Shown as a 404 page.)
+            - NoSuchFileException
+                + NotStoredLocallyException
+            - NoSuchNoteException
+        * NotImplementedException
+
+    - RedirectException (Not an error, see below.)
+        * NoLoggedInUser (Go to the log in page.)
+
+They're in `App\Util\Exception`, and modules can have their own. What isn't caught is shown as an error page, or as JSON if
+that's what was asked for. The message of client exceptions is shown as is, so translate it and don't include anything
+private.
+
+### Redirecting
+
+`RedirectException` can be thrown from anywhere to send the user to another page. Without arguments, it's the same one,
+which avoids sending a form again when reloading:
+
+```php
+throw new RedirectException('note_view', ['note_id' => $note->getId()]);
+```
 
 
 ## General recommendations
-
-(Adapted from http://codebuild.blogspot.com/2012/01/15-best-practices-about-exception.html)
 
 * In the general case you want to keep your exceptions broad but not too broad. You only need to deepen it in
   situations where it is useful to the caller. For example, if there are five reasons a message might fail from client
@@ -87,4 +109,3 @@ Do not extend the PHP Exception class, always extend a derivative of one of thes
 * Don't try to define all of your exception classes before they are actually used. You'll wind up re-doing most of it.
   When you encounter an error case while writing code, then decide how best to describe that error. Ideally, it should
   be expressed in the context of what the caller is trying to do.
-  

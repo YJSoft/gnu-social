@@ -1,20 +1,17 @@
 # Queue
 
-Some activities that GNU social can do, like broadcasting with OStatus or
-ActivityPub, XMPP messages and SMS operations, can be 'queued' and done by
-asynchronous daemons instead.
+What takes long, or depends on others, such as sending notes to other servers with ActivityPub, emails and XMPP messages,
+is queued and done by another process, so that users don't have to wait.
 
 ## Running Queues
 
-Run the queue handler with:
-
 ```sh
-php bin/console messenger:consume high low --limit=10 --memory-limit=128M --time-limit=3600
+php bin/console messenger:consume high low -vv
 ```
 
-GNU social uses Symfony, therefore the [documentation on
-queues](https://symfony.com/doc/current/messenger.html#deploying-to-production)
-might be useful.
+See [how to keep it running](../administrator/queue.html) in a node. It loads the code when it starts, so stop it and start
+it again after changing something. GNU social uses Symfony, therefore the [documentation on
+queues](https://symfony.com/doc/current/messenger.html) might be useful.
 
 ## Definitions
 
@@ -57,4 +54,8 @@ GNU social comes with the following queues:
 | `NotificationRemote` | `Actor $sender, Activity $activity, Actor[] $targets, ?string $reason` | Tell the protocols in use, like ActivityPub, to distribute the activity |
 | `ActivitypubPostman` | `Actor $sender, Activity $activity, string $inbox, Actor[] $to_actors` | Deliver an activity to an inbox |
 | `ActivitypubInbox` | `ActivitypubActor $ap_actor, Actor $actor, AbstractObject $type` | Process an activity that was received |
+| `ActivitypubAccept` | `Actor $sender, string $accept, string $inbox` | Accept a subscription |
+| `ActivitypubQuote` | `int $note_id, int $depth` | Fetch the note that another one quotes |
+| `ActivitypubRefreshActor` | `int $actor_id` | Update what we know about someone |
+| `ActivitypubRelay` | `Actor $sender, Activity $activity, string $inbox` | Deliver an activity to a relay |
 | `Webhook` | `string $type, string $hook_target, Actor $actor, array $args` | Call the webhook of an actor |

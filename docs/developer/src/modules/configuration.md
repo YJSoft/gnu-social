@@ -9,7 +9,8 @@ It is often good to find a compromise by means of configuration.
 
 ## Module configuration
 
-The default configuration is placed in `local/plugins/Name/config.yaml`.
+The default configuration is placed in `plugins/Name/config.yaml`. The first level is the name of the module, in lower
+case: `FirstSecond` is `firstsecond`.
 
 ```yaml
 parameters:
@@ -17,7 +18,9 @@ parameters:
     setting: 42
 ```
 
-A user can override this configuration in `social.local.yaml` with:
+It's read with `Common::config('name', 'setting')` or, in templates, with `config('name', 'setting')`.
+
+Whoever runs the node can override it in `social.local.yaml` with:
 
 ```yaml
 parameters:
@@ -26,5 +29,4 @@ parameters:
       setting: 1337
 ```
 
-Note that if plugin's name is something like `FirstSecond`, it will become `first_second`
-in the configuration file.
+To also have it in *Site settings*, add it to `App\Util\Form\SiteSettings::categories()`.

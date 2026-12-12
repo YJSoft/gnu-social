@@ -27,7 +27,7 @@ provides a clear distinction between what can not be changed (**[core](http://fo
 but must be always present (**[component](http://foldoc.org/component)**), and what can be removed or
 added (**[plugin](http://foldoc.org/plugin)**).
 
-This architecture has terminology differences when compared to the one that was [introduced in v2](https://agile.gnusocial.rocks/doku.php?id=v2modules).
+This architecture has terminology differences when compared to the one in v2.
 In fact, back in v2 - as the term `modules` is not necessarily non-essential - we would keep a "modules" directory near
 "plugins", to make the intended difference between both self-evident.
 
@@ -46,8 +46,26 @@ We have components for two key reasons:
 
 Currently, GNU social has the following components:
 
-- Avatar
-- Posting
+| Component | What it does |
+| --- | --- |
+| Attachment | Files, their thumbnails and their relation with notes |
+| Avatar | Avatars |
+| Bridge | Accounts linked to other services |
+| Circle | [Circles](../user/circles.html), and the tags of people |
+| Collection | Queries for notes and people, used by feeds and by the search |
+| Conversation | Replies, and muting conversations |
+| Feed | The home and public feeds |
+| FreeNetwork | What's common to all the protocols: WebFinger, remote people and the feeds of the network |
+| Group | Groups |
+| Language | The languages that people know and that notes are in |
+| LeftPanel, RightPanel | The panels at each side |
+| Link | Links in notes |
+| Notification | Who has to know about each activity |
+| Person | The page and the settings of each one |
+| Posting | Writing notes |
+| Search | The search page |
+| Subscription | Subscribing to someone |
+| Tag | Tags of notes |
 
 #### Design principles
 
@@ -70,7 +88,7 @@ GNU social is true to the Unix-philosophy of small programs to do a small job.
 >
 > Brian W. Kernighan, Rob Pike: The Unix Programming Environment. Prentice-Hall, 1984.
 
-For instructions on how to implement a plugin and use the core functionality check the [Plugins chapter](./modules.md).
+For instructions on how to implement a plugin and use the core functionality check the [Modules chapter](./modules.md).
 
 ## Dependencies
 

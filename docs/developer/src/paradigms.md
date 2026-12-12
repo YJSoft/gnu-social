@@ -4,7 +4,7 @@ GNU social Coding Style
 Please comply with [PSR-12](https://www.php-fig.org/psr/psr-12/) and the following standard when working on GNU social
 if you want your patches accepted and modules included in supported releases.
 
-If you see code which doesn't comply with the below, please fix it :)
+`vendor/bin/php-cs-fixer fix` takes care of most of it, see [Tools](./tools.md).
 
 Programming Paradigms
 -------------------------------------------------------------------------------
@@ -20,10 +20,10 @@ This allows for a [_declarative_](https://en.wikipedia.org/wiki/Declarative_prog
 Hence, the most common function structure is the one in the following example:
 
 ```php
-public function onRainStart(array &$args): bool
+public function onRainStart(array &$args): EventResult
 {
     Util::openUmbrella();
-    return true;
+    return Event::next;
 }
 ```
 
@@ -182,7 +182,7 @@ might not always make it clear.
 So if you have something like:
 
 ```php
- $notice->post($contents);
+ $note->post($contents);
 ```
 
 Well I can easily tell what you're doing there because the names are straight-
@@ -191,7 +191,7 @@ forward and clear.
 Something like this:
 
 ```php
- foo->bar();
+ $foo->bar();
 ```
 
 Is much less clear.
@@ -321,8 +321,7 @@ On the latter, one could be tempted to throw an exception in these scenarios, bu
 of failure fits the panic/exception/crash category.
 
 On the discussion of whether to **use `=== null` vs [`is_null()`](https://www.php.net/manual/en/function.is-null.php)**,
-the literature online is diverse and divided. We conducted an [internal poll](https://agile.gnusocial.rocks/doku.php?id=php_null)
-and the winner was `is_null()`.
+the literature online is diverse and divided. There was a poll among the developers, and the winner was `is_null()`.
 
 Some facts to consider:
 1. [null is both a data type, and a value](https://www.php.net/manual/en/language.types.null.php);
@@ -358,4 +357,4 @@ Just as you normally would with an `is_int($var)`  or `is_countable($var)`.
 About [nullable types](https://www.php.net/manual/en/language.types.declarations.php#language.types.declarations.union.nullable),
 we prefer that you _use_ the shorthand `?T` instead of the full form `T|null` as it suggests that you're considering the
 possibility of not having the value of a certain variable. This apparent intent is reinforced by the fact that NULL can
-not be a standalone type in PHP.
+not be a standalone type until PHP 8.2.

@@ -15,8 +15,8 @@ and tell your client if it isn't.
 
 If a user inputs a string containing HTML tags, you shouldn't strip them out
 before storing. Depending on the context, you should sanitize it before
-outputting. For that you can call `App\Core\Security::sanitize(string: $html)`,
-optionally you can send a second argument specifying tags to maintain `array: ['tag']`.
+outputting. For that you can call `App\Util\HTML::sanitize($html)`, which leaves the tags and attributes that are
+harmless. In templates, variables are escaped unless you use `raw`.
 
 ## Generating tokens and confirmation codes
 

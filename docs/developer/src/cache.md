@@ -11,47 +11,48 @@ previous database requests. Using it is a great way of
 making GNU social run quicker. GNU social supports many
 adapters to different storages.
 
-Although different cache adapters provide
-different functionalities that could be nice
-to take advantage of, we had to limit our cache
-interface to the basic avaiable in all of them.
-I.e., _store_ and _delete_ operations.
+What's used is chosen by whoever runs the node, see [Configuration](../administrator/configuration.html#cache). Redis is the
+one that has more functionality, but everything has to work with any of them, so always use `App\Core\Cache` instead of
+accessing it directly.
 
 Store
 -----
 
+`Cache::get` returns what's in the cache or, if it isn't there, calls the function and stores its result:
+
 ```php
-/**
- * Get the cached avatar file info associated with the given Actor id
- *
- * Returns the avatar file's hash, mimetype, title and path.
- * Ensures exactly one cached value exists
- */
-public static function getAvatarFileInfo(int $gsactor_id): array
-{
-    try {
-        $res = GSFile::error(NoAvatarException::class,
-            $gsactor_id,
-            Cache::get("avatar-file-info-{$gsactor_id}",
-                function () use ($gsactor_id) {
-                    return DB::dql('select f.file_hash, f.mimetype, f.title ' .
-                        'from Component\Attachment\Entity\Attachment f ' .
-                        'join App\Entity\Avatar a with f.id = a.attachment_id ' .
-                        'where a.gsactor_id = :gsactor_id',
-                        ['gsactor_id' => $gsactor_id]);
-                }));
-        $res['file_path'] = \App\Entity\Avatar::getFilePathStatic($res['file_hash']);
-        return $res;
-    } catch (Exception $e) {
-        $filepath = INSTALLDIR . '/public/assets/default-avatar.svg';
-        return ['file_path' => $filepath, 'mimetype' => 'image/svg+xml', 'title' => null];
-    }
-}
+$favourites = Cache::get(
+    "note-favourites-{$note->getId()}",
+    fn () => DB::findBy(NoteFavourite::class, ['note_id' => $note->getId()]),
+);
 ```
+
+Keys are shared by everything, so start them with something that only your module has. If the result depends on anything,
+such as who is looking, that has to be part of the key too.
+
+`Cache::set($key, $value, ttl: 3600)` stores something directly. `ttl` is in seconds, and without it there's no limit.
 
 Delete
 ------
 
+Whatever is stored has to be deleted when it changes, and after `DB::flush()`, or someone could store the old value again:
+
 ```php
-Cache::delete('avatar-file-info-' . $gsactor_id);
+DB::flush();
+Cache::delete("note-favourites-{$note->getId()}");
 ```
+
+Notes and people can be deleted as well, so handle `NoteDeleteRelated` if you're storing something about them.
+
+Lists, maps and counters
+------------------------
+
+With Redis these don't need to read and write the whole value. With the others they work, but more slowly.
+
+| Function | Use |
+| --- | --- |
+| `getList`, `setList`, `deleteList` | Lists. `getList` can return just a part, and `max_count` limits how many are kept |
+| `listPushLeft`, `listPushRight` | Add something to either end of a list, if it's there |
+| `getListPartialCache` | A list of which only the beginning is stored, such as a feed |
+| `getHashMap`, `setHashMap`, `getHashMapKey` | Values by key |
+| `incr` | Add one to a counter, for instance to limit attempts |

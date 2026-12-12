@@ -25,13 +25,26 @@ How does it work? The *dispatcher*, the central object of the event dispatcher s
 dispatched to it. Put another way: your code dispatches an event to the dispatcher, the dispatcher notifies all registered
 listeners for the event, and each listener does whatever it wants with the event.
 
+Every module can emit events, and handle them with a public method called `on` followed by the name of the event. It
+must declare that it returns `EventResult`, or the application won't start:
+
+| Value | Meaning |
+| --- | --- |
+| `Event::next` | Go on with the other handlers, and then with whatever the emitter does by default |
+| `Event::stop` | It's done. No one else is asked |
+
+The arguments are the ones in the emitter, in the same order. Those that the handler is expected to change are passed by
+reference.
+
+`bin/console app:events` lists the events and their handlers.
+
 Example 1: Adding elements to the core UI
 -------
 
 > An emitter in a core twig template
 
 ```html
-{% for block in handle_event('ViewAttachment' ~ attachment.getMimetypeMajor() | capitalize , {'attachment': attachment, 'thumbnail_parameters': thumbnail_parameters}) %}
+{% for block in handle_event('ViewAttachment', {'attachment': attachment, 'note': note, 'title': title}) %}
     {{ block | raw }}
 {% endfor %}
 ```
@@ -44,41 +57,39 @@ Example 1: Adding elements to the core UI
  *
  * @param array $vars Input from the caller/emitter
  * @param array $res I/O parameter used to accumulate or return values from the listener to the emitter
- *
- * @return \EventResult true if not handled or if the handling should be accumulated with other listeners,
- *              false if handled well enough and no other listeners are needed
  */
-public function onViewAttachmentImage(array $vars, array &$res): \EventResult
+public function onViewAttachment(array $vars, array &$res): EventResult
 {
-    $res[] = Formatting::twigRenderFile('imageEncoder/imageEncoderView.html.twig', ['attachment' => $vars['attachment'], 'thumbnail_parameters' => $vars['thumbnail_parameters']]);
+    if ($vars['attachment']->getMimetypeMajor() !== 'image') {
+        return Event::next;
+    }
+    $res[] = Formatting::twigRenderFile('imageEncoder/imageEncoderView.html.twig', ['attachment' => $vars['attachment'], 'note' => $vars['note'], 'title' => $vars['title']]);
     return Event::stop;
 }
 ```
 
-Some things to note about this example:
-* The parameters of the handler `onViewAttachmentImage` are defined by the emitter;
-* Every handler must return a bool stating what is specified in the example docblock.
+With `handle_event`, the last argument is always the list of what to show, which starts empty.
 
 Example 2: Informing the core about an handler
 -------
 
-> Event emitted in the core 
+> Event emitted in the Attachment component
 
 ```php
-Event::handle('ResizerAvailable', [&$event_map]);
+Event::handle('FileResizerAvailable', [&$event_map, $mimetype]);
 ```
 
-> Event lister in a plugin
+> Event listener in a plugin
 
 ```php
 /**
- * @param array $event_map output
- *
- * @return \EventResult event hook
+ * @param array<string, callable[]> $event_map output, by type
  */
-public function onResizerAvailable(array &$event_map): \EventResult
+public function onFileResizerAvailable(array &$event_map, string $mimetype): EventResult
 {
-    $event_map['image'] = 'ResizeImagePath';
+    if (GSFile::mimetypeMajor($mimetype) === 'image') {
+        $event_map['image'][] = [$this, 'resizeImagePath'];
+    }
     return Event::next;
 }
 ```
@@ -86,13 +97,17 @@ public function onResizerAvailable(array &$event_map): \EventResult
 Example 3: Default action
 -----
 
-An event can be emited to perform an action, but still have a fallback as such:
-
-> Event emitter
+An event can be emitted to perform an action, but still have a fallback as such:
 
 ```php
-if (Event::handle('EventName', $args) !== Event::stop): \EventResult
-{
+if (Event::handle('EventName', $args) !== Event::stop) {
     // Do default action, as no-one claimed authority on handling this event
 }
 ```
+
+Other documents
+-----
+
+ - [`plugins/ActivityPub/EVENTS.md`](https://github.com/YJSoft/gnu-social/blob/v3/plugins/ActivityPub/EVENTS.md)
+ - [`components/FreeNetwork/EVENTS.md`](https://github.com/YJSoft/gnu-social/blob/v3/components/FreeNetwork/EVENTS.md)
+ - [Queues](./queue.md), which are events handled by another process

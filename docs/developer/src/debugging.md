@@ -11,24 +11,56 @@ interfere with core and other plugins normal behaviours.
 We encourage [Test-driven development](https://en.wikipedia.org/wiki/Test-driven_development),
 as it helps preventing regressions and unexpected behaviour.
 
-To run GNU social's tests you can execute:
+To run GNU social's tests with Docker you can execute:
 
 ```sh
-make tests
+make test
 ```
 
-To write your own `TestCase` you can `use App\Util\GNUsocialTestCase`.
+Without it, create `.env.test.local` with the `DATABASE_URL` of a database that's only for this, in PostgreSQL. It's created
+if it doesn't exist, and what the tests do in it is undone when they end. Delete it after changing an entity, so that it's
+created again. Then:
 
-To mock HTTP requests you can `$client = static::createClient();`.
+```sh
+vendor/bin/phpunit
+vendor/bin/phpunit components/Posting/tests   # Only some of them
+vendor/bin/phpunit --filter testSomething
+```
 
-Finally, to use services such as queues you must `parent::bootKernel();`.
+They're in `tests` and in the `tests` folder of each module. Some depend on what others did before, so if one fails on its
+own, try running all of them.
+
+To write your own, extend `App\Util\GNUsocialTestCase`:
+
+```php
+class SomethingTest extends GNUsocialTestCase
+{
+    public function testPage()
+    {
+        $client = static::createClient();
+        $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'some_user']));
+        $client->request('GET', '/feed/home');
+        static::assertResponseIsSuccessful();
+        static::assertSelectorTextContains('h1', 'Home');
+    }
+}
+```
+
+`createClient()` is only needed to make requests. To use the services without it, call `parent::bootKernel()`. The users that
+exist are in `tests/fixtures`.
 
 As the test framework we adopted PHPUnit, you have a list of possible assertions
-in [PHPUnit Manual](https://phpunit.readthedocs.io/en/9.5/).
+in [PHPUnit Manual](https://docs.phpunit.de/en/11.5/assertions.html).
 
 Debugging
 ---------
 
+With `APP_ENV=dev` in `.env.local`, errors are shown along with where they happened, changes in the code and in templates are
+used right away, and there's a bar with the queries, events and logs of each page. Never use it in a node that others can
+reach.
+
 Because we are using Symfony, we recall that a useful tool for debugging
 is [Symfony's VarDumper component](https://symfony.com/doc/current/components/var_dumper.html),
-as a more friendly alternative to PHP's `var_dump` and `print_r`.
+as a more friendly alternative to PHP's `var_dump` and `print_r`. `dd($variable)` shows it and stops.
+
+In any environment, look at the [logs](./log.md).

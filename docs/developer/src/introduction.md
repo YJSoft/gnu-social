@@ -9,14 +9,13 @@ of GNU social for those looking forward to making the most advanced contribution
 
 # What you need to dive in
 
- - A working [Docker](https://www.docker.com/) and [`docker-compose`](https://docs.docker.com/compose/) setup
-
-This is the recommended setup, for simplicity and integration with the provided [tools](./tools.md).
+ - A working [Docker](https://www.docker.com/) and [`docker-compose`](https://docs.docker.com/compose/) setup,
+   which is what the provided [tools](./tools.md) are made for
 
 OR
 
- - At least a webserver such as [nginx](https://nginx.org/) and a DBMS such as [postgresql](https://www.postgresql.org/).
- - Depending on what you want to do, you may want to setup a queues (and caching) system such as [redis](https://redis.io/).
+ - PHP 8.2 or later, [Composer](https://getcomposer.org), and at least a webserver such as [nginx](https://nginx.org/) and a DBMS such as [postgresql](https://www.postgresql.org/).
+ - Depending on what you want to do, you may want to set up a caching system such as [redis](https://redis.io/).
 
 To learn how to set all of that up, you may refer to the [System Administrator's handbook](../administrator/).
 

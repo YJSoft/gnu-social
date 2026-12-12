@@ -2,24 +2,21 @@
 
 GNU social's execution begins at `public/index.php`, which gets
 called by the webserver for all requests. This is handled by the
-webserver itself, which translates a `GET /foo` to `GET
-/index.php?p=foo`. This feature is called 'fancy URLs', as it was in V2.
+webserver itself, which sends there any request that isn't for a file in `public`.
 
 The `index` script handles all the initialization of the Symfony
-framework and social itself. It reads configuration from `.env` or any
-`.env.*`, as well as `social.yaml` and `social.local.yaml` files at
-the project root. The `index` script creates a `Kernel` object, which
+framework and social itself. `config/bootstrap.php` reads the environment from
+`.env` and any `.env.*`, and defines some constants. The `index` script creates a `Kernel` object, which
 is defined in `src/Kernel.php`. This is the part where the code we
-control starts; the `Kernel` constructor creates the needed constants,
-sets the timezone to UTC and the string encoding to UTF8. The other
-functions in this class get called by the Symfony framework at the
-appropriate times. We will come back to this file.
+control starts; its functions get called by the Symfony framework at the
+appropriate times. One of them, `configureContainer`, reads `social.yaml`, the
+`config.yaml` of each module and `social.local.yaml`. We will come back to this file.
 
 ### Registering services
 
-Next, the `src/Util/GNUsocial.php` class is instantiated by the
-Symfony framework, on the `'onKernelRequest'` or `'onCommand'` events. The
-former event, as described in the docs:
+Next, the `src/Core/GNUsocial.php` class is instantiated by the
+Symfony framework, for the [`kernel.request`](https://symfony.com/doc/current/reference/events.html#kernel-request)
+or `console.command` events. The former event, as described in the docs:
 
 > This event is dispatched very early in Symfony, before the
 > controller is determined. It's useful to add information to the
@@ -28,7 +25,7 @@ former event, as described in the docs:
 
 The latter, is launched when the `bin/console` script is used.
 
-In both cases, these events call the `register` function, which
+In both cases, these events call the `initialize` function, which
 creates static references for the services such as logging, event and
 translation. This is done, so these services can be used via static
 function calls, which is much less verbose and more accessible than
@@ -43,7 +40,7 @@ by various parts of the code.
 Going back to the `Kernel`, the `build` function gets called by the
 Symfony framework and allows us to register a 'Compiler Pass'.
 Specifically, we register
-`App\DependencyInjection\Compiler\SchemaDefPass` and
+`App\DependencyInjection\Compiler\SchemaDefDriver` and
 `App\DependencyInjection\Compiler\ModuleManagerPass`. The former adds
 a new 'metadata driver' to Doctrine. The metadata driver is
 responsible for loading database definitions. We keep the same method
@@ -51,19 +48,20 @@ as in V2, where each 'Entity' has a `schemaDef` static function which
 returns an array with the database definition. The latter handles the
 loading of modules (components and plugins).
 
-This database definition is handled by the `SchemaDefPass` class, which
+This database definition is handled by the `SchemaDefDriver` class, which
 extends `Doctrine\Persistence\Mapping\Driver\StaticPHPDriver`. The
 function `loadMetadataForClass` is called by the Symfony
-framework for each file in `src/Entity/`. It allows us to call the
+framework for each entity. It allows us to call the
 `schemaDef` function and translate the array definition to Doctrine's
-internal representation. The `ModuleManagerPass` later uses this class
-to load the entity definitions from each plugin.
+internal representation. The `ModuleManagerPass` uses this class too, to load
+the entity definitions from each module. It also looks for their event handlers,
+and writes what it finds in `var/cache/module_manager.php`.
 
 ### Routing
 
-Next, we'll look at the `RouteLoader`, defined in
-`src/Core/Router/RouteLoader.php`, which loads all the files from
-`src/Routes/*.php` and calls the static `load` method, which defines
+Next, we'll look at the `Router`, defined in `src/Core/Router.php`,
+which loads all the files from `src/Routes/*.php` and calls the static
+`load` method, and then emits the `AddRoute` event for modules. They define
 routes with an interface similar to V2's `connect`, except it requires
 an additional identifier as the first argument. This identifier is used,
 for instance, to generate URLs for each route. Each route connects a
@@ -72,8 +70,7 @@ which are passed to the `__invoke` method of the respective controller
 or the given method. The controllers are defined in `src/Controller/`
 or `plugins/*/Controller` or `components/*/Controller` and are
 responsible for handling a request and return a Symfony `Response`
-object, or an array that gets converted to one (subject to change, in
-order to abstract HTML vs JSON output).
+object, or an array that gets converted to one.
 
 This array conversion is handled by `App\Core\Controller`, along with
 other aspects, such as firing events we use. It also handles
@@ -95,4 +92,5 @@ caches and optimizes the code paths. In production mode, this can be
 done through a command, while in development mode, it's handled on
 each request if the file changed, which has a performance impact, but
 obviously makes development easier. In addition, we cache all the
-module loading.
+module loading. `bin/console cache:clear` does it again, and is needed after
+changing the code or the configuration in production mode.
