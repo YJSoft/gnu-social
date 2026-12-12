@@ -40,6 +40,7 @@ use App\Util\Common;
 use App\Util\Formatting;
 use Component\Conversation\Entity\Conversation as ConversationEntity;
 use Component\Conversation\Entity\ConversationMute;
+use Component\FreeNetwork\FreeNetwork;
 use EventResult;
 use Functional as F;
 use Symfony\Component\HttpFoundation\Request;
@@ -118,9 +119,9 @@ class Conversation extends Component
         $reply_action_url = Router::url(
             'conversation_reply_to',
             [
-                'reply_to_id' => $note->getId(),
+                'reply_to_id' => $note->getUuid(),
                 'from'        => $from,
-                '_fragment'   => 'note-anchor-' . $note->getId(),
+                '_fragment'   => 'note-anchor-' . $note->getUuid(),
             ],
             Router::ABSOLUTE_PATH,
         );
@@ -129,7 +130,7 @@ class Conversation extends Component
             'url'     => $reply_action_url,
             'title'   => _m('Reply to this note!'),
             'classes' => 'button-container reply-button-container note-actions-unset',
-            'id'      => 'reply-button-container-' . $note->getId(),
+            'id'      => 'reply-button-container-' . $note->getUuid(),
         ];
 
         $actions[] = $reply_action;
@@ -186,7 +187,7 @@ class Conversation extends Component
         if (!\array_key_exists('reply_to_id', $query)) {
             return null;
         }
-        return (int) $query['reply_to_id'];
+        return Note::idFromPublic((string) $query['reply_to_id']);
     }
 
     /**
@@ -202,8 +203,36 @@ class Conversation extends Component
         $to_note_id = $this->getReplyToIdFromRequest($request);
         if (!\is_null($to_note_id)) {
             // Getting the actor itself
-            $context_actor = Actor::getById(Note::getById((int) $to_note_id)->getActorId());
+            $context_actor = Actor::getById(Note::getById($to_note_id)->getActorId());
             return Event::stop;
+        }
+        return Event::next;
+    }
+
+    /**
+     * Replies start by mentioning who is being replied to and everyone they mentioned. That's what notifies them,
+     * here and in other servers, so whoever is writing can choose not to
+     */
+    public function onPostingInitialContent(string &$initial_content, Request $request): EventResult
+    {
+        if ($request->attributes->get('_route') !== 'conversation_reply_to' || ($public_id = $request->query->getString('reply_to_id')) === '') {
+            return Event::next;
+        }
+        $actor = Common::actor();
+        $note  = Note::ensureCanInteract(Note::getById(Note::idFromPublic($public_id)), $actor);
+        // The content of remote notes is HTML, where nicknames don't say from which server they are
+        $mentioned = $note->getIsLocal() ? $note->getMentionTargets() : $note->getAttentionTargets();
+        $mentions  = [];
+        foreach ([$note->getActor(), ...$mentioned] as $target) {
+            if ($target->getId() !== $actor->getId() && $target->isPerson()) {
+                $mentions[$target->getId()] = $target->getIsLocal()
+                    ? '@' . $target->getNickname()
+                    : FreeNetwork::mentionTagToName($target->getNickname(), $target->getUri());
+            }
+        }
+        $mentions = implode('', array_map(fn (string $mention) => $mention . ' ', $mentions));
+        if (!str_starts_with($initial_content, $mentions)) {
+            $initial_content = $mentions . $initial_content;
         }
         return Event::next;
     }
@@ -234,7 +263,7 @@ class Conversation extends Component
      */
     public function onPrependPostingForm(Request $request, array &$elements): EventResult
     {
-        $elements[] = Formatting::twigRenderFile('cards/blocks/note_compact_wrapper.html.twig', ['note' => Note::getById((int) $request->query->get('reply_to_id'))]);
+        $elements[] = Formatting::twigRenderFile('cards/blocks/note_compact_wrapper.html.twig', ['note' => Note::getById(Note::idFromPublic($request->query->getString('reply_to_id')))]);
         return Event::next;
     }
 
@@ -283,7 +312,7 @@ class Conversation extends Component
             [
                 'conversation_id' => $note->getConversationId(),
                 'from'            => $from,
-                '_fragment'       => 'note-anchor-' . $note->getId(),
+                '_fragment'       => 'note-anchor-' . $note->getUuid(),
             ],
             Router::ABSOLUTE_PATH,
         );

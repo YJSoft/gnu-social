@@ -113,7 +113,7 @@
     {% if reply_to is not empty  %}
         {% set parent_actor = note.getReplyToNote() ? note.getReplyToNote().getActor() : null %}
         {% if parent_actor is not null %}
-            <a class="note-replies-parent" href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ reply_to }}"
+            <a class="note-replies-parent" href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ note.getReplyToNote().getUuid() }}"
                title="{% trans %}Whom this is a reply to{% endtrans %}">
                 {%- set parentMention = mention(parent_actor) -%}
                 {%- trans %}in reply to %parentMention%{% endtrans -%}

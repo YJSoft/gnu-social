@@ -141,7 +141,7 @@ class Favourite extends NoteHandlerPlugin
         );
 
         // Generating URL for favourite action route
-        $args                 = ['id' => $note->getId()];
+        $args                 = ['note_id' => $note->getUuid()];
         $type                 = Router::ABSOLUTE_PATH;
         $favourite_action_url = $is_favourite
             ? Router::url('favourite_remove', $args, $type)
@@ -156,7 +156,7 @@ class Favourite extends NoteHandlerPlugin
             'url'     => $favourite_action_url,
             'title'   => $is_favourite ? 'Remove this note from favourites' : 'Favourite this note!',
             'classes' => "button-container favourite-button-container {$extra_classes}",
-            'id'      => 'favourite-button-container-' . $note->getId(),
+            'id'      => 'favourite-button-container-' . $note->getUuid(),
         ];
 
         $actions[] = $favourite_action;
@@ -211,8 +211,8 @@ class Favourite extends NoteHandlerPlugin
     public function onAddRoute(Router $r): EventResult
     {
         // Add/remove note to/from favourites
-        $r->connect(id: 'favourite_add', uri_path: '/object/note/{id<\d+>}/favour', target: [Controller\Favourite::class, 'favouriteAddNote']);
-        $r->connect(id: 'favourite_remove', uri_path: '/object/note/{id<\d+>}/unfavour', target: [Controller\Favourite::class, 'favouriteRemoveNote']);
+        $r->connect(id: 'favourite_add', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/favour', target: [Controller\Favourite::class, 'favouriteAddNote']);
+        $r->connect(id: 'favourite_remove', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/unfavour', target: [Controller\Favourite::class, 'favouriteRemoveNote']);
 
         // View all favourites by actor id
         $r->connect(id: 'favourites_view_by_actor_id', uri_path: '/actor/{id<\d+>}/favourites', target: [Controller\Favourite::class, 'favouritesViewByActorId']);

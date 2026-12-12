@@ -5,7 +5,7 @@
 
     {% if attributes['has_attachment'] != false %}
         {% set thumbnail_parameters = {
-            'note_id': note.getId(),
+            'note_id': note.getUuid(),
             'attachment_id': embed.getAttachmentId(),
             'size': 'medium'
         } %}

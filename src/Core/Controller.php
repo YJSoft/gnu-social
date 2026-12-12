@@ -34,6 +34,7 @@ declare(strict_types = 1);
 namespace App\Core;
 
 use function App\Core\I18n\_m;
+use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
@@ -124,7 +125,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             throw new ClientException(_m('Can not redirect to outside the website from here'), 400); // 400 Bad request (deceptive)
         }
         if (!\is_null($note_id)) {
-            $from = explode('#', $from, 2)[0] . "#note-anchor-{$note_id}";
+            $from = explode('#', $from, 2)[0] . '#note-anchor-' . Note::uuidFromId($note_id);
         }
         throw new RedirectException(url: $from);
     }

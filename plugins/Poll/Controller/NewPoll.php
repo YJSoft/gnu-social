@@ -118,7 +118,7 @@ class NewPoll extends Controller
                 DB::flush();
                 // It may have been shown already, since the note is stored first
                 Cache::delete(PollPlugin::cacheKey($note->getId()));
-                throw new RedirectException('note_view', ['id' => $note->getId()]);
+                throw new RedirectException('note_view', ['note_id' => $note->getUuid()]);
             }
         }
 

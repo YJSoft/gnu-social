@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace Component\Attachment\tests\Entity;
 
+use App\Entity\Note;
 use App\Core\DB;
 use App\Core\Event;
 use App\Util\Exception\NotStoredLocallyException;
@@ -177,10 +178,11 @@ class AttachmentThumbnailTest extends GNUsocialTestCase
     public function testGetUrl()
     {
         parent::bootKernel();
+        $note       = DB::findBy(Note::class, [], limit: 1)[0];
         $attachment = DB::findBy(Attachment::class, ['mimetype' => 'image/png'], limit: 1)[0];
         $thumb      = AttachmentThumbnail::getOrCreate($attachment, 'big', crop: false);
         $id         = $attachment->getId();
-        $expected   = "/object/note/42/attachment/{$id}/thumbnail/big";
-        static::assertSame($expected, $thumb->getUrl(note: 42));
+        $expected   = "/object/note/{$note->getUuid()}/attachment/{$id}/thumbnail/big";
+        static::assertSame($expected, $thumb->getUrl(note: $note->getId()));
     }
 }

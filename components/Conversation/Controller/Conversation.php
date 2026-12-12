@@ -92,8 +92,8 @@ class Conversation extends FeedController
     public function addReply(Request $request)
     {
         $user            = Common::ensureLoggedIn();
-        $note_id         = $this->int('reply_to_id', new ClientException(_m('Malformed query.')));
-        $note            = Note::ensureCanInteract(Note::getByPK($note_id), $user);
+        $note_id         = $this->string('reply_to_id', new ClientException(_m('Malformed query.')));
+        $note            = Note::ensureCanInteract(Note::getByPK(Note::idFromPublic($note_id)), $user);
         $conversation_id = $note->getConversationId();
         return $this->showConversation($request, $conversation_id);
     }

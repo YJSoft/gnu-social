@@ -43,6 +43,7 @@ use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\NoSuchActorException;
+use App\Util\Exception\NotFoundException;
 use Exception;
 use InvalidArgumentException;
 use const JSON_UNESCAPED_SLASHES;
@@ -407,8 +408,8 @@ class Explorer
         }
         try {
             $match = Router::match($path);
-            return $match['_route'] === 'note_view' ? Note::getById((int) $match['id'])?->getActor() : null;
-        } catch (RoutingException) {
+            return $match['_route'] === 'note_view' ? Note::getById(Note::idFromPublic($match['note_id']))->getActor() : null;
+        } catch (RoutingException|NotFoundException) {
             return null;
         }
     }

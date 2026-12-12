@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Embed\tests;
 
+use App\Entity\Note;
 use App\Core\DB;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
@@ -16,8 +17,8 @@ class OEmbedTest extends GNUsocialTestCase
     {
         $client = static::createClient();
         $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
-        $public = Posting::storeLocalNote($author, 'public <note> & more', 'text/plain', locale: 'en')[1]->getId();
-        $secret = Posting::storeLocalNote($author, 'a secret', 'text/plain', locale: 'en', scope: VisibilityScope::ADDRESSEE)[1]->getId();
+        $public = Posting::storeLocalNote($author, 'public <note> & more', 'text/plain', locale: 'en')[1]->getUuid();
+        $secret = Posting::storeLocalNote($author, 'a secret', 'text/plain', locale: 'en', scope: VisibilityScope::ADDRESSEE)[1]->getUuid();
 
         $client->request('GET', "/object/note/{$public}");
         static::assertResponseIsSuccessful();
@@ -54,7 +55,8 @@ class OEmbedTest extends GNUsocialTestCase
     {
         $client = static::createClient();
         $link   = DB::dql("select l from attachment_to_note l join attachment a with a.id = l.attachment_id where a.filename is not null and a.mimetype like 'image/%'")[0];
-        $client->request('GET', '/main/oembed?maxwidth=50&url=' . urlencode("http://localhost/object/note/{$link->getNoteId()}/attachment/{$link->getAttachmentId()}"));
+        $uuid   = Note::uuidFromId($link->getNoteId());
+        $client->request('GET', '/main/oembed?maxwidth=50&url=' . urlencode("http://localhost/object/note/{$uuid}/attachment/{$link->getAttachmentId()}"));
         static::assertResponseIsSuccessful();
         $data = json_decode($client->getResponse()->getContent(), true);
         static::assertSame('photo', $data['type']);

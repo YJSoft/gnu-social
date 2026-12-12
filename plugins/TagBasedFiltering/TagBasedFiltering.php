@@ -53,7 +53,7 @@ class TagBasedFiltering extends Plugin
 
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect(id: self::NOTE_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-note-tags/{note_id<\d+>}', target: [Controller\AddBlocked::class, 'addBlockedNoteTags']);
+        $r->connect(id: self::NOTE_TAG_FILTER_ROUTE, uri_path: '/filter/edit-blocked-note-tags/{note_id<' . Note::PUBLIC_ID_REGEX . '>}', target: [Controller\AddBlocked::class, 'addBlockedNoteTags']);
         return Event::next;
     }
 
@@ -62,7 +62,7 @@ class TagBasedFiltering extends Plugin
         $actions[] = [
             'title'   => _m('Block note tags'),
             'classes' => '',
-            'url'     => Router::url(self::NOTE_TAG_FILTER_ROUTE, ['note_id' => $note->getId()]),
+            'url'     => Router::url(self::NOTE_TAG_FILTER_ROUTE, ['note_id' => $note->getUuid()]),
         ];
         return Event::next;
     }

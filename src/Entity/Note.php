@@ -35,6 +35,7 @@ use App\Util\Common;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoSuchNoteException;
+use App\Util\Exception\NotFoundException;
 use App\Util\Formatting;
 use Component\Avatar\Avatar;
 use Component\Conversation\Entity\Conversation;
@@ -63,6 +64,7 @@ class Note extends Entity
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
+    private string $uuid;
     private int $actor_id;
     private ?string $content     = null;
     private string $content_type = 'text/plain';
@@ -88,6 +90,17 @@ class Note extends Entity
     public function getId(): int
     {
         return $this->id;
+    }
+
+    public function setUuid(string $uuid): self
+    {
+        $this->uuid = $uuid;
+        return $this;
+    }
+
+    public function getUuid(): string
+    {
+        return $this->uuid;
     }
 
     public function setActorId(int $actor_id): self
@@ -257,6 +270,48 @@ class Note extends Entity
 
     // @codeCoverageIgnoreEnd
     // }}} Autocode
+
+    /**
+     * What identifies a note in URLs. Numbers are only for the notes that got known by them, see idFromPublic
+     */
+    public const PUBLIC_ID_REGEX = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{1,9}';
+
+    public function __construct()
+    {
+        // Not called when it comes from the database
+        $this->uuid = Common::uuid();
+    }
+
+    /**
+     * The id of a note, which may have been deleted, from how it's identified in URLs: its UUID.
+     *
+     * Notes from before those existed are known to other servers by a URL with their number, which can't change. For any
+     * other, a number is the same as not existing, or they could be found by counting
+     *
+     * @throws NoSuchNoteException
+     */
+    public static function idFromPublic(string $public_id): int
+    {
+        if (!ctype_digit($public_id)) {
+            $id = DB::findOneBy(self::class, ['uuid' => $public_id], return_null: true)?->getId()
+                ?? DB::findOneBy(DeletedNote::class, ['uuid' => $public_id], return_null: true)?->getNoteId();
+        } else {
+            $note = DB::findOneBy(self::class, ['id' => (int) $public_id, 'is_local' => true], return_null: true)
+                ?? DB::findOneBy(DeletedNote::class, ['note_id' => (int) $public_id], return_null: true);
+            $id = str_ends_with($note?->getUrl() ?? '', "/object/note/{$public_id}") ? (int) $public_id : null;
+        }
+        return $id ?? throw new NoSuchNoteException();
+    }
+
+    /**
+     * The opposite of idFromPublic
+     *
+     * @throws NotFoundException
+     */
+    public static function uuidFromId(int $id): string
+    {
+        return (DB::findOneBy(self::class, ['id' => $id], return_null: true) ?? DB::findOneBy(DeletedNote::class, ['note_id' => $id]))->getUuid();
+    }
 
     public static function cacheKeys(int $note_id)
     {
@@ -528,6 +583,11 @@ class Note extends Entity
             'object_id'   => $this->getId(),
             'source'      => $source,
         ]));
+        DB::persist(DeletedNote::create([
+            'note_id' => $this->getId(),
+            'uuid'    => $this->getUuid(),
+            'url'     => $this->getIsLocal() ? $this->getUrl() : null,
+        ]));
         DB::remove(DB::findOneBy(self::class, ['id' => $this->id]));
         return $activity;
     }
@@ -549,6 +609,7 @@ class Note extends Entity
             'name'   => 'note',
             'fields' => [
                 'id'              => ['type' => 'serial', 'not null' => true],
+                'uuid'            => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it outside of the database, as it can not be guessed'],
                 'actor_id'        => ['type' => 'int', 'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'one to one', 'not null' => true, 'description' => 'who made the note'],
                 'content'         => ['type' => 'text', 'description' => 'note content'],
                 'content_type'    => ['type' => 'varchar', 'not null' => true, 'default' => 'text/plain', 'length' => 129, 'description' => 'A note can be written in a multitude of formats such as text/plain, text/markdown, application/x-latex, and text/html'],
@@ -566,6 +627,7 @@ class Note extends Entity
                 'modified'        => ['type' => 'timestamp', 'not null' => true, 'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was modified'],
             ],
             'primary key' => ['id'],
+            'unique keys' => ['note_uuid_key' => ['uuid']],
             'indexes'     => [
                 'note_created_id_is_local_idx'    => ['created', 'is_local'],
                 'note_actor_created_idx'          => ['actor_id', 'created'],

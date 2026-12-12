@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\tests;
 
+use App\Entity\Note;
 use App\Core\DB;
 use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
@@ -27,19 +28,20 @@ class PollTest extends GNUsocialTestCase
         $client->request('GET', '/main/poll/new');
         $client->submitForm('Post', ['post_poll[question]' => 'which one?', 'post_poll[option_1]' => 'this', 'post_poll[option_2]' => 'that']);
         $poll = DB::findOneBy(Poll::class, ['question' => 'which one?']);
-        static::assertResponseRedirects("/object/note/{$poll->getNoteId()}");
+        $uuid = Note::uuidFromId($poll->getNoteId());
+        static::assertResponseRedirects("/object/note/{$uuid}");
         static::assertSame(['this', 'that'], $poll->getOptionsArr());
 
         $client->followRedirect();
         $name = "poll_vote_{$poll->getId()}";
         // Each form can only be submitted once
         $other_tab = $client->getCrawler()->selectButton('Vote')->form();
-        $client->request('GET', "/object/note/{$poll->getNoteId()}");
+        $client->request('GET', "/object/note/{$uuid}");
         $client->submitForm('Vote'); // Without choosing anything
         static::assertResponseStatusCodeSame(400);
-        $form = $client->request('GET', "/object/note/{$poll->getNoteId()}")->selectButton('Vote')->form();
+        $form = $client->request('GET', "/object/note/{$uuid}")->selectButton('Vote')->form();
         $client->submit($form, ["{$name}[selection]" => '2']);
-        static::assertResponseRedirects("/object/note/{$poll->getNoteId()}");
+        static::assertResponseRedirects("/object/note/{$uuid}");
         static::assertTrue(PollResponse::exists($poll->getId(), $user->getId()));
         $client->followRedirect();
         static::assertSelectorNotExists('.poll form');

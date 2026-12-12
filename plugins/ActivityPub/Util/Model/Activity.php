@@ -40,6 +40,7 @@ use App\Core\Log;
 use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Entity\Activity as GSActivity;
+use App\Entity\DeletedNote;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoSuchActorException;
@@ -247,7 +248,8 @@ class Activity extends Model
         } catch (NotFoundException) {
             // It seems this object was deleted, refer to it as a Tombstone
             $uri = match ($object->getObjectType()) {
-                'note'  => Router::url('note_view', ['id' => $object->getObjectId()], type: Router::ABSOLUTE_URL),
+                // The one other servers know it by
+                'note'  => DB::findOneBy(DeletedNote::class, ['note_id' => $object->getObjectId()])->getUrl() ?? throw new NotImplementedException(),
                 'actor' => Router::url('actor_view_id', ['id' => $object->getObjectId()], type: Router::ABSOLUTE_URL),
                 default => throw new NotImplementedException(),
             };

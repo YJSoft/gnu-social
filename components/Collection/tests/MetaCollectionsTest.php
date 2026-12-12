@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Component\Collection\tests;
 
+use App\Entity\Note;
 use App\Core\DB;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
@@ -75,7 +76,7 @@ class MetaCollectionsTest extends GNUsocialTestCase
         $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
         $note   = Posting::storeLocalNote($author, 'a bundled note', 'text/plain', locale: 'en')[1];
         $this->login($client, 'some_user');
-        $client->request('GET', "/object/note/{$note->getId()}");
+        $client->request('GET', "/object/note/{$note->getUuid()}");
         $form = $client->getCrawler()->selectButton('Create a new bundle')->form();
         $client->submit($form, [$form->getName() . '[name]' => 'Best ones']);
         static::assertResponseIsSuccessful();
@@ -96,7 +97,8 @@ class MetaCollectionsTest extends GNUsocialTestCase
         $client->followRedirects();
         $this->login($client, 'some_user');
         $link = DB::dql('select l from attachment_to_note l join attachment a with a.id = l.attachment_id where a.filename is not null')[0];
-        $client->request('GET', "/object/note/{$link->getNoteId()}/attachment/{$link->getAttachmentId()}");
+        $uuid = Note::uuidFromId($link->getNoteId());
+        $client->request('GET', "/object/note/{$uuid}/attachment/{$link->getAttachmentId()}");
         static::assertResponseIsSuccessful();
         $form = $client->getCrawler()->selectButton('Create a new collection')->form();
         $client->submit($form, [$form->getName() . '[name]' => 'Pictures']);

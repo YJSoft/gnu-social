@@ -37,12 +37,13 @@ namespace App\Routes;
 
 use App\Controller as C;
 use App\Core\Router;
+use App\Entity\Note as NoteEntity;
 
 abstract class Note
 {
     public const LOAD_ORDER = 40;
     public static function load(Router $r): void
     {
-        $r->connect('note_view', '/object/note/{id<\d+>}', [C\Note::class, 'NoteShow']);
+        $r->connect('note_view', '/object/note/{note_id<' . NoteEntity::PUBLIC_ID_REGEX . '>}', [C\Note::class, 'NoteShow']);
     }
 }

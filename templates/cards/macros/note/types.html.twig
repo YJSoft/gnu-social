@@ -9,12 +9,12 @@
     {% set actor_url = actor.getUrl() %}
     {% set mention = mention(actor) %}
     {% set note_language = note.getNoteLanguageShortDisplay() %}
-    {% set note_anchor = 'note-anchor-' ~ note.getId() %}
+    {% set note_anchor = 'note-anchor-' ~ note.getUuid() %}
 
     <article
             tabindex="0"
             aria-label="{% trans %}A note by actor %nickname%{% endtrans %}"
-            id="{{ 'note-anchor-' ~ note.getId() }}"
+            id="{{ 'note-anchor-' ~ note.getUuid() }}"
             class="h-entry hentry note"
             lang="{{ note.getLanguageLocale() }}">
         {{ block('note_sidebar', 'cards/blocks/note.html.twig') }}
@@ -53,12 +53,12 @@
     {% set actor_uri = actor.getUri() %}
     {% set actor_url = actor.getUrl() %}
     {% set mention = mention(actor) %}
-    {% set note_anchor = 'note-anchor-' ~ note.getId() %}
+    {% set note_anchor = 'note-anchor-' ~ note.getUuid() %}
 
     <article
             tabindex="0"
             aria-label="{% trans %}A note by actor %nickname%{% endtrans %}"
-            id="{{ 'note-compact-anchor-' ~ note.getId() }}"
+            id="{{ 'note-compact-anchor-' ~ note.getUuid() }}"
             class="h-entry hentry note note-compact"
             lang="{{ note.getLanguageLocale() }}">
         {{ block('note_sidebar', 'cards/blocks/note.html.twig') }}

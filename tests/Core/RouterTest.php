@@ -23,6 +23,8 @@ declare(strict_types = 1);
 
 namespace App\Test\Core;
 
+use App\Core\DB;
+use App\Entity\Note;
 use App\Core\Router;
 use App\Util\Common;
 use App\Util\GNUsocialTestCase;
@@ -74,10 +76,11 @@ class RouterTest extends GNUsocialTestCase
     public function testURLGen()
     {
         parent::bootKernel();
+        $note = DB::findBy(Note::class, [], limit: 1)[0];
         static::assertSame(
-            expected: '/object/note/1337/attachment/42/thumbnail/big',
+            expected: "/object/note/{$note->getUuid()}/attachment/42/thumbnail/big",
             actual: Router::url('note_attachment_thumbnail', [
-                'note_id'       => 1337,
+                'note_id'       => $note->getId(),
                 'attachment_id' => 42,
                 'size'          => 'big',
             ]),

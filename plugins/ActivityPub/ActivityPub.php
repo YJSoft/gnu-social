@@ -664,7 +664,7 @@ class ActivityPub extends Plugin
                 $match = []; // Not something of ours, or not with this method
             }
             if (($match['_route'] ?? null) === 'note_view') {
-                return DB::findOneBy(Note::class, ['id' => (int) $match['id']], return_null: true)
+                return DB::findOneBy(Note::class, ['id' => Note::idFromPublic($match['note_id'])], return_null: true)
                     ?? throw new NotFoundException("There's no local note {$resource}.");
             }
         }

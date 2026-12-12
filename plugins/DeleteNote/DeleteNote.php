@@ -148,7 +148,7 @@ class DeleteNote extends NoteHandlerPlugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect(id: 'delete_note_action', uri_path: '/object/note/{note_id<\d+>}/delete', target: Controller\DeleteNote::class);
+        $r->connect(id: 'delete_note_action', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/delete', target: Controller\DeleteNote::class);
 
         return Event::next;
     }
@@ -178,9 +178,9 @@ class DeleteNote extends NoteHandlerPlugin
             ))
             // And has permissions
             && $actor->canModerate($note->getActor())) {
-            $delete_action_url = Router::url('delete_note_action', ['note_id' => $note->getId()]);
+            $delete_action_url = Router::url('delete_note_action', ['note_id' => $note->getUuid()]);
             // There's nothing to go back to when this is the page of the note itself
-            if ($request->attributes->get('_route') !== 'note_view' || (int) $request->attributes->get('id') !== $note->getId()) {
+            if ($request->attributes->get('_route') !== 'note_view' || (int) $request->attributes->get('note_id') !== $note->getId()) {
                 $delete_action_url .= '?from=' . urlencode($request->getRequestUri());
             }
             $actions[] = [

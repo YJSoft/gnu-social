@@ -57,8 +57,8 @@ class Note extends Controller
     /**
      * The page where the note and it's info is shown
      */
-    public function NoteShow(Request $request, int $id)
+    public function NoteShow(Request $request, int $note_id)
     {
-        return $this->note($id, fn ($note) => ['_template' => '/note/view.html.twig', 'note' => $note, 'right_panel_vars' => ['note_id' => $note->getId()]]);
+        return $this->note($note_id, fn ($note) => ['_template' => '/note/view.html.twig', 'note' => $note, 'right_panel_vars' => ['note_id' => $note->getId()]]);
     }
 }

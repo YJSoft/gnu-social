@@ -40,10 +40,10 @@ class Attachment extends Component
 {
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('note_attachment_show', '/object/note/{note_id<\d+>}/attachment/{attachment_id<\d+>}', [C\Attachment::class, 'attachmentShowWithNote']);
-        $r->connect('note_attachment_view', '/object/note/{note_id<\d+>}/attachment/{attachment_id<\d+>}/view', [C\Attachment::class, 'attachmentViewWithNote']);
-        $r->connect('note_attachment_download', '/object/note/{note_id<\d+>}/attachment/{attachment_id<\d+>}/download', [C\Attachment::class, 'attachmentDownloadWithNote']);
-        $r->connect('note_attachment_thumbnail', '/object/note/{note_id<\d+>}/attachment/{attachment_id<\d+>}/thumbnail/{size<big|medium|small>}', [C\Attachment::class, 'attachmentThumbnailWithNote']);
+        $r->connect('note_attachment_show', '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/attachment/{attachment_id<\d+>}', [C\Attachment::class, 'attachmentShowWithNote']);
+        $r->connect('note_attachment_view', '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/attachment/{attachment_id<\d+>}/view', [C\Attachment::class, 'attachmentViewWithNote']);
+        $r->connect('note_attachment_download', '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/attachment/{attachment_id<\d+>}/download', [C\Attachment::class, 'attachmentDownloadWithNote']);
+        $r->connect('note_attachment_thumbnail', '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/attachment/{attachment_id<\d+>}/thumbnail/{size<big|medium|small>}', [C\Attachment::class, 'attachmentThumbnailWithNote']);
         return Event::next;
     }
 

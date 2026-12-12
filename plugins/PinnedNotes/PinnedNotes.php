@@ -58,7 +58,7 @@ class PinnedNotes extends Plugin
     public function onAddRoute(Router $r): EventResult
     {
         // Pin and unpin notes
-        $r->connect(id: 'toggle_note_pin', uri_path: '/object/note/{id<\d+>}/pin', target: [C\PinnedNotes::class, 'togglePin']);
+        $r->connect(id: 'toggle_note_pin', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/pin', target: [C\PinnedNotes::class, 'togglePin']);
         // list of user pins, by id and nickname
         // it's meant to be used by the ActivityPub plugin
         $r->connect(
@@ -130,7 +130,7 @@ class PinnedNotes extends Plugin
         $opts      = ['note_id' => $note->getId(), 'actor_id' => $user->getId()];
         $is_pinned = !\is_null(DB::findOneBy(E\PinnedNotes::class, $opts, return_null: true));
 
-        $router_args = ['id' => $note->getId()];
+        $router_args = ['note_id' => $note->getUuid()];
         $router_type = Router::ABSOLUTE_PATH;
         $action_url  = Router::url('toggle_note_pin', $router_args, $router_type);
         $action_url .= '?from=' . urlencode($request->getRequestUri()); // so we can go back
@@ -139,7 +139,7 @@ class PinnedNotes extends Plugin
             'url'     => $action_url,
             'title'   => $is_pinned ? _m('Unpin this note') : _m('Pin this note'),
             'classes' => 'button-container pin-button-container ' . ($is_pinned ? 'pinned' : ''),
-            'id'      => 'pin-button-container-' . $note->getId(),
+            'id'      => 'pin-button-container-' . $note->getUuid(),
         ];
 
         return Event::next;

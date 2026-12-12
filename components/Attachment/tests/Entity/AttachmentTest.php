@@ -122,9 +122,10 @@ class AttachmentTest extends GNUsocialTestCase
     public function testGetUrl()
     {
         static::bootKernel();
+        $note       = DB::findBy(Note::class, [], limit: 1)[0];
         $attachment = DB::findBy('attachment', ['mimetype' => 'image/png'], limit: 1)[0];
         $id         = $attachment->getId();
-        static::assertSame("/object/note/42/attachment/{$id}/view", $attachment->getUrl(note: 42, type: Router::ABSOLUTE_PATH));
+        static::assertSame("/object/note/{$note->getUuid()}/attachment/{$id}/view", $attachment->getUrl(note: $note->getId(), type: Router::ABSOLUTE_PATH));
     }
 
     public function testMimetype()

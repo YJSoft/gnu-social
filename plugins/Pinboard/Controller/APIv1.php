@@ -244,7 +244,7 @@ class APIv1 extends Controller
             'type'         => Pin::note_type,
             'title'        => $title,
         ]));
-        $note->setUrl(Router::url('note_view', ['id' => $note->getId()], Router::ABSOLUTE_URL));
+        $note->setUrl(Router::url('note_view', ['note_id' => $note->getUuid()], Router::ABSOLUTE_URL));
         $pin->setNoteId($note->getId());
         Conversation::assignLocalConversation($note, null);
         DB::persist($pin);

@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Component\Attachment\tests\Controller;
 
+use App\Entity\Note;
 use App\Core\DB;
 use App\Util\GNUsocialTestCase;
 use Component\Attachment\Entity\Attachment;
@@ -49,7 +50,8 @@ class AttachmentTest extends GNUsocialTestCase
         $client        = static::createClient();
         $attachment_id = DB::findOneBy(Attachment::class, ['filehash' => '5d8ee7ead51a28803b4ee5cb2306a0b90b6ba570f1e5bcc2209926f6ab08e7ea'])->getId();
         $note_id       = DB::findOneBy(AttachmentToNote::class, ['attachment_id' => $attachment_id])->getNoteId();
-        $crawler       = $client->request('GET', "/object/note/{$note_id}/attachment/{$attachment_id}{$suffix}");
+        $uuid          = Note::uuidFromId($note_id);
+        $crawler       = $client->request('GET', "/object/note/{$uuid}/attachment/{$attachment_id}{$suffix}");
     }
 
     public function testAttachmentShow()

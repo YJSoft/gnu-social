@@ -56,11 +56,11 @@ class Favourite extends FeedController
      * @throws RedirectException
      * @throws ServerException
      */
-    public function favouriteAddNote(Request $request, int $id): bool|array
+    public function favouriteAddNote(Request $request, int $note_id): bool|array
     {
         $user               = Common::ensureLoggedIn();
         $actor_id           = $user->getId();
-        $opts               = ['id' => $id];
+        $opts               = ['id' => $note_id];
         $add_favourite_note = DB::findOneBy(Note::class, $opts);
         if (\is_null($add_favourite_note)) {
             throw new NoSuchNoteException();
@@ -80,7 +80,7 @@ class Favourite extends FeedController
         $form_add_to_favourite->handleRequest($request);
 
         if ($form_add_to_favourite->isSubmitted()) {
-            if (!\is_null($activity = \Plugin\Favourite\Favourite::favourNote(note_id: $id, actor_id: $actor_id))) {
+            if (!\is_null($activity = \Plugin\Favourite\Favourite::favourNote(note_id: $note_id, actor_id: $actor_id))) {
                 $actor = Actor::getById($actor_id);
                 foreach ($actor->getSubscribers() as $subscriber) {
                     $target_id = $subscriber->getId();
@@ -93,7 +93,7 @@ class Favourite extends FeedController
                 throw new ClientException(_m('Note already favoured!'));
             }
 
-            $this->redirectBack($id);
+            $this->redirectBack($note_id);
         }
 
         return [
@@ -110,11 +110,11 @@ class Favourite extends FeedController
      * @throws RedirectException
      * @throws ServerException
      */
-    public function favouriteRemoveNote(Request $request, int $id): array
+    public function favouriteRemoveNote(Request $request, int $note_id): array
     {
         $user                  = Common::ensureLoggedIn();
         $actor_id              = $user->getId();
-        $opts                  = ['id' => $id];
+        $opts                  = ['id' => $note_id];
         $remove_favourite_note = DB::findOneBy(Note::class, $opts);
         if (\is_null($remove_favourite_note)) {
             throw new NoSuchNoteException();
@@ -133,7 +133,7 @@ class Favourite extends FeedController
 
         $form_remove_favourite->handleRequest($request);
         if ($form_remove_favourite->isSubmitted()) {
-            if (!\is_null($activity = \Plugin\Favourite\Favourite::unfavourNote(note_id: $id, actor_id: $actor_id))) {
+            if (!\is_null($activity = \Plugin\Favourite\Favourite::unfavourNote(note_id: $note_id, actor_id: $actor_id))) {
                 $actor = Actor::getById($actor_id);
                 foreach ($actor->getSubscribers() as $subscriber) {
                     $target_id = $subscriber->getId();
@@ -146,10 +146,10 @@ class Favourite extends FeedController
                 throw new ClientException(_m('Note already unfavoured!'));
             }
 
-            $this->redirectBack($id);
+            $this->redirectBack($note_id);
         }
 
-        $note = DB::findOneBy(Note::class, ['id' => $id]);
+        $note = DB::findOneBy(Note::class, ['id' => $note_id]);
         return [
             '_template'        => 'favourite/remove_from_favourites.html.twig',
             'note'             => $note,

@@ -87,8 +87,8 @@ class OEmbed extends Controller
         }
 
         $data = match ($match['_route']) {
-            'note_view' => $this->note($this->getNote((int) $match['id'])),
-            'note_attachment_show', 'note_attachment_view' => $this->attachment($this->getNote((int) $match['note_id']), (int) $match['attachment_id']),
+            'note_view' => $this->note($this->getNote($match['note_id'])),
+            'note_attachment_show', 'note_attachment_view' => $this->attachment($this->getNote($match['note_id']), (int) $match['attachment_id']),
             default => throw new ClientException(_m('There is no embed data for that URL.'), 404),
         };
 
@@ -105,9 +105,9 @@ class OEmbed extends Controller
     /**
      * Whoever asks for this is some other site, so only what's public can be shown
      */
-    private function getNote(int $id): Note
+    private function getNote(string $public_id): Note
     {
-        $note = DB::findOneBy(Note::class, ['id' => $id], return_null: true) ?? throw new ClientException(_m('No such note.'), 404);
+        $note = DB::findOneBy(Note::class, ['id' => Note::idFromPublic($public_id)], return_null: true) ?? throw new ClientException(_m('No such note.'), 404);
         if (!$note->isVisibleTo(null)) {
             throw new ClientException(_m('You don\'t have permissions to view this note.'), 401);
         }
@@ -178,7 +178,7 @@ class OEmbed extends Controller
         if ($this->fit($width, $height) !== [$width, $height]) {
             return false; // Thumbnails also have to respect the limits
         }
-        $data['thumbnail_url']    = Router::url('note_attachment_thumbnail', ['note_id' => $note->getId(), 'attachment_id' => $attachment->getId(), 'size' => 'medium'], Router::ABSOLUTE_URL);
+        $data['thumbnail_url']    = Router::url('note_attachment_thumbnail', ['note_id' => $note->getUuid(), 'attachment_id' => $attachment->getId(), 'size' => 'medium'], Router::ABSOLUTE_URL);
         $data['thumbnail_width']  = $width;
         $data['thumbnail_height'] = $height;
         return true;

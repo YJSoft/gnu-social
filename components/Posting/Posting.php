@@ -257,7 +257,7 @@ class Posting extends Component
         }
 
         // Need file and note ids for the next step
-        $note->setUrl(Router::url('note_view', ['id' => $note->getId()], Router::ABSOLUTE_URL));
+        $note->setUrl(Router::url('note_view', ['note_id' => $note->getUuid()], Router::ABSOLUTE_URL));
         if (!empty($content)) {
             Event::handle('ProcessNoteContent', [$note, $content, $content_type, $process_note_content_extra_args]);
         }

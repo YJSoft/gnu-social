@@ -32,7 +32,7 @@ class Posting
         $placeholder = $placeholder_strings[array_rand($placeholder_strings)];
 
         $initial_content = '';
-        Event::handle('PostingInitialContent', [&$initial_content]);
+        Event::handle('PostingInitialContent', [&$initial_content, $request]);
 
         $available_content_types = [
             _m('Plain Text') => 'text/plain',

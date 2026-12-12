@@ -32,6 +32,7 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
+use App\Entity\Note;
 use App\Util\Common;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
@@ -98,6 +99,10 @@ class Router extends Loader
     {
         if ($type === self::RELATIVE_PATH) {
             Log::debug('Requested relative path which is not an absolute path... just saying...');
+        }
+        // Numbers are only for us. See Note::idFromPublic, used when it's requested
+        if (\is_int($args['note_id'] ?? null)) {
+            $args['note_id'] = Note::uuidFromId($args['note_id']);
         }
         return self::$router->generate($id, $args, $type);
     }

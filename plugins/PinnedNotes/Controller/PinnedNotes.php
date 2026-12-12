@@ -60,15 +60,15 @@ class PinnedNotes extends FeedController
         ];
     }
 
-    public function togglePin(Request $request, int $id)
+    public function togglePin(Request $request, int $note_id)
     {
         $user = Common::ensureLoggedIn();
-        $note = DB::findOneBy('note', ['id' => $id]);
+        $note = DB::findOneBy('note', ['id' => $note_id]);
         if ($user->getId() !== $note?->getActorId()) {
             throw new NoSuchNoteException();
         }
 
-        $opts      = ['note_id' => $id, 'actor_id' => $user->getId()];
+        $opts      = ['note_id' => $note_id, 'actor_id' => $user->getId()];
         $is_pinned = !\is_null(DB::findOneBy(E\PinnedNotes::class, $opts, return_null: true));
 
         $form = Form::create([
@@ -81,7 +81,7 @@ class PinnedNotes extends FeedController
         ]);
         $form->handleRequest($request);
         if ($form->isSubmitted()) {
-            $opts = ['note_id' => $id, 'actor_id' => $user->getId()];
+            $opts = ['note_id' => $note_id, 'actor_id' => $user->getId()];
             if ($is_pinned) {
                 $pinned = DB::findOneBy(E\PinnedNotes::class, $opts);
                 DB::remove($pinned);
@@ -90,7 +90,7 @@ class PinnedNotes extends FeedController
             }
             DB::flush();
 
-            $this->redirectBack($id);
+            $this->redirectBack($note_id);
         }
 
         return [

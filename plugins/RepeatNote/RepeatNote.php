@@ -247,7 +247,7 @@ class RepeatNote extends NoteHandlerPlugin
         $is_repeat = !\is_null($note_repeat);
 
         // Generating URL for repeat action route
-        $args              = ['note_id' => !$is_repeat ? $note->getId() : $note_repeat->getRepeatOf()];
+        $args              = ['note_id' => !$is_repeat ? $note->getUuid() : $note_repeat->getRepeatOf()];
         $type              = Router::ABSOLUTE_PATH;
         $repeat_action_url = $is_repeat
             ? Router::url('repeat_remove', $args, $type)
@@ -261,7 +261,7 @@ class RepeatNote extends NoteHandlerPlugin
             'url'     => $repeat_action_url,
             'title'   => $is_repeat ? 'Remove this repeat' : 'Repeat this note!',
             'classes' => "button-container repeat-button-container {$extra_classes}",
-            'note_id' => 'repeat-button-container-' . $note->getId(),
+            'note_id' => 'repeat-button-container-' . $note->getUuid(),
         ];
 
         $actions[] = $repeat_action;
@@ -335,8 +335,8 @@ class RepeatNote extends NoteHandlerPlugin
     public function onAddRoute(Router $r): EventResult
     {
         // Add/remove note to/from repeats
-        $r->connect(id: 'repeat_add', uri_path: '/object/note/{note_id<\d+>}/repeat', target: [Controller\Repeat::class, 'repeatAddNote']);
-        $r->connect(id: 'repeat_remove', uri_path: '/object/note/{note_id<\d+>}/unrepeat', target: [Controller\Repeat::class, 'repeatRemoveNote']);
+        $r->connect(id: 'repeat_add', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/repeat', target: [Controller\Repeat::class, 'repeatAddNote']);
+        $r->connect(id: 'repeat_remove', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/unrepeat', target: [Controller\Repeat::class, 'repeatRemoveNote']);
 
         return Event::next;
     }
