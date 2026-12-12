@@ -223,6 +223,22 @@ class Embed extends Plugin
     }
 
     /**
+     * Stops if the attachment is the image of the preview of one of the links in the note
+     */
+    public function onIsAttachmentInNotePreviews(int $attachment_id, int $note_id): EventResult
+    {
+        $links = DB::dql(
+            <<<'EOF'
+                select count(e.link_id) from Plugin\Embed\Entity\AttachmentEmbed e
+                    join Component\Link\Entity\NoteToLink l with l.link_id = e.link_id
+                where e.attachment_id = :attachment_id and l.note_id = :note_id
+                EOF,
+            ['attachment_id' => $attachment_id, 'note_id' => $note_id],
+        );
+        return (int) $links[0][1] > 0 ? Event::stop : Event::next;
+    }
+
+    /**
      * Perform an oEmbed or OpenGraph lookup for the given $url.
      *
      * Some known hosts are whitelisted with API endpoints where we

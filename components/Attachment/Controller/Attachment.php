@@ -156,7 +156,9 @@ class Attachment extends Controller
 
         // Before anything, two very important things!
         // first: ensure this attachment is associated with this note
-        if (DB::count(AttachmentToNote::class, ['attachment_id' => $attachment->getId(), 'note_id' => $note->getId()]) <= 0) {
+        if (DB::count(AttachmentToNote::class, ['attachment_id' => $attachment->getId(), 'note_id' => $note->getId()]) <= 0
+            // Or with a link in it
+            && Event::handle('IsAttachmentInNotePreviews', [$attachment->getId(), $note->getId()]) !== Event::stop) {
             throw new ClientException(_m('No such attachment.'), 404);
         }
         // second: ensure proper scope
