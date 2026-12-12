@@ -37,6 +37,7 @@ use App\Core\Controller;
 use App\Core\DB;
 use function App\Core\I18n\_m;
 use App\Core\Log;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\ServerException;
 use Exception;
@@ -63,34 +64,63 @@ class Client extends Controller
         Log::debug('OAuth2 Apps: Request content: ', [$body = $request->getContent()]);
         $args = json_decode($body, true);
 
-        if (\is_null($args) || !\array_key_exists('redirect_uris', $args)) {
-            throw new ClientException(_m('Invalid request'), code: 400);
+        if (!\is_array($args)) {
+            // The Mastodon API also accepts forms
+            $args = $request->request->all();
+        }
+        $invalid = fn (string $field) => new ClientException(_m('Invalid or missing parameter: {field}', ['{field}' => $field]), code: 422);
+
+        // Space separated
+        $redirect_uris = $args['redirect_uris'] ?? null;
+        $redirect_uris = \is_array($redirect_uris) ? array_values($redirect_uris) : preg_split('/\s+/', \is_string($redirect_uris) ? $redirect_uris : '', flags: \PREG_SPLIT_NO_EMPTY);
+        if ($redirect_uris === []) {
+            throw $invalid('redirect_uris');
+        }
+        foreach ($redirect_uris as $uri) {
+            // Applications may use their own schemes, but not the ones a browser would execute. Fragments are forbidden by RFC 6749
+            if (!\is_string($uri) || preg_match('/^([a-z][a-z0-9+.\-]*):[^\s#]+$/iD', $uri, $matches) !== 1 || \in_array(mb_strtolower($matches[1]), ['javascript', 'data', 'vbscript', 'file', 'blob', 'about'])) {
+                throw $invalid('redirect_uris');
+            }
+        }
+
+        $client_name = $args['client_name'] ?? null;
+        if (!\is_string($client_name) || ($client_name = trim($client_name)) === '' || mb_strlen($client_name) > 191) {
+            throw $invalid('client_name');
+        }
+
+        $scopes = $args['scopes'] ?? 'read';
+        if (!\is_string($scopes) || preg_match('/^[a-z_:]+( [a-z_:]+)*$/D', $scopes) !== 1) {
+            throw $invalid('scopes');
+        }
+
+        $website = ($args['website'] ?? null) ?: null;
+        if (!\is_null($website) && (!\is_string($website) || !Common::isValidHttpUrl($website))) {
+            throw $invalid('website');
         }
 
         $identifier = hash('md5', random_bytes(16));
         // Random string Length should be between 43 and 128, thus 57
         $secret = hash('sha256', random_bytes(57));
 
-        // TODO more validation
         $client = Entity\Client::create([
             'id'              => $identifier,
             'secret'          => $secret,
             'active'          => true,
             'plain_pcke'      => false,
             'is_confidential' => true,
-            'redirect_uris'   => $args['redirect_uris'],
+            'redirect_uris'   => implode(' ', $redirect_uris),
             'grants'          => 'client_credentials',
-            'scopes'          => $args['scopes'] ?? 'read',
-            'client_name'     => $args['client_name'],
-            'website'         => $args['website'] ?? null,
+            'scopes'          => $scopes,
+            'client_name'     => $client_name,
+            'website'         => $website,
         ]);
         DB::persist($client);
         DB::flush();
 
-        Log::debug('OAuth2 Apps: Created App: ', [$client]);
+        Log::debug('OAuth2 Apps: Created App: ', [$client->getIdentifier()]);
 
         $app_response = [
-            'id'            => 42, // TODO ???
+            'id'            => $client->getIdentifier(), // We have no identifier other than the public one
             'name'          => $client->getName(),
             'website'       => $client->getWebsite(),
             'redirect_uri'  => $client->getRedirectUri(),
@@ -98,9 +128,7 @@ class Client extends Controller
             'client_secret' => $client->getSecret(),
         ];
 
-        Log::debug('OAuth2 Apps: Create App response: ', [$app_response]);
-
         // Success
-        return new JsonResponse($app_response, status: 200, headers: ['content_type' => 'application/json; charset=utf-8']);
+        return new JsonResponse($app_response, status: 200, headers: ['Content-Type' => 'application/json; charset=utf-8']);
     }
 }
