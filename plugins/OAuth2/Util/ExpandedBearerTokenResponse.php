@@ -35,6 +35,7 @@ namespace Plugin\OAuth2\Util;
 use App\Entity\Actor;
 use App\Util\Exception\BugFoundException;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\ResponseTypes\BearerTokenResponse;
 
 class ExpandedBearerTokenResponse extends BearerTokenResponse
@@ -45,7 +46,9 @@ class ExpandedBearerTokenResponse extends BearerTokenResponse
     protected function getExtraParams(AccessTokenEntityInterface $accessToken): array
     {
         return [
-            'me' => Actor::getById((int) $accessToken->getUserIdentifier())->getUri(),
+            'me'         => \is_null($id = $accessToken->getUserIdentifier()) ? null : Actor::getById((int) $id)->getUri(),
+            'scope'      => implode(' ', array_map(fn (ScopeEntityInterface $scope) => $scope->getIdentifier(), $accessToken->getScopes())),
+            'created_at' => time(),
         ];
     }
 }

@@ -35,31 +35,15 @@ namespace Plugin\OAuth2\Repository;
 
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
+use Plugin\OAuth2\Util\Scopes;
 
 class Scope implements ScopeRepositoryInterface
 {
     public function getScopeEntityByIdentifier(string $identifier): ?ScopeEntityInterface
     {
-        $scopes = [
-            'basic' => [
-                'description' => 'Basic details about you',
-            ],
-            'email' => [
-                'description' => 'Your email address',
-            ],
-            'read' => [
-                'description' => 'Read',
-            ],
-            'write' => [
-                'description' => 'Read',
-            ],
-            'follow' => [
-                'description' => 'Read',
-            ],
-        ];
-
-        if (\array_key_exists($identifier, $scopes) === false) {
+        if (!\in_array($identifier, Scopes::all())) {
             return null;
         }
 
@@ -87,6 +71,13 @@ class Scope implements ScopeRepositoryInterface
         ?string $userIdentifier = null,
         ?string $authCodeId = null,
     ): array {
+        // Without permission from anyone, so it can't be more than what it was registered with
+        $allowed = Scopes::split($clientEntity->getScopes());
+        foreach ($scopes as $scope) {
+            if (!Scopes::include($allowed, $scope->getIdentifier())) {
+                throw OAuthServerException::invalidScope($scope->getIdentifier());
+            }
+        }
         return $scopes;
     }
 }

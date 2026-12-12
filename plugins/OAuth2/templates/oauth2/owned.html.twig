@@ -1,0 +1,18 @@
+<div class="oauth2-settings">
+    {% if applications is empty %}
+        <p class="relays-empty">{% trans %}You have not created any application.{% endtrans %}</p>
+    {% else %}
+        <ul class="relays-list">
+            {% for application in applications %}
+                <li>
+                    <div>
+                        <strong>{{ application.getName() }}</strong>
+                        <span class="relays-state">{{ application.getScopes() }}</span>
+                    </div>
+                    <a href="{{ path('oauth2_application_edit', {'id': application.getId()}) }}">{% trans %}Edit{% endtrans %}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <a class="button-primary" href="{{ path('oauth2_application_new') }}">{% trans %}New application{% endtrans %}</a>
+</div>

@@ -1,0 +1,14 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Allow an application{% endtrans %}{% endblock %}
+
+{% block body %}
+    <section class="auth-card">
+        {% if code is null %}
+            <h1>{% trans with {'%name%': client.getName()} %}%name% was not allowed to access your account{% endtrans %}</h1>
+        {% else %}
+            <h1>{% trans with {'%name%': client.getName()} %}Copy this code and paste it in %name%{% endtrans %}</h1>
+            <textarea class="oauth2-code" readonly rows="8" aria-label="{% trans %}Authorization code{% endtrans %}">{{ code }}</textarea>
+        {% endif %}
+    </section>
+{% endblock body %}

@@ -1,0 +1,18 @@
+<div class="oauth2-settings">
+    {% if applications is empty %}
+        <p class="relays-empty">{% trans %}No application has access to your account.{% endtrans %}</p>
+    {% else %}
+        <ul class="relays-list">
+            {% for application in applications %}
+                <li>
+                    <div>
+                        <strong>{% if application.client.getWebsite() is not empty %}<a href="{{ application.client.getWebsite() }}" rel="noopener nofollow ugc">{{ application.client.getName() }}</a>{% else %}{{ application.client.getName() }}{% endif %}</strong>
+                        <span class="relays-state">{{ application.scopes | keys | join(' ') }}</span>
+                        <span class="relays-state">{{ application.since | date('Y-m-d') }}</span>
+                    </div>
+                    <a class="danger" href="{{ path('oauth2_application_revoke', {'id': application.client.getId()}) }}">{% trans %}Remove access{% endtrans %}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

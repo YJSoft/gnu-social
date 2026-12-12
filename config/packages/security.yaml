@@ -19,6 +19,12 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        # Only with a token, never with the cookies of whoever is logged in
+        api:
+            pattern: ^/api/
+            stateless: true
+            provider: local_user
+            custom_authenticators: [App\Security\TokenAuthenticator]
         main:
             lazy: true
             provider: local_user

@@ -841,3 +841,59 @@ span.container-block {
 .admin-links a:hover {
     background: var(--hover);
 }
+
+.oauth2-settings {
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.oauth2-settings .relays-list {
+    margin: 0 0 var(--space-4);
+}
+
+.oauth2-settings .relays-list > li:first-child {
+    border-top: 0;
+}
+
+.oauth2-scopes {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+}
+
+.oauth2-scopes code,
+.oauth2-credentials code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.oauth2-scopes code,
+.oauth2-credentials small {
+    color: var(--muted);
+}
+
+.oauth2-actions form > div[id] {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.oauth2-code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    width: 100%;
+}
+
+.oauth2-credentials dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-4) 0;
+}
+
+.oauth2-credentials dt {
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.oauth2-credentials dd {
+    margin: 0 0 var(--space-3);
+}

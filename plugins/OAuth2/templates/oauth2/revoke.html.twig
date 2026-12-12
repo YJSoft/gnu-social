@@ -1,0 +1,11 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Authorized applications{% endtrans %}{% endblock %}
+
+{% block body %}
+    <section class="auth-card">
+        <h1>{% trans with {'%name%': client.getName()} %}Remove the access of %name%?{% endtrans %}</h1>
+        <p>{% trans %}It will not be able to use your account until you allow it again.{% endtrans %}</p>
+        {{ form(form) }}
+    </section>
+{% endblock body %}

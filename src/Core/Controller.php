@@ -186,6 +186,9 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         Event::handle('OverrideTemplate', [$this->vars, &$template]); // Allow plugins to replace the template used for anything
         unset($this->vars['_template'], $response['_template']);
 
+        $extra_headers = $this->vars['_headers'] ?? [];
+        unset($this->vars['_headers'], $response['_headers']);
+
         $redirect = $this->vars['_redirect'] ?? false;
         $status   = $this->vars['_status'] ?? null;
         unset($this->vars['_status'], $response['_status']);
@@ -227,8 +230,9 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         }
 
         // Set some inoffensive headers to every controller
-        $policy  = "default-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src * blob: data:;";
+        $policy  = $extra_headers['Content-Security-Policy'] ?? "default-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src * blob: data:;";
         $headers = $event->getResponse()->headers;
+        $headers->add($extra_headers);
         foreach ([
             'permissions-policy'        => 'interest-cohort=()',
             'strict-transport-security' => 'max-age=15768000; preload;',

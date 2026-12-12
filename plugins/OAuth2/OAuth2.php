@@ -33,19 +33,24 @@ declare(strict_types = 1);
 
 namespace Plugin\OAuth2;
 
+use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
+use App\Entity\LocalUser;
 use App\Util\Common;
 use DateInterval;
+use DateTime;
 use EventResult;
 use Exception;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
+use League\OAuth2\Server\Grant\ClientCredentialsGrant;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use Plugin\OAuth2\Controller as C;
 use Plugin\OAuth2\Util\ExpandedBearerTokenResponse;
+use Symfony\Component\HttpFoundation\Request;
 use XRD\Element\Link as XRDLink;
 
 /**
@@ -59,6 +64,12 @@ class OAuth2 extends Plugin
     public const OAUTH_REQUEST_TOKEN_REL                     = 'http://apinamespace.org/oauth/request_token';
     public const OAUTH_ACCESS_TOKEN_REL                      = 'http://apinamespace.org/oauth/access_token';
     public const OAUTH_AUTHORIZE_REL                         = 'http://apinamespace.org/oauth/authorize';
+    /** Where the token that a request to the API was made with is */
+    public const TOKEN_ATTRIBUTE = '_oauth2_token';
+
+    /** The applications of Mastodon expect them to be valid until they're revoked */
+    public const TOKEN_YEARS = 10;
+
     private static ?AuthorizationServer $authorization_server = null;
 
     public static function version(): string
@@ -86,15 +97,21 @@ class OAuth2 extends Plugin
             responseType: new ExpandedBearerTokenResponse(),
         );
 
+        self::$authorization_server->setDefaultScope('read');
+        $validity = new DateInterval('P' . self::TOKEN_YEARS . 'Y');
+        $refresh  = new RefreshTokenGrant(new Repository\RefreshToken);
+        $refresh->setRefreshTokenTTL($validity);
         self::$authorization_server->enableGrantType(
-            new AuthCodeGrant(
+            $code = new AuthCodeGrant(
                 new Repository\AuthCode,
                 new Repository\RefreshToken,
                 new DateInterval('PT10M'), // How long authorization codes are valid for
             ),
-            new DateInterval('PT1H'),
+            $validity,
         );
-        self::$authorization_server->enableGrantType(new RefreshTokenGrant(new Repository\RefreshToken), new DateInterval('PT1H'));
+        $code->setRefreshTokenTTL($validity);
+        self::$authorization_server->enableGrantType($refresh, $validity);
+        self::$authorization_server->enableGrantType(new ClientCredentialsGrant(), $validity); // On behalf of no one
         return self::$authorization_server;
     }
 
@@ -110,6 +127,49 @@ class OAuth2 extends Plugin
         $r->connect('oauth2_client', '/oauth/client', C\Client::class, ['http-methods' => ['POST']]);
         $r->connect('oauth2_authorize', '/oauth/authorize', C\Authorize::class);
         $r->connect('oauth2_token', '/oauth/token', C\Token::class);
+        $r->connect('oauth2_revoke', '/oauth/revoke', [C\Token::class, 'revoke'], ['http-methods' => ['POST']]);
+        $r->connect('oauth2_metadata', '/.well-known/oauth-authorization-server', [C\Token::class, 'metadata']);
+        $r->connect('oauth2_mastodon_api_verify_app', '/api/v1/apps/verify_credentials', [C\Client::class, 'verifyCredentials'], ['http-methods' => ['GET']]);
+        $r->connect('oauth2_application_new', '/settings/applications/new', [C\Applications::class, 'create']);
+        $r->connect('oauth2_application_edit', '/settings/applications/{id<[0-9a-f]+>}', [C\Applications::class, 'edit']);
+        $r->connect('oauth2_application_revoke', '/settings/applications/{id<[0-9a-f]+>}/revoke', [C\Applications::class, 'revoke']);
+        return Event::next;
+    }
+
+    /**
+     * Who the token in a request to the API belongs to
+     */
+    public function onAuthenticateToken(string $id, Request $request, ?LocalUser &$user): EventResult
+    {
+        $token = DB::findOneBy(Entity\AccessToken::class, ['id' => $id], return_null: true);
+        if (\is_null($token) || $token->getRevoked() || $token->getExpiry() < new DateTime()
+            || \is_null((new Repository\Client)->getClientEntity($token->getClientId()))) {
+            return Event::next;
+        }
+        $request->attributes->set(self::TOKEN_ATTRIBUTE, $token);
+        $user = \is_null($token->getUserId()) ? null : DB::findOneBy(LocalUser::class, ['id' => $token->getUserId()], return_null: true);
+        return Event::stop;
+    }
+
+    /**
+     * @param SettingsTabsType $tabs
+     */
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
+    {
+        if ($section === 'api') {
+            $tabs[] = [
+                'title'      => 'Your applications',
+                'desc'       => 'Create applications that use the API of this site, compatible with the one of Mastodon',
+                'id'         => 'settings-oauth2-applications',
+                'controller' => C\Applications::owned(),
+            ];
+            $tabs[] = [
+                'title'      => 'Authorized applications',
+                'desc'       => 'See and remove the applications that have access to your account',
+                'id'         => 'settings-oauth2-authorized',
+                'controller' => C\Applications::authorized(),
+            ];
+        }
         return Event::next;
     }
 

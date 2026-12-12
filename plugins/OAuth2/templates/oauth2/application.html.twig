@@ -1,0 +1,31 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{{ client is null ? 'New application' | trans : client.getName() }}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{{ client is null ? 'New application' | trans : client.getName() }}</h1></header>
+    {% if client is not null %}
+        <section class="page-section oauth2-credentials">
+            <p>{% trans %}Never share these with anyone. Whoever has the access token can use your account.{% endtrans %}</p>
+            <dl>
+                <dt>{% trans %}Client key{% endtrans %}</dt>
+                <dd><code>{{ client.getId() }}</code></dd>
+                <dt>{% trans %}Client secret{% endtrans %}</dt>
+                <dd><code>{{ client.getSecret() }}</code></dd>
+                <dt>{% trans %}Your access token{% endtrans %}</dt>
+                <dd>{% if token is null %}{% trans %}It was revoked. Regenerate it to get another.{% endtrans %}{% else %}<code>{{ token.getId() }}</code> <small>{{ token.getTokenScopes() }}</small>{% endif %}</dd>
+            </dl>
+            {{ form(regenerate) }}
+        </section>
+    {% endif %}
+    <section class="page-section">
+        {% if client is not null %}<p>{% trans %}If you change what it can do, regenerate the access token. Others that use the application have to allow it again.{% endtrans %}</p>{% endif %}
+        {{ form(form) }}
+    </section>
+    {% if client is not null %}
+        <section class="page-section">
+            <p>{% trans %}Deleting the application also removes its access to the accounts of everyone who allowed it.{% endtrans %}</p>
+            {{ form(delete) }}
+        </section>
+    {% endif %}
+{% endblock body %}

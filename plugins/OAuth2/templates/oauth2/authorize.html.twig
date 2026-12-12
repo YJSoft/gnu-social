@@ -1,0 +1,24 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Allow an application{% endtrans %}{% endblock %}
+
+{% block body %}
+    <section class="auth-card">
+        <h1>{% trans with {'%name%': client.getName()} %}Allow %name% to access your account?{% endtrans %}</h1>
+        <p>
+            {% if client.getWebsite() is not empty %}<a href="{{ client.getWebsite() }}" rel="noopener nofollow ugc">{{ client.getWebsite() }}</a>{% endif %}
+            {% trans with {'%account%': mention(actor)} %}You are logged in as %account%.{% endtrans %}
+        </p>
+        <p>{% trans %}It will be able to:{% endtrans %}</p>
+        <ul class="oauth2-scopes">
+            {% for scope, description in scopes %}
+                <li>{{ description | trans }} <code>{{ scope }}</code></li>
+            {% endfor %}
+        </ul>
+        <p class="help-text">
+            {% if host is not null %}{% trans with {'%host%': host} %}After that you will go to %host%.{% endtrans %}{% endif %}
+            {% trans %}Only allow applications you trust. You can remove its access at any time in your settings.{% endtrans %}
+        </p>
+        <div class="oauth2-actions">{{ form(form) }}</div>
+    </section>
+{% endblock body %}
