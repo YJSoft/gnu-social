@@ -16,6 +16,7 @@ use App\Entity\Actor;
 use App\Entity\Feed;
 use App\Entity\LocalUser;
 use App\Util\Common;
+use App\Util\Exception\ClientException;
 use App\Util\Exception\DuplicateFoundException;
 use App\Util\Exception\EmailException;
 use App\Util\Exception\EmailTakenException;
@@ -98,6 +99,11 @@ class Security extends Controller
         // \App\Core\Security $authenticator,
         // UserAuthenticatorInterface $user_authenticator,
     ): array|Response {
+        // `site.closed: true`, or any `site.register_type` other than public, disables registration
+        if (Common::config('site', 'closed') || Common::config('site', 'register_type') !== 'public') {
+            throw new ClientException(_m('Registration is not open on this site.'), 403);
+        }
+
         $form = Form::create(
             [
                 ['nickname', TextType::class, [
