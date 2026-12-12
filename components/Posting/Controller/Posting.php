@@ -22,11 +22,21 @@ use Symfony\Component\HttpFoundation\Request;
 class Posting extends Controller
 {
     /**
+     * A page just to write a note, where there's no timeline to do it from
+     *
+     * @return ControllerResultType|RedirectResponse
+     */
+    public function onGet(Request $request): array|RedirectResponse
+    {
+        return $this->onPost($request);
+    }
+
+    /**
      * @return ControllerResultType|RedirectResponse
      */
     public function onPost(Request $request): array|RedirectResponse
     {
-        $actor = Common::actor();
+        $actor = Common::ensureLoggedIn()->getActor();
         $form  = Form\Posting::create($request);
 
         $form->handleRequest($request);
@@ -74,6 +84,13 @@ class Posting extends Controller
             return [
                 '_template'    => 'posting/form.html.twig',
                 '_status'      => Response::HTTP_UNPROCESSABLE_ENTITY,
+                'page_title'   => _m('Post a note'),
+                'posting_form' => $form->createView(),
+            ];
+        }
+        if ($request->getMethod() === 'GET') {
+            return [
+                '_template'    => 'posting/form.html.twig',
                 'page_title'   => _m('Post a note'),
                 'posting_form' => $form->createView(),
             ];
