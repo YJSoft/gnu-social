@@ -227,6 +227,24 @@ class Explorer
             return true; // Nothing to add.
         }
 
+        // The document must be the one of the actor it claims to be, otherwise get it from the claimed id
+        if (($res['type'] ?? null) !== 'OrderedCollection' && ($id = $res['id'] ?? null) !== $uri) {
+            if (!\is_string($id) || !Common::isValidHttpUrl($id) || ActivityPub::sameAuthority($id, Common::config('site', 'url') ?? 'https://' . Common::config('site', 'server'))) {
+                return false;
+            }
+            if ($this->grabKnownActor($id)) {
+                return true;
+            }
+            $response = $this->get($id, $on_behalf_of);
+            if (!HTTPClient::statusCodeIsOkay($response)) {
+                return false;
+            }
+            $res = json_decode($response->getContent(), true);
+            if (($res['id'] ?? null) !== $id) {
+                return false;
+            }
+        }
+
         if ($res['type'] === 'OrderedCollection') { // It's a potential collection of actors!!!
             Log::debug('ActivityPub Explorer: Found a collection of actors for ' . $uri);
             $this->travelCollection($res['first'], $on_behalf_of);

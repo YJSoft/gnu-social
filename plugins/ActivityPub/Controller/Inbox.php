@@ -73,9 +73,8 @@ class Inbox extends Controller
             Log::error('ActivityPub Error Answer: ' . ($json = json_encode(['error' => $m, 'exception' => var_export($e, true)])));
             if (\is_null($e)) {
                 return new TypeResponse($json, 400);
-            } else {
-                throw $e;
             }
+            return new TypeResponse(json_encode(['error' => $m]), 400);
         };
         $path = Router::url('activitypub_inbox', type: Router::ABSOLUTE_PATH);
 
@@ -135,6 +134,18 @@ class Inbox extends Controller
             return $error(json_encode($signatureData, \JSON_PRETTY_PRINT));
         }
 
+        // The signature has to cover what we rely on, or it could be reused for something else
+        $signed = explode(' ', mb_strtolower($signatureData['headers']));
+        foreach (['(request-target)', 'host', 'date', 'digest'] as $required) {
+            if (!\in_array($required, $signed)) {
+                return $error("The signature must cover {$required}.");
+            }
+        }
+        $date = strtotime($headers['date'] ?? '');
+        if ($date === false || abs(time() - $date) > 12 * 3600) {
+            return $error('Expired or invalid Date header.');
+        }
+
         [$verified, /*$headers*/] = HTTPSignature::verify($actor_public_key, $signatureData, $headers, $path, $body);
 
         // If the signature fails verification the first time, update profile as it might have changed public key
@@ -144,6 +155,9 @@ class Inbox extends Controller
                 if (\is_null($res)) {
                     return $error('Invalid remote actor (null response).');
                 }
+                if ((json_decode($res, true)['id'] ?? null) !== $ap_actor->getUri()) {
+                    return $error('Invalid remote actor (id mismatch).');
+                }
             } catch (Exception $e) {
                 return $error('Invalid remote actor.', $e);
             }
@@ -152,6 +166,7 @@ class Inbox extends Controller
             } catch (Exception $e) {
                 return $error('Failed to update remote actor information.', $e);
             }
+            $actor_public_key = $activitypub_rsa->getPublicKey(); // it may have been rotated
 
             [$verified, /*$headers*/] = HTTPSignature::verify($actor_public_key, $signatureData, $headers, $path, $body);
         }

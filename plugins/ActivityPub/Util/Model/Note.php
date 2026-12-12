@@ -117,6 +117,9 @@ class Note extends Model
 
         $source    = $options['source'] ?? 'ActivityPub';
         $type_note = \is_string($json) ? self::jsonToType($json) : $json;
+        if (!ActivityPub::sameAuthority($type_note->get('id'), $type_note->get('attributedTo'))) {
+            throw new Exception('The author of this note has no authority over its id.');
+        }
         $actor_id  = null;
         $actor     = null;
         $to        = $type_note->has('to') ? (\is_string($type_note->get('to')) ? [$type_note->get('to')] : $type_note->get('to')) : [];

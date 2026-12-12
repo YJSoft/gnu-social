@@ -90,15 +90,28 @@ class Activity extends Model
         // Find Actor and Object
         $actor       = Explorer::getOneFromUri($type_activity->get('actor'));
         $type_object = $type_activity->get('object');
+        $embedded    = !\is_string($type_object);
         if (\is_string($type_object)) {
             if (Common::isValidHttpUrl($type_object)) { // Retrieve it
                 $type_object = ActivityPub::getObjectByUri($type_object, try_online: true);
             } else {
                 $type_object = Type::fromJson($type_object);
+                $embedded    = true;
             }
         }
+        if ($type_activity->has('id') && !empty($type_activity->get('id')) && !ActivityPub::sameAuthority($type_activity->get('id'), $type_activity->get('actor'))) {
+            throw new Exception('The actor has no authority over this activity.');
+        }
+        if ($type_object instanceof AbstractObject && $embedded && (
+            !ActivityPub::sameAuthority($type_object->get('id'), $type_activity->get('actor'))
+            || \in_array($type_object->get('type'), ['Person', 'Group', 'Organization', 'Application', 'Service'])
+        )) {
+            // Anyone can write anything in an embedded object, so get it from its origin
+            $type_object = \in_array($type_object->get('type'), ['Person', 'Group', 'Organization', 'Application', 'Service'])
+                ? Explorer::getOneFromUri($type_object->get('id'))
+                : ActivityPub::getObjectByUri($type_object->get('id'), try_online: true);
+        }
         if ($type_object instanceof AbstractObject) { // Encapsulated, if we have it locally, prefer it
-            // TODO: Test authority of activity over object
             try {
                 $type_object = ActivityPub::getObjectByUri($type_object->get('id'), try_online: false);
             } catch (Exception $e) {

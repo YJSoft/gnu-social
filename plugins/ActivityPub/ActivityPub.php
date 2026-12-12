@@ -530,6 +530,19 @@ class ActivityPub extends Plugin
     }
 
     /**
+     * Whether two URIs belong to the same host, i.e. whether one may speak for the other
+     */
+    public static function sameAuthority(mixed $a, mixed $b): bool
+    {
+        if (!\is_string($a) || !\is_string($b)) {
+            return false;
+        }
+        $a = parse_url($a, \PHP_URL_HOST);
+        $b = parse_url($b, \PHP_URL_HOST);
+        return !empty($a) && !empty($b) && mb_strtolower($a) === mb_strtolower($b);
+    }
+
+    /**
      * Get a Note from ActivityPub URI, if it doesn't exist, attempt to fetch it
      * This should only be necessary internally.
      *
@@ -600,7 +613,11 @@ class ActivityPub extends Plugin
                 } elseif (!HTTPClient::statusCodeIsOkay($response)) { // If it is unavailable
                     throw new Exception('Non Ok Status Code for given Object id.');
                 } else {
-                    return Model::jsonToType($response->getContent());
+                    $type = Model::jsonToType($response->getContent());
+                    if (!self::sameAuthority($type->get('id'), $response->getInfo('url'))) {
+                        throw new Exception('Remote object claims an id from another host.');
+                    }
+                    return $type;
                 }
             }
         }
