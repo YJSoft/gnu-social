@@ -69,8 +69,8 @@ PHP 라이브러리는 [Composer](https://getcomposer.org)가 설치합니다. �
 
 ## 설치
 
-[Debian·Arch Linux 패키지](docs/administrator/src/install/packages.md)나
-[Docker](docs/administrator/src/install/docker_shell.md)로 설치하는 것이 가장 쉽습니다. 직접 설치하려면, 데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/administrator/src/install/bin-configure.md)을 작성했다면 요약은
+[Debian apt 저장소·Arch Linux 패키지](docs/administrator/src/install/packages.md)나
+[Docker 이미지](docs/administrator/src/install/docker_image.md)로 설치하는 것이 가장 쉽습니다. 직접 설치하려면, 데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/administrator/src/install/bin-configure.md)을 작성했다면 요약은
 다음과 같습니다.
 
 ```sh
@@ -85,7 +85,9 @@ php bin/console app:install --operator=administrator --email=admin@example.net
 | | |
 | --- | --- |
 | [Docker 없이 설치](docs/administrator/src/install/no_docker_shell.md) | 패키지, PHP-FPM, 데이터베이스, 설정 |
-| [Docker로 설치](docs/administrator/src/install/docker_shell.md) | `bin/configure` 사용. 실시간 갱신은 포함되지 않으며 시험이 덜 되었습니다 |
+| [패키지로 설치](docs/administrator/src/install/packages.md) | Debian(apt 저장소)과 Arch Linux |
+| [Docker 이미지로 설치](docs/administrator/src/install/docker_image.md) | 파일 두 개와 `docker compose`만 사용 |
+| [소스와 Docker로 설치](docs/administrator/src/install/docker_shell.md) | `bin/configure` 사용. 코드를 고치거나 일부만 컨테이너로 쓸 때 |
 | [웹 서버](docs/administrator/src/install/no_docker_shell.md#web-server) | Apache와 nginx 설정 예시 |
 | [큐](docs/administrator/src/queue.md) | **필수**: 실행하지 않으면 연합도 알림도 동작하지 않습니다 |
 | [실시간 갱신](docs/administrator/src/streaming.md) | 선택: 새로고침 없이 새 글 표시 |

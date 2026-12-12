@@ -72,8 +72,8 @@ of each plugin. These are used from our own forks:
 
 ## Installation
 
-The easiest ways are the [packages for Debian and Arch Linux](docs/administrator/src/install/packages.md) and
-[Docker](docs/administrator/src/install/docker_shell.md). Without them, in short, once there's a database and [`.env.local` and `social.local.yaml`](docs/administrator/src/install/bin-configure.md)
+The easiest ways are the [repository for Debian and the package for Arch Linux](docs/administrator/src/install/packages.md)
+and the [Docker image](docs/administrator/src/install/docker_image.md). Without them, in short, once there's a database and [`.env.local` and `social.local.yaml`](docs/administrator/src/install/bin-configure.md)
 are written:
 
 ```sh
@@ -88,7 +88,9 @@ The domain can't be changed later, since other servers identify people by it. Th
 | | |
 | --- | --- |
 | [Installation without Docker](docs/administrator/src/install/no_docker_shell.md) | Packages, PHP-FPM, database and configuration |
-| [Installation with Docker](docs/administrator/src/install/docker_shell.md) | With `bin/configure`. Streaming isn't included, and it's less tested |
+| [Installation with packages](docs/administrator/src/install/packages.md) | In Debian, with its repository for apt, and in Arch Linux |
+| [Installation with the Docker image](docs/administrator/src/install/docker_image.md) | With `docker compose` and two files |
+| [Installation with Docker from the code](docs/administrator/src/install/docker_shell.md) | With `bin/configure`, to change the code or use only some containers |
 | [Web server](docs/administrator/src/install/no_docker_shell.md#web-server) | Examples for Apache and nginx |
 | [Queue](docs/administrator/src/queue.md) | **Required**: without it nothing is federated nor notified |
 | [Streaming](docs/administrator/src/streaming.md) | Optional, to show what's new without reloading |

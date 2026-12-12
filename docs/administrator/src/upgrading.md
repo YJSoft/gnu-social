@@ -3,7 +3,8 @@
 Upgrading is strongly recommended to stay up to date with security fixes
 and new features. Make a [backup](./backups.md) first.
 
-With [docker](./install/docker_shell.md#upgrading) and the [packages](./install/packages.md#upgrading) it's different.
+With the [packages](./install/packages.md#upgrading), the [docker image](./install/docker_image.md#upgrading) and
+[docker from the code](./install/docker_shell.md#upgrading) it's different.
 Otherwise, as the user that owns the files:
 
 ```sh

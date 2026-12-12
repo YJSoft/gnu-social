@@ -6,10 +6,26 @@ Debian 13 and Arch Linux.
 
 ## Getting them
 
-They're in the artifacts of the [last run](https://github.com/YJSoft/gnu-social/actions/workflows/packages.yml?query=branch%3Av3)
-of the tests, for which you have to be logged in to GitHub. Or make them yourself.
+### Debian 12 and 13
 
-In Debian:
+There's a repository for `apt`, which is updated with each change that passes the tests. As root:
+
+```sh
+apt install ca-certificates curl
+curl -fsSL -o /etc/apt/keyrings/gnu-social.gpg https://yjsoft.github.io/gnu-social/apt/gnu-social.gpg
+. /etc/os-release
+cat > /etc/apt/sources.list.d/gnu-social.sources <<EOF
+Types: deb
+URIs: https://yjsoft.github.io/gnu-social/apt
+Suites: ${VERSION_CODENAME}
+Components: main
+Signed-By: /etc/apt/keyrings/gnu-social.gpg
+EOF
+apt update
+apt install gnu-social
+```
+
+It only has the last version. To make the package yourself instead:
 
 ```sh
 apt install build-essential composer debhelper git unzip
@@ -18,7 +34,7 @@ dist/debian/build.sh
 apt install ./gnu-social_*.deb
 ```
 
-In Arch Linux:
+### Arch Linux
 
 ```sh
 git clone -b v3 https://github.com/YJSoft/gnu-social.git && cd gnu-social/dist/arch
@@ -66,5 +82,6 @@ After changing `env` or `php.d` by hand, run `gnu-social-setup --upgrade`.
 
 ## Upgrading
 
-Make a [backup](../backups.md) and install the new package in the same way. The database is upgraded and the services
+Make a [backup](../backups.md) and then, in Debian, run `apt update && apt upgrade`. In Arch Linux make and install the
+package again. The database is upgraded and the services
 restarted automatically. If the database wasn't available at that time, run `gnu-social-setup --upgrade` later.

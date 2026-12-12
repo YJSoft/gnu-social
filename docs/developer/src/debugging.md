@@ -60,9 +60,12 @@ Every commit that is pushed, in any branch, is checked by [GitHub Actions](https
 | Workflow | What it does |
 | --- | --- |
 | `tests.yml` | Static analysis: the syntax, PHPStan, the coding style, the templates, the configuration, the shell scripts and known vulnerabilities in the dependencies. And the tests, with the oldest and newest versions of PHP, several of PostgreSQL, and with and without Redis |
-| `docker.yml` | Installs it with docker as `bin/configure` does, uses it and upgrades it. And runs the tests in the containers for development |
-| `packages.yml` | Makes the packages for Debian 12, Debian 13 and Arch Linux, and installs, uses, upgrades and removes them |
-| `docs.yml` | Publishes this documentation, only for `v3` |
+| `docker.yml` | Installs it with docker as `bin/configure` does, uses it and upgrades it. The same with the image that has everything, which is then published in [GitHub Packages](https://github.com/YJSoft/gnu-social/pkgs/container/gnu-social), only for `v3`. And runs the tests in the containers for development |
+| `packages.yml` | Makes the packages for Debian 12, Debian 13 and Arch Linux, and installs, uses, upgrades and removes them. And makes a repository for `apt` with a temporary key and installs from it |
+| `pages.yml` | When `packages.yml` ends, publishes this documentation and the repository for `apt`, only for `v3` |
+
+The repository is signed with the key in the `APT_SIGNING_KEY` secret of the `github-pages` environment. If it's replaced,
+everyone who uses the repository has to download the new one.
 
 The installations are checked by `tests/smoke.py`, which logs in, posts a note with a photo and asks for what other
 servers do. To try it with your own, use one that's only for tests:

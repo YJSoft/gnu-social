@@ -1,5 +1,8 @@
 # Docker Installation
 
+This is for changing the code, or for having only some of the services in containers. Otherwise, it's easier to use the
+[image with everything](./docker_image.md).
+
 ## Installation with Docker
 
 This installation method requires
@@ -73,7 +76,7 @@ the dependencies and creates the tables. The site answers with an error until th
 To use the [commands](../configuration.md), run them in the `php` service as its user:
 
 ```sh
-docker compose exec -u www-data php php bin/console app:user --password administrator
+docker compose exec php social console app:user --password administrator
 ```
 
 ## Upgrading
