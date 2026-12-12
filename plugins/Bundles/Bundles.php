@@ -22,6 +22,16 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles;
 
+use App\Core\Event;
+use App\Core\Router;
+use App\Entity\Feed;
+use App\Entity\LocalUser;
+use App\Entity\Note;
+use App\Util\Nickname;
+use EventResult;
+use function App\Core\I18n\_m;
+use Plugin\Bundles\Controller\BundleCollection as BundleCollectionController;
+
 use App\Core\DB;
 use App\Core\Modules\Plugin;
 use App\Entity\Actor;
@@ -51,7 +61,7 @@ class Bundles extends Plugin
         DB::persist($column);
         DB::persist(BundleCollectionEntry::create(args: [
             'note_id'            => $vars['vars']['note_id'],
-            'blog_collection_id' => $column->getId(),
+            'bundle_collection_id' => $column->getId(),
         ]));
     }
 
@@ -62,19 +72,13 @@ class Bundles extends Plugin
      */
     protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
-        return DB::dql(<<<'EOF'
-            DELETE FROM \Plugin\BlogCollections\Entity\BlogCollectionEntry AS entry
-            WHERE entry.note_id = :note_id
-            AND entry.blog_collection_id IN (
-                SELECT blog.id FROM \Plugin\BlogCollections\Entity\BlogCollection AS blog
-                WHERE blog.actor_id = :user_id
-                  AND blog.id IN (:ids)
-            )
-            EOF, [
-            'note_id' => $vars['vars']['note_id'],
-            'user_id' => $owner->getId(),
-            'ids'     => $items,
-        ]);
+        foreach (DB::findBy(BundleCollectionEntry::class, [
+            'note_id'              => $vars['vars']['note_id'],
+            'bundle_collection_id' => array_values(array_intersect($items, $collections)), // Only the ones owned by this user
+        ]) as $entry) {
+            DB::remove($entry);
+        }
+        return true;
     }
 
     /**
@@ -89,7 +93,7 @@ class Bundles extends Plugin
             if (\in_array($id, $collections)) {
                 DB::persist(BundleCollectionEntry::create(args: [
                     'note_id'            => $vars['vars']['note_id'],
-                    'blog_collection_id' => $id,
+                    'bundle_collection_id' => $id,
                 ]));
             }
         }
@@ -100,38 +104,55 @@ class Bundles extends Plugin
      */
     protected function shouldAddToRightPanel(Actor $user, array $vars, Request $request): bool
     {
-        // TODO: Implement shouldAddToRightPanel() method.
-        return false;
+        return $vars['path'] === 'note_view' && isset($vars['vars']['note_id']);
     }
 
     /**
-     * FIXME incompatible return type
-     *
      * @param null|array<string, mixed> $vars
      *
-     * @return BundleCollection[]|int[]
+     * @return ($ids_only is true ? int[] : BundleCollection[])
      */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {
-        if (\is_null($vars)) {
-            $res = DB::findBy(BundleCollection::class, ['actor_id' => $owner->getId()]);
-        } else {
-            $res = DB::dql(
-                <<<'EOF'
-                    SELECT entry.blog_collection_id FROM \Plugin\BlogCollections\Entity\BlogCollectionEntry AS entry
-                    INNER JOIN \Plugin\BlogCollections\Entity\BlogCollection AS blog_collection
-                    WITH blog_collection.id = entry.attachment_collection_id
-                    WHERE entry.note_id = :note_id AND blog_collection.actor_id = :id
-                    EOF,
-                [
-                    'id'      => $owner->getId(),
-                    'note_id' => $vars['vars']['note_id'],
-                ],
-            );
+        $qb = DB::createQueryBuilder()->select('c')->from(BundleCollection::class, 'c')
+            ->where('c.actor_id = :actor_id')->setParameter('actor_id', $owner->getId());
+        if (!\is_null($vars)) {
+            $qb->andWhere('c.id IN (SELECT e.bundle_collection_id FROM ' . BundleCollectionEntry::class . ' e WHERE e.note_id = :note_id)')
+                ->setParameter('note_id', $vars['vars']['note_id']);
         }
-        if (!$ids_only) {
-            return $res;
+        $collections = $qb->getQuery()->getResult();
+        return $ids_only ? array_map(fn (BundleCollection $c) => $c->getId(), $collections) : $collections;
+    }
+
+    public function onAddRoute(Router $r): EventResult
+    {
+        $r->connect('bundles_view_by_actor_id', '/actor/{id<\d+>}/bundles', [BundleCollectionController::class, 'collectionsViewByActorId']);
+        $r->connect('bundles_view_by_nickname', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/bundles', [BundleCollectionController::class, 'collectionsViewByActorNickname']);
+        $r->connect('bundle_notes_view_by_actor_id', '/actor/{id<\d+>}/bundles/{cid<\d+>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByActorId']);
+        $r->connect('bundle_notes_view_by_nickname', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/bundles/{cid<\d+>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByNickname']);
+        return Event::next;
+    }
+
+    public function onCreateDefaultFeeds(int $actor_id, LocalUser $user, int &$ordering): EventResult
+    {
+        DB::persist(Feed::create([
+            'actor_id' => $actor_id,
+            'url'      => Router::url($route = 'bundles_view_by_nickname', ['nickname' => $user->getNickname()]),
+            'route'    => $route,
+            'title'    => _m('Bundles'),
+            'ordering' => $ordering++,
+        ]));
+        return Event::next;
+    }
+
+    /**
+     * Deleted notes are no longer in any bundle
+     */
+    public function onNoteDeleteRelated(Note &$note, Actor $actor): EventResult
+    {
+        foreach (DB::findBy(BundleCollectionEntry::class, ['note_id' => $note->getId()]) as $entry) {
+            DB::remove($entry);
         }
-        return array_map(fn ($x) => $x['blog_collection_id'], $res);
+        return Event::next;
     }
 }

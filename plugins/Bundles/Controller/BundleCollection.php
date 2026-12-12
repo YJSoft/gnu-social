@@ -23,6 +23,10 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles\Controller;
 
+use App\Util\Exception\ClientException;
+use function App\Core\I18n\_m;
+use Plugin\Bundles\Entity\BundleCollectionEntry;
+
 use App\Core\DB;
 use App\Core\Router;
 use Component\Collection\Util\Controller\MetaCollectionController;
@@ -33,37 +37,32 @@ use Plugin\Bundles\Entity\BundleCollection as BundleCollectionEntity;
  */
 class BundleCollection extends MetaCollectionController
 {
+    protected const SLUG         = 'bundle';
+    protected const PLURAL_SLUG  = 'bundles';
+    protected string $page_title = 'Bundles';
+
     public function getCollectionUrl(int $owner_id, ?string $owner_nickname, int $collection_id): string
     {
         if (\is_null($owner_nickname)) {
             return Router::url(
-                'collection_notes_view_by_actor_id',
+                'bundle_notes_view_by_actor_id',
                 ['id' => $owner_id, 'cid' => $collection_id],
             );
         }
         return Router::url(
-            'collection_notes_view_by_nickname',
+            'bundle_notes_view_by_nickname',
             ['nickname' => $owner_nickname, 'cid' => $collection_id],
         );
     }
 
-    // FIXME
     public function getCollectionItems(int $owner_id, int $collection_id): array
     {
-        [$notes] = DB::dql(
-            <<<'EOF'
-                SELECT notice FROM \Plugin\BlogCollections\Entity\BlogCollectionEntry AS entry
-                LEFT JOIN \App\Entity\Actor AS actor
-                    WITH entry.actor_id = :owner_id
-                LEFT JOIN \App\Entity\Note AS notice
-                    WITH entry.note_id = notice.id
-                WHERE entry.blog_collection_id = :collection_id
-                EOF,
-            ['collection_id' => $collection_id, 'owner_id' => $owner_id],
-        );
         return [
-            '_template'  => 'BlogCollections/collection_entry_view.html.twig',
-            'bare_notes' => array_values($notes),
+            '_template' => 'collection/notes.html.twig',
+            'notes'     => $this->queryNotes(
+                'note.id IN (SELECT entry.note_id FROM ' . BundleCollectionEntry::class . ' entry WHERE entry.bundle_collection_id = :bundle_id)',
+                ['bundle_id' => $collection_id],
+            ),
         ];
     }
 
@@ -74,10 +73,11 @@ class BundleCollection extends MetaCollectionController
 
     public function getCollectionBy(int $owner_id, int $collection_id): BundleCollectionEntity
     {
-        return DB::findOneBy(BundleCollectionEntity::class, ['id' => $collection_id]);
+        return DB::findOneBy(BundleCollectionEntity::class, ['id' => $collection_id, 'actor_id' => $owner_id], return_null: true)
+            ?? throw new ClientException(_m('No such bundle.'), 404);
     }
 
-    public function createCollection(int $owner_id, string $name): bool
+    public function createCollection(int $owner_id, string $name, array $data = []): bool
     {
         DB::persist(BundleCollectionEntity::create([
             'name'     => $name,
@@ -85,5 +85,18 @@ class BundleCollection extends MetaCollectionController
         ]));
 
         return true;
+    }
+
+    public function setCollectionName(int $actor_id, ?string $actor_nickname, BundleCollectionEntity $collection, string $name): void
+    {
+        $collection->setName($name);
+    }
+
+    public function removeCollection(int $actor_id, ?string $actor_nickname, BundleCollectionEntity $collection): void
+    {
+        foreach (DB::findBy(BundleCollectionEntry::class, ['bundle_collection_id' => $collection->getId()]) as $entry) {
+            DB::remove($entry);
+        }
+        DB::remove($collection);
     }
 }

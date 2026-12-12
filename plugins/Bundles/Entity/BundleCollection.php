@@ -29,7 +29,7 @@ use App\Core\Entity;
  * BlogCollection Entity
  *
  * @package  GNUsocial
- * @category BlogCollectionsPlugin
+ * @category BundlesPlugin
  *
  * @author    Eliseu Amaro <mail@eliseuama.ro>
  * @copyright 2022 Free Software Foundation, Inc http://www.fsf.org
@@ -82,10 +82,10 @@ class BundleCollection extends Entity
     public static function schemaDef(): array
     {
         return [
-            'name'   => 'blog_collection',
+            'name'   => 'bundle_collection',
             'fields' => [
-                'id'       => ['type' => 'serial', 'not null' => true, 'description' => 'Unique Blog identifier'],
-                'name'     => ['type' => 'varchar', 'length' => 255, 'not null' => true, 'description' => 'A Blog Collection name, used to categorize Blog entries'],
+                'id'       => ['type' => 'serial', 'not null' => true, 'description' => 'Unique Bundle identifier'],
+                'name'     => ['type' => 'varchar', 'length' => 255, 'not null' => true, 'description' => 'The name of this Bundle, used to categorize notes'],
                 'actor_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'one to many', 'not null' => true, 'description' => 'Foreign key to actor table, the original author of this Collection'],
             ],
             'primary key'  => ['id'],

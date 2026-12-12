@@ -29,7 +29,7 @@ use App\Core\Entity;
  * BlogCollectionEntry Entity
  *
  * @package  GNUsocial
- * @category BlogCollectionsPlugin
+ * @category BundlesPlugin
  *
  * @author    Eliseu Amaro <mail@eliseuama.ro>
  * @copyright 2022 Free Software Foundation, Inc http://www.fsf.org
@@ -41,7 +41,7 @@ class BundleCollectionEntry extends Entity
     // @codeCoverageIgnoreStart
     private int $id;
     private int $note_id;
-    private int $blog_collection_id;
+    private int $bundle_collection_id;
 
     public function setId(int $id): self
     {
@@ -65,15 +65,15 @@ class BundleCollectionEntry extends Entity
         return $this->note_id;
     }
 
-    public function setBlogCollectionId(int $blog_collection_id): self
+    public function setBundleCollectionId(int $bundle_collection_id): self
     {
-        $this->blog_collection_id = $blog_collection_id;
+        $this->bundle_collection_id = $bundle_collection_id;
         return $this;
     }
 
-    public function getBlogCollectionId(): int
+    public function getBundleCollectionId(): int
     {
-        return $this->blog_collection_id;
+        return $this->bundle_collection_id;
     }
 
     // @codeCoverageIgnoreEnd
@@ -82,16 +82,16 @@ class BundleCollectionEntry extends Entity
     public static function schemaDef(): array
     {
         return [
-            'name'   => 'blog_collection_entry',
+            'name'   => 'bundle_collection_entry',
             'fields' => [
                 'id'                 => ['type' => 'serial', 'not null' => true, 'description' => 'unique identifier'],
-                'note_id'            => ['type' => 'int', 'foreign key' => true, 'target' => 'Note.id', 'multiplicity' => 'one to one', 'not null' => true, 'description' => 'Foreign key to note table, since a Blog entry is really just a Note with a higher text limit'],
-                'blog_collection_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'BlogCollection.id', 'multiplicity' => 'one to one', 'not null' => true, 'description' => 'Foreign key to blog_collection table, indicates what category/collection this Blog entry is a part of'],
+                'note_id'            => ['type' => 'int', 'foreign key' => true, 'target' => 'Note.id', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'Foreign key to note table'],
+                'bundle_collection_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'BundleCollection.id', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'Foreign key to bundle_collection table, indicates what Bundle this note is a part of'],
             ],
             'primary key'  => ['id'],
             'foreign keys' => [
                 'note_id_to_id_fkey'            => ['note', ['note_id' => 'id']],
-                'blog_collection_id_to_id_fkey' => ['blog_collection', ['blog_collection_id' => 'id']],
+                'bundle_collection_id_to_id_fkey' => ['bundle_collection', ['bundle_collection_id' => 'id']],
             ],
         ];
     }
