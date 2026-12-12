@@ -27,6 +27,7 @@ use App\Core\DB;
 use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Formatting;
+use Symfony\Component\Yaml\Yaml;
 use App\Util\GNUsocialTestCase;
 use InvalidArgumentException;
 use Jchook\AssertThrows\AssertThrows;
@@ -35,54 +36,52 @@ class AdminTest extends GNUsocialTestCase
 {
     use AssertThrows;
 
-    // TODO: fix functionality and restore test
-//    private function test(array $setting, callable $get_value)
-//    {
-//        $client = static::createClient();
-//        $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'admin']));
-//        copy(INSTALLDIR . '/social.local.yaml', INSTALLDIR . '/social.local.yaml.orig');
-//        $old   = Common::config(...$setting);
-//        $value = $get_value();
-//        $client->request('GET', '/panel');
-//        $crawler = $client->submitForm('Set site setting', [
-//            'save_admin[setting]' => implode(':', $setting),
-//            // False gets converted to "", which HTTP doesn't send, so we get null on the other side
-//            'save_admin[value]' => $value == false ? 'false' : Formatting::toString($value),
-//        ]);
-//        static::assertSame($value, Common::config(...$setting));
-//        // $client->request('GET', '/panel');
-//        $crawler = $client->submitForm('Set site setting', [
-//            'save_admin[setting]' => implode(':', $setting),
-//            'save_admin[value]'   => Formatting::toString($old),
-//        ]);
-//        static::assertSame($old, Common::config(...$setting));
-//        rename(INSTALLDIR . '/social.local.yaml.orig', INSTALLDIR . '/social.local.yaml');
-//    }
-//
-//    public function testSiteString()
-//    {
-//        $this->test(['attachments', 'dir'], fn () => Common::config('storage', 'dir') . 'foo' . \DIRECTORY_SEPARATOR);
-//    }
-//
-//    public function testSiteInt()
-//    {
-//        $this->test(['attachments', 'file_quota'], fn () => 8388608); // 1MB in bits
-//    }
-//
-//    public function testSiteArray()
-//    {
-//        $this->test(['plugins', 'core'], fn () => ['some plugin', 'some other']);
-//    }
-//
-//    public function testSiteBoolTrue()
-//    {
-//        $this->test(['attachments', 'uploads'], fn () => true);
-//    }
-//
-//    public function testSiteBoolFalse()
-//    {
-//        $this->test(['attachments', 'sanitize'], fn () => false);
-//    }
+    private function doTest(array $setting, string $input, mixed $expected)
+    {
+        $client   = static::createClient();
+        $file     = INSTALLDIR . '/social.local.yaml';
+        $original = file_get_contents($file);
+        $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'admin']));
+        $old = Common::config(...$setting);
+        try {
+            $client->request('GET', '/panel');
+            $client->submitForm('Set site setting', [
+                'save_admin[setting]' => implode(':', $setting),
+                'save_admin[value]'   => $input,
+            ]);
+            $this->assertResponseIsSuccessful();
+            static::assertSame($expected, Yaml::parseFile($file)['parameters']['locals']['gnusocial'][$setting[0]][$setting[1]]);
+        } finally {
+            file_put_contents($file, $original);
+            @unlink($file . '.orig');
+            Common::setConfig($setting[0], $setting[1], $old, transient: true);
+        }
+    }
+
+    public function testSiteString()
+    {
+        $this->doTest(['attachments', 'dir'], '/tmp/123/', '/tmp/123/');
+    }
+
+    public function testSiteInt()
+    {
+        $this->doTest(['attachments', 'file_quota'], '8388608', 8388608);
+    }
+
+    public function testSiteArray()
+    {
+        $this->doTest(['nickname', 'featured'], 'someone, someone_else', ['someone', 'someone_else']);
+    }
+
+    public function testSiteBoolTrue()
+    {
+        $this->doTest(['attachments', 'uploads'], 'true', true);
+    }
+
+    public function testSiteBoolFalse()
+    {
+        $this->doTest(['attachments', 'sanitize'], 'false', false);
+    }
 
     public function testSiteInvalidSection()
     {

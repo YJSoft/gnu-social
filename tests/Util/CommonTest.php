@@ -36,37 +36,32 @@ use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Security as SSecurity;
+use Symfony\Component\Yaml\Yaml;
 
 class CommonTest extends GNUsocialTestCase
 {
     use AssertThrows;
 
-    // TODO: fix functionality and restore test
-//    public function testSetConfig()
-//    {
-//        $conf = ['test' => ['hydrogen' => 'helium']];
-//        $cb   = $this->createMock(ContainerBagInterface::class);
-//        static::assertTrue($cb instanceof ContainerBagInterface);
-//        $cb->method('get')
-//            ->willReturnMap([['gnusocial', $conf], ['gnusocial_defaults', $conf]]);
-//        Common::setupConfig($cb);
-//
-//        if ($exists = file_exists(INSTALLDIR . '/social.local.yaml')) {
-//            copy(INSTALLDIR . '/social.local.yaml', INSTALLDIR . '/social.local.yaml.orig_test');
-//        } else {
-//            touch(INSTALLDIR . '/social.local.yaml');
-//        }
-//
-//        static::assertSame('helium', Common::config('test', 'hydrogen'));
-//        Common::setConfig('test', 'hydrogen', 'lithium');
-//        static::assertSame('lithium', Common::config('test', 'hydrogen'));
-//        static::assertSame($conf, Common::getConfigDefaults());
-//
-//        unlink(INSTALLDIR . '/social.local.yaml.orig');
-//        if ($exists) {
-//            rename(INSTALLDIR . '/social.local.yaml.orig_test', INSTALLDIR . '/social.local.yaml');
-//        }
-//    }
+    public function testSetConfig()
+    {
+        static::bootKernel();
+        $file     = INSTALLDIR . '/social.local.yaml';
+        $original = file_get_contents($file);
+        $old      = Common::config('site', 'brought_by');
+        try {
+            Common::setConfig('site', 'brought_by', 'lithium');
+            static::assertSame('lithium', Common::config('site', 'brought_by'));
+            $yaml = Yaml::parseFile($file);
+            static::assertSame('lithium', $yaml['parameters']['locals']['gnusocial']['site']['brought_by']);
+            // Other settings are kept
+            static::assertSame(Yaml::parse($original)['parameters']['locals']['gnusocial']['site']['server'], $yaml['parameters']['locals']['gnusocial']['site']['server']);
+            static::assertNull(Common::getConfigDefaults()['site']['brought_by']);
+        } finally {
+            file_put_contents($file, $original);
+            @unlink($file . '.orig');
+            Common::setConfig('site', 'brought_by', $old, transient: true);
+        }
+    }
 
     public function testSetRequestAndRoute()
     {

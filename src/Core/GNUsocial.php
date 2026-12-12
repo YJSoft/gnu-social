@@ -251,36 +251,28 @@ class GNUsocial implements EventSubscriberInterface
 
         // Load .local
         $loader->load($local_file);
-        $locals = $container->getParameter('locals');
+        $locals = $container->getParameter('locals') ?? [];
         $container->getParameterBag()->remove('locals');
 
         // Load normal config
         $loader->load(INSTALLDIR . '/social' . Kernel::CONFIG_EXTS, 'glob');
         $defaults = $container->getParameter('gnusocial');
+        $config   = array_replace_recursive($defaults, $locals['gnusocial'] ?? []);
 
-        // Load module config
-        $module_configs = ModuleManager::configureContainer($container, $loader);
-
-        // Merge parameter $from with values already set in $to
-        $merge_local_config = static function ($from, $to = null) use ($container, $locals) {
-            $to ??= $from;
-            $wrapper = $container->hasParameter($to) ? $container->getParameter($to) : [];
-            $content = [$from => $container->getParameter($from)];
-            $container->getParameterBag()->remove($from);
-            $locals  = $locals[$from] ?? [];
-            $configs = array_replace_recursive($wrapper, $content, $locals);
-            $container->setParameter($to, $configs);
-        };
-
-        // Override and merge any of the previous settings from the locals
-        if (\is_array($locals)) {
-            $merge_local_config('gnusocial');
-            foreach ($module_configs as $mod => $type) {
-                $loader->load(INSTALLDIR . \PATH_SEPARATOR . $type . \PATH_SEPARATOR . ucfirst($mod) . 'config' . Kernel::CONFIG_EXTS, 'glob');
-                $defaults[$mod] = $container->getParameter($mod);
-                $merge_local_config($mod, $type); // TODO likely broken
-            }
+        // Load module config. It's available both as `Common::config($module, ...)` and as properties of the
+        // module (see Module::loadConfig) and may be overridden as either `locals.gnusocial.$module` or `locals.$module`
+        $by_type = ['components' => [], 'plugins' => []];
+        foreach (ModuleManager::configureContainer($container, $loader) as $mod => $type) {
+            $module_defaults = $container->getParameter($mod);
+            $container->getParameterBag()->remove($mod);
+            $defaults[$mod]       = array_replace_recursive($module_defaults, $defaults[$mod] ?? []);
+            $config[$mod]         = array_replace_recursive($defaults[$mod], $locals['gnusocial'][$mod] ?? [], $locals[$mod] ?? []);
+            $by_type[$type][$mod] = array_intersect_key($config[$mod], $module_defaults);
         }
+        foreach ($by_type as $type => $modules) {
+            $container->setParameter($type, $modules);
+        }
+        $container->setParameter('gnusocial', $config);
         $container->setParameter('gnusocial_defaults', $defaults);
     }
 

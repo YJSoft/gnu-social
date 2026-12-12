@@ -35,11 +35,13 @@ declare(strict_types = 1);
 namespace App\Util;
 
 use App\Core\I18n\I18n;
+use function App\Core\I18n\_m;
 use App\Core\Router;
 use App\Core\Security;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Util\Exception\NoLoggedInUser;
+use App\Util\Exception\ServerException;
 use Component\Language\Entity\Language;
 use Egulias\EmailValidator\EmailValidator;
 use Egulias\EmailValidator\Validation\RFCValidation as RFCEmailValidation;
@@ -113,10 +115,36 @@ abstract class Common
     {
         self::$config[$section][$setting] = $value;
         if (!$transient) {
-            $diff = self::arrayDiffRecursive(self::$config, self::$defaults);
-            $yaml = (new Yaml\Dumper(indentation: 2))->dump(['parameters' => ['locals' => ['gnusocial' => $diff]]], Yaml\Yaml::DUMP_OBJECT_AS_MAP);
-            rename(INSTALLDIR . '/social.local.yaml', INSTALLDIR . '/social.local.yaml.orig');
-            file_put_contents(INSTALLDIR . '/social.local.yaml', $yaml);
+            // Only touch the setting that changed, and replace the file atomically
+            $file   = INSTALLDIR . '/social.local.yaml';
+            $locals = file_exists($file) ? (Yaml\Yaml::parseFile($file) ?? []) : [];
+            $locals['parameters']['locals']['gnusocial'][$section][$setting] = $value;
+            $yaml = (new Yaml\Dumper(indentation: 2))->dump($locals, inline: 8);
+            $temp = $file . '.' . bin2hex(random_bytes(4));
+            if (file_put_contents($temp, $yaml) === false) {
+                throw new ServerException(_m('Could not write the configuration file.'));
+            }
+            if (file_exists($file)) {
+                chmod($temp, fileperms($file) & 0o777);
+                copy($file, $file . '.orig');
+                chmod($file . '.orig', fileperms($file) & 0o777);
+            }
+            rename($temp, $file);
+            self::invalidateContainer();
+        }
+    }
+
+    /**
+     * The configuration is part of the compiled container, which isn't checked for freshness in production, so
+     * remove it in order for the next request to rebuild it
+     */
+    private static function invalidateContainer(): void
+    {
+        foreach (glob(INSTALLDIR . '/var/cache/' . ($_ENV['APP_ENV'] ?? 'prod') . '/App_Kernel*Container.php') ?: [] as $container) {
+            if (\function_exists('opcache_invalidate')) {
+                opcache_invalidate($container, force: true);
+            }
+            @unlink($container);
         }
     }
 

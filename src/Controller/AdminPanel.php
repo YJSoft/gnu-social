@@ -75,45 +75,22 @@ class AdminPanel extends Controller
             $data = $form->getData();
             if ($form->isValid() && \array_key_exists('setting', $data)) {
                 [$section, $setting] = explode(':', $data['setting']);
-                if (!isset($defaults[$section]) && !isset($defaults[$section][$setting])) {
+                if (!\array_key_exists($section, $defaults) || !\array_key_exists($setting, $defaults[$section])) {
                     // @codeCoverageIgnoreStart
                     throw new ClientException(_m('The supplied field doesn\'t exist'));
                     // @codeCoverageIgnoreEnd
                 }
 
-                $value = null;
-                foreach ([
-                    'int' => \FILTER_VALIDATE_INT,
-                    'bool' => \FILTER_VALIDATE_BOOL,
-                    'string' => [fn ($v) => mb_strstr($v, ',') === false, fn ($v) => $v],
-                    'array' => [fn ($v) => mb_strstr($v, ',') !== false, function ($v) { Formatting::toArray($v, $v); return $v; }],
-                ] as $type => $validator) {
-                    if (!\is_array($validator)) {
-                        $value = filter_var($data['value'], $validator, \FILTER_NULL_ON_FAILURE);
-                        if ($value !== null) {
-                            break;
-                        }
-                    } else {
-                        [$check, $convert] = $validator;
-                        if ($check($data['value'])) {
-                            $value = $convert($data['value']);
-                        }
-                    }
-                }
-
-                $default = $defaults[$section][$setting];
-
-                // Sanity check
-                if (\gettype($default) === \gettype($value)) {
-                    $old_value = Common::config($section, $setting);
-                    Common::setConfig($section, $setting, $value);
-                    return [
-                        '_template' => 'config/admin.html.twig',
-                        'form'      => $form->createView(),
-                        'old_value' => Formatting::toString($old_value),
-                        'default'   => Formatting::toString($default),
-                    ];
-                }
+                $default   = $defaults[$section][$setting];
+                $value     = self::parseValue($data['value'] ?? '', $default);
+                $old_value = Common::config($section, $setting);
+                Common::setConfig($section, $setting, $value);
+                return [
+                    '_template' => 'config/admin.html.twig',
+                    'form'      => $form->createView(),
+                    'old_value' => self::showValue($old_value),
+                    'default'   => self::showValue($default),
+                ];
             } else {
                 // @codeCoverageIgnoreStart
                 throw new InvalidFormException();
@@ -125,5 +102,36 @@ class AdminPanel extends Controller
             '_template' => 'config/admin.html.twig',
             'form'      => $form->createView(),
         ];
+    }
+
+    /**
+     * Convert the user input to the type of the setting, which is the one of its default value
+     *
+     * @throws ClientException if it isn't valid
+     */
+    private static function parseValue(string $input, mixed $default): mixed
+    {
+        $value = match (get_debug_type($default)) {
+            'bool'  => filter_var($input, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE),
+            'int'   => filter_var($input, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE),
+            'float' => filter_var($input, \FILTER_VALIDATE_FLOAT, \FILTER_NULL_ON_FAILURE),
+            'array' => Formatting::toArray($input, $list) ? $list : null,
+            // Without a default there's no type to go by
+            'null'  => filter_var($input, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE) ?? (\in_array($input, ['true', 'false']) ? $input === 'true' : $input),
+            default => $input,
+        };
+        if (\is_null($value)) {
+            throw new ClientException(_m('The given value isn\'t valid, this setting is of type {type}', ['{type}' => get_debug_type($default)]));
+        }
+        return $value;
+    }
+
+    private static function showValue(mixed $value): string
+    {
+        return match (true) {
+            \is_bool($value)  => $value ? 'true' : 'false',
+            \is_array($value) => implode(', ', array_map(fn ($v) => \is_scalar($v) ? (string) $v : json_encode($v), $value)),
+            default           => (string) $value,
+        };
     }
 }
