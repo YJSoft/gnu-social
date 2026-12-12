@@ -200,23 +200,6 @@ class Oomox extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public function resetTheme(bool $is_light)
-    {
-        if ($is_light) {
-            $this->colour_background_hard_light = '#ffffff';
-            $this->colour_background_card_light = '#f5f5f6';
-            $this->colour_foreground_light      = '#17171a';
-            $this->colour_border_light          = '#e3e3e6';
-            $this->colour_accent_light          = '#a22430';
-        } else {
-            $this->colour_background_hard_dark = '#131316';
-            $this->colour_background_card_dark = '#1d1d21';
-            $this->colour_foreground_dark      = '#ececef';
-            $this->colour_border_dark          = '#303036';
-            $this->colour_accent_dark          = '#f2808a';
-        }
-    }
-
     public static function schemaDef(): array
     {
         return [

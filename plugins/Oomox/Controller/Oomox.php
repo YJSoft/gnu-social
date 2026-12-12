@@ -27,6 +27,7 @@ use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
+use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\NoLoggedInUser;
@@ -132,6 +133,24 @@ class Oomox
     }
 
     /**
+     * Store the colours of one of the themes, without changing the ones of the other
+     *
+     * @param null|array<string, mixed> $data The submitted colours, or null to go back to the default ones
+     */
+    private static function save(LocalUser $user, ?array $data, string $theme): void
+    {
+        $fields = array_map(fn ($colour) => "colour_{$colour}_{$theme}", ['foreground', 'background_hard', 'background_card', 'border', 'accent']);
+        $values = \is_null($data) ? array_fill_keys($fields, null) : array_intersect_key($data, array_flip($fields));
+        // Not the one from the cache, as changes to that wouldn't be stored
+        [$oomox, $is_update] = EntityOomox::checkExistingAndCreateOrUpdate(['actor_id' => $user->getId(), ...$values], find_by_keys: ['actor_id']);
+        if (!$is_update) {
+            DB::persist($oomox);
+        }
+        DB::flush();
+        Cache::delete(PluginOomox::cacheKey($user));
+    }
+
+    /**
      * Handles Light theme settings tab
      *
      * @throws NoLoggedInUser
@@ -140,8 +159,7 @@ class Oomox
      */
     public static function oomoxSettingsLight(Request $request): array
     {
-        $user     = Common::ensureLoggedIn();
-        $actor_id = $user->getId();
+        $user = Common::ensureLoggedIn();
 
         $current_oomox_settings = PluginOomox::getEntity($user);
         $form_light             = self::getOomoxForm($current_oomox_settings, true);
@@ -150,30 +168,7 @@ class Oomox
         if ($form_light->isSubmitted() && $form_light->isValid()) {
             /** @var SubmitButton $reset_button */
             $reset_button = $form_light->get('colour_reset_light');
-            if ($reset_button->isClicked()) {
-                $current_oomox_settings?->resetTheme(true);
-            } else {
-                $data                   = $form_light->getData();
-                $current_oomox_settings = EntityOomox::create(
-                    [
-                        'actor_id'                     => $actor_id,
-                        'colour_foreground_light'      => $data['colour_foreground_light'],
-                        'colour_background_hard_light' => $data['colour_background_hard_light'],
-                        'colour_background_card_light' => $data['colour_background_card_light'],
-                        'colour_border_light'          => $data['colour_border_light'],
-                        'colour_accent_light'          => $data['colour_accent_light'],
-                    ],
-                );
-            }
-
-            if ($current_oomox_settings) {
-                if ($reset_button->isClicked()) {
-                    DB::remove(EntityOomox::getByPK($actor_id));
-                } else {
-                    DB::persist($current_oomox_settings);
-                }
-                DB::flush();
-            }
+            self::save($user, $reset_button->isClicked() ? null : $form_light->getData(), 'light');
             throw new RedirectException();
         }
 
@@ -189,42 +184,16 @@ class Oomox
      */
     public static function oomoxSettingsDark(Request $request): array
     {
-        $user     = Common::ensureLoggedIn();
-        $actor_id = $user->getId();
+        $user = Common::ensureLoggedIn();
 
         $current_oomox_settings = PluginOomox::getEntity($user);
         $form_dark              = self::getOomoxForm($current_oomox_settings, false);
 
         $form_dark->handleRequest($request);
         if ($form_dark->isSubmitted() && $form_dark->isValid()) {
-            $reset_button = $form_dark->get('colour_reset_dark');
             /** @var SubmitButton $reset_button */
-            if ($reset_button->isClicked()) {
-                $current_oomox_settings?->resetTheme(false);
-            } else {
-                $data                   = $form_dark->getData();
-                $current_oomox_settings = EntityOomox::create(
-                    [
-                        'actor_id'                    => $actor_id,
-                        'colour_foreground_dark'      => $data['colour_foreground_dark'],
-                        'colour_background_hard_dark' => $data['colour_background_hard_dark'],
-                        'colour_background_card_dark' => $data['colour_background_card_dark'],
-                        'colour_border_dark'          => $data['colour_border_dark'],
-                        'colour_accent_dark'          => $data['colour_accent_dark'],
-                    ],
-                );
-            }
-
-            if ($current_oomox_settings) {
-                if ($reset_button->isClicked()) {
-                    DB::remove(EntityOomox::getByPK($actor_id));
-                } else {
-                    DB::persist($current_oomox_settings);
-                }
-                DB::flush();
-            }
-
-            Cache::delete(PluginOomox::cacheKey($user));
+            $reset_button = $form_dark->get('colour_reset_dark');
+            self::save($user, $reset_button->isClicked() ? null : $form_dark->getData(), 'dark');
             throw new RedirectException();
         }
 
