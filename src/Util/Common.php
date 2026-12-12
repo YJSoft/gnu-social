@@ -336,7 +336,7 @@ abstract class Common
             && !\is_null(self::$request?->headers)
             && self::$request->headers->has('accept-language')
         ) {
-            return Language::getByLocale(I18n::clientPreferredLanguage(self::$request->headers->get('accept-language')));
+            return Language::getByLocale(I18n::clientPreferredLanguage(self::$request->headers->get('accept-language')) ?: self::config('site', 'language'));
         }
         return Language::getByLocale(self::config('site', 'language'));
     }

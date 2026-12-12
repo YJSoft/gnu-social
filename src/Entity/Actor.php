@@ -430,8 +430,8 @@ class Actor extends Entity
                     a.nickname = :nickname
                     EOF,
                 ['nickname' => $nickname, 'actor_id' => $this->getId()],
-                ['limit'    => 1],
-            )[0] ?? null,
+                ['limit' => 1],
+            ),
         );
     }
 
