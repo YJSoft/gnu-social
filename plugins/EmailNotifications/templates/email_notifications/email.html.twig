@@ -1,0 +1,12 @@
+<p>{{ subject }}</p>
+{% if note is not null %}
+
+<blockquote>{{ note.getContent() }}</blockquote>
+
+<p><a href="{{ note.getUrl() }}">{{ note.getUrl() }}</a></p>
+{% else %}
+
+<p><a href="{{ actor.getUrl() }}">{{ actor.getUrl() }}</a></p>
+{% endif %}
+
+<p>{{ 'You can change which emails you receive in your settings at {site_name}.' | trans({'{site_name}': site_name}) }}</p>

@@ -108,7 +108,8 @@ class Notification extends Component
      */
     public function onQueueNotificationLocal(Actor $sender, Activity $activity, Actor $target, ?string $reason, array &$retry_args): EventResult
     {
-        // TODO: use https://symfony.com/doc/current/notifier.html
+        // Plugins may deliver it through other means, according to the preferences of $target
+        Event::handle('DeliverNotificationLocal', [$sender, $activity, $target, $reason]);
         return Event::stop;
     }
 
