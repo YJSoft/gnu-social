@@ -160,11 +160,11 @@ class GNUsocial implements EventSubscriberInterface
      */
     public function initialize(): void
     {
+        if (!\is_null($this->request)) {
+            Common::setRequest($this->request); // There can be more than one, in the same process
+        }
         if (!$this->initialized) {
             Common::setupConfig($this->config);
-            if (!\is_null($this->request)) {
-                Common::setRequest($this->request);
-            }
             Log::setLogger($this->logger);
             Event::setDispatcher($this->event_dispatcher);
             I18n::setTranslator($this->translator);
@@ -196,8 +196,8 @@ class GNUsocial implements EventSubscriberInterface
     {
         $this->request = $event->getRequest();
 
-        // Save the target path, so we can redirect back after logging in
-        if (!(!$event->isMainRequest() || $this->request->isXmlHttpRequest() || Common::isRoute(['login', 'register', 'logout']))) {
+        // Save the target path, so we can redirect back after logging in. Applications don't, and have no use for a session
+        if (!(!$event->isMainRequest() || $this->request->isXmlHttpRequest() || Common::isRoute(['login', 'register', 'logout']) || str_starts_with($this->request->getPathInfo(), '/api/'))) {
             $this->saveTargetPath($this->request->getSession(), 'main', $this->request->getBaseUrl());
         }
 

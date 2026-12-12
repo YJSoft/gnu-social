@@ -9,7 +9,6 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
-use Functional as F;
 use Symfony\Component\Dotenv\Dotenv;
 
 require \dirname(__DIR__) . '/vendor/autoload.php';
@@ -59,12 +58,9 @@ if ($is_new = !\in_array($name, $tmpConnection->createSchemaManager()->listDatab
 }
 $tmpConnection->close();
 
-$services = F\map(
-    (new \ReflectionClass(GNUsocial::class))->getMethod('__construct')->getParameters(),
-    fn ($p) => $container->get((string) $p->getType()),
-);
 global $GNUSOCIAL;
-$GNUSOCIAL = new GNUsocial(...$services);
+// The same one that requests use, or everything would be registered twice
+$GNUSOCIAL = $container->get(GNUsocial::class);
 
 if ($is_new) {
     $em         = $container->get(EntityManagerInterface::class);
