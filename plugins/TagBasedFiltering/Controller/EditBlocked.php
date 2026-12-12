@@ -108,12 +108,16 @@ class EditBlocked extends Controller
             $new_tag       = Tag::sanitize($data['tag']);
             $language      = $user->getActor()->getTopLanguage()->getLocale();
             $canonical_tag = Tag::canonicalTag($new_tag, $language);
-            DB::persist($block_class::create([
+            // Different tags can have the same canonical one, and only one of them can be blocked
+            [$block, $is_update] = $block_class::checkExistingAndCreateOrUpdate([
                 'blocker'       => $user->getId(),
                 'tag'           => $new_tag,
                 'canonical'     => $canonical_tag,
                 'use_canonical' => $data['use-canon'],
-            ]));
+            ], find_by_keys: ['blocker', 'canonical']);
+            if (!$is_update) {
+                DB::persist($block);
+            }
             DB::flush();
             throw new RedirectException;
         }
