@@ -23,26 +23,38 @@ declare(strict_types = 1);
 
 namespace App\Test\Core;
 
+use App\Core\DB;
 use App\Core\GSFile;
 use App\Util\GNUsocialTestCase;
 use App\Util\TemporaryFile;
 
 class GSFileTest extends GNUsocialTestCase
 {
-    // TODO re-enable test
-    // public function testSanitizeAndStoreFileAsAttachment()
-    // {
-    //     static::bootKernel();
-    //     $file = new TemporaryFile();
-    //     $file->write('foo');
-    //     $attachment = GSFile::sanitizeAndStoreFileAsAttachment($file);
-    //     static::assertSame('text/plain', $attachment->getMimetype());
-    //     static::assertSame(3, $attachment->getSize());
-    //     static::assertNull($attachment->getWidth());
-    //     static::assertNull($attachment->getHeight());
-    //     static::assertTrue(file_exists($attachment->getPath()));
-    //     static::assertSame(1, $attachment->getLives());
-    // }
+    public function testStoreFileAsAttachment()
+    {
+        static::bootKernel();
+        $content = 'foo ' . bin2hex(random_bytes(8));
+        $store   = function () use ($content) {
+            $file = new TemporaryFile();
+            $file->write($content);
+            $attachment = GSFile::storeFileAsAttachment($file);
+            DB::persist($attachment);
+            DB::flush();
+            return $attachment;
+        };
+        $attachment = $store();
+        static::assertSame('text/plain', $attachment->getMimetype());
+        static::assertSame(\strlen($content), $attachment->getSize());
+        static::assertNull($attachment->getWidth());
+        static::assertNull($attachment->getHeight());
+        static::assertSame($content, file_get_contents($attachment->getPath()));
+        static::assertSame(1, $attachment->getLives());
+
+        // The same file is only stored once
+        $again = $store();
+        static::assertSame($attachment->getId(), $again->getId());
+        static::assertSame(2, $again->getLives());
+    }
 
     public function testEnsureFilenameWithProperExtension()
     {

@@ -23,9 +23,14 @@ declare(strict_types = 1);
 
 namespace Component\Feed\tests\Controller;
 
+use App\Core\DB;
 use App\Core\Router;
+use App\Core\VisibilityScope;
+use App\Entity\Actor;
+use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use Component\Feed\Controller\Feeds;
+use Component\Posting\Posting;
 use Jchook\AssertThrows\AssertThrows;
 
 class FeedsTest extends GNUsocialTestCase
@@ -48,7 +53,40 @@ class FeedsTest extends GNUsocialTestCase
         $this->assertResponseStatusCodeSame(302);
     }
 
-    // TODO: It would be nice to actually test whether the feeds are respecting scopes and spitting
-    // out the expected notes... The ActivityPub plugin have a somewhat obvious way of testing it so,
-    // for now, having that, might fill that need, let's see
+    /**
+     * Feeds only have the notes that those who are looking can see
+     */
+    public function testScope()
+    {
+        $client = static::createClient();
+        $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        $target = DB::findOneBy(Actor::class, ['nickname' => 'taken_user', 'is_local' => true]);
+        foreach (['EVERYWHERE', 'LOCAL', 'MESSAGE'] as $scope) {
+            Posting::storeLocalNote(
+                $author,
+                "scopetest {$scope}",
+                'text/plain',
+                locale: 'en',
+                scope: VisibilityScope::{$scope},
+                attentions: [$target],
+            );
+        }
+        $seen = function (string $route) use ($client): array {
+            $client->request('GET', Router::url($route));
+            preg_match_all('/scopetest ([A-Z]+)/', $client->getResponse()->getContent(), $matches);
+            $scopes = array_values(array_unique($matches[1]));
+            sort($scopes);
+            return $scopes;
+        };
+        static::assertSame(['EVERYWHERE', 'LOCAL'], $seen('feed_public')); // Local means it isn't federated, not that it's private
+        try {
+            $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'private_group_user'], return_null: true) ?? DB::findBy(LocalUser::class, ['not_in' => ['id' => [$author->getId(), $target->getId()]]], limit: 1)[0]);
+            static::assertNotContains('MESSAGE', $seen('feed_public'));
+            $client->loginUser(DB::findOneBy(LocalUser::class, ['id' => $target->getId()]));
+            static::assertContains('MESSAGE', $seen('feed_notifications'));
+        } finally {
+            static::bootKernel()->getContainer()->get('test.service_container')->get('security.token_storage')->setToken(null);
+            $client->getCookieJar()->clear();
+        }
+    }
 }

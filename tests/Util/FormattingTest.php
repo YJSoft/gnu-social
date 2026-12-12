@@ -23,7 +23,6 @@ namespace App\Tests\Util;
 
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
-use App\Util\TemporaryFile;
 use Exception;
 use InvalidArgumentException;
 use Jchook\AssertThrows\AssertThrows;
@@ -43,23 +42,21 @@ class FormattingTest extends WebTestCase
         static::assertSame('<a href="/test"></a>', Formatting::twigRenderString('<a href="{{ref}}"></a>', ['ref' => '/test']));
     }
 
-    // TODO re-enable test
-    // public function testTwigRenderFile()
-    // {
-    //     try {
-    //         static::bootKernel();
-    //         // test container allows us to get the private twig service
-    //         $container = self::$kernel->getContainer()->get('test.service_container');
-    //         $twig      = $container->get('twig');
-    //         Formatting::setTwig($twig);
-    //         $dir  = INSTALLDIR . '/templates/';
-    //         $temp = new TemporaryFile(['directory' => $dir, 'prefix' => '', 'suffix' => '.html.twig', 'permission' => 0777]);
-    //         $temp->write('<a href="{{ref}}"></a>');
-    //         static::assertSame('<a href="/test"></a>', Formatting::twigRenderFile(Formatting::removePrefix($temp->getRealPath(), $dir), ['ref' => '/test']));
-    //     } finally {
-    //         unset($temp);
-    //     }
-    // }
+    public function testTwigRenderFile()
+    {
+        static::bootKernel();
+        // test container allows us to get the private twig service
+        $twig = self::$kernel->getContainer()->get('test.service_container')->get('twig');
+        Formatting::setTwig($twig);
+        $dir  = INSTALLDIR . '/templates/';
+        $name = 'test_' . bin2hex(random_bytes(4)) . '.html.twig';
+        try {
+            file_put_contents($dir . $name, '<a href="{{ref}}"></a>');
+            static::assertSame('<a href="/test"></a>', Formatting::twigRenderFile($name, ['ref' => '/test']));
+        } finally {
+            unlink($dir . $name);
+        }
+    }
 
     public function testNormalizePath()
     {
