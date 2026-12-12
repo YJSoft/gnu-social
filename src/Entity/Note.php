@@ -28,7 +28,7 @@ use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Event;
-use App\Core\Log;
+use function App\Core\I18n\_m;
 use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Util\Common;
@@ -41,7 +41,6 @@ use Component\Conversation\Entity\Conversation;
 use Component\Language\Entity\Language;
 use const PREG_SPLIT_NO_EMPTY;
 use DateTimeInterface;
-use function App\Core\I18n\_m;
 use function mb_substr;
 
 /**
@@ -438,7 +437,7 @@ class Note extends Entity
      */
     public function isVisibleTo(null|Actor|LocalUser $actor, ?Actor $in = null): bool
     {
-        // TODO: cache this
+        // N.B.: This isn't cached on purpose. Most notes don't need any query, and for the others being out of date means leaking them
         switch ($this->getScope()) {
             case VisibilityScope::LOCAL: // The controller handles it if private
                 // no break;

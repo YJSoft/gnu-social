@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace Component\Group\Entity;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
 use App\Entity\Actor;
@@ -122,12 +123,12 @@ class LocalGroup extends Entity
 
     public static function getByNickname(string $nickname): ?self
     {
-        return DB::findOneBy(self::class, ['nickname' => $nickname]);
+        return DB::findOneBy(self::class, ['nickname' => $nickname], return_null: true);
     }
 
     public static function getActorByNickname(string $nickname): ?Actor
     {
-        return DB::findOneBy(Actor::class, ['nickname' => $nickname, 'type' => Actor::GROUP]);
+        return DB::findOneBy(Actor::class, ['nickname' => $nickname, 'type' => Actor::GROUP, 'is_local' => true], return_null: true);
     }
 
     /**
@@ -149,7 +150,7 @@ class LocalGroup extends Entity
         $nickname = Nickname::normalize($nickname, check_already_used: true, which: Nickname::CHECK_LOCAL_GROUP, check_is_allowed: true);
         $this->setNickname($nickname);
         $this->getActor()->setNickname($nickname);
-        /// XXX: cache?
+        Cache::delete(Actor::cacheKeys($this->getActorId())['nickname']);
         return $this;
     }
 
