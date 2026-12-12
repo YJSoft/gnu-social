@@ -124,23 +124,50 @@ abstract class Common
      */
     public static function setConfig(string $section, string $setting, mixed $value, bool $transient = false): void
     {
-        self::$config[$section][$setting] = $value;
-        if (!$transient) {
-            // Only touch the setting that changed, and replace the file atomically
-            $file   = INSTALLDIR . '/social.local.yaml';
-            $locals = file_exists($file) ? (Yaml\Yaml::parseFile($file) ?? []) : [];
-            $locals['parameters']['locals']['gnusocial'][$section][$setting] = $value;
-            $yaml = (new Yaml\Dumper(indentation: 2))->dump($locals, inline: 8);
-            $temp = $file . '.' . bin2hex(random_bytes(4));
-            if (file_put_contents($temp, $yaml) === false) {
-                throw new ServerException(_m('Could not write the configuration file.'));
+        if ($transient) {
+            self::$config[$section][$setting] = $value;
+        } else {
+            self::setConfigs([$section => [$setting => $value]]);
+        }
+    }
+
+    /**
+     * Same as `setConfig`, for many settings at once
+     *
+     * @param array<string, array<string, mixed>> $values by section and setting
+     */
+    public static function setConfigs(array $values): void
+    {
+        // Only touch the settings that changed, and replace the file atomically
+        $file   = INSTALLDIR . '/social.local.yaml';
+        $locals = file_exists($file) ? (Yaml\Yaml::parseFile($file) ?? []) : [];
+        foreach ($values as $section => $settings) {
+            foreach ($settings as $setting => $value) {
+                self::$config[$section][$setting] = $value;
+                // Those of modules can also be here, which takes precedence
+                unset($locals['parameters']['locals'][$section][$setting]);
+                if (\array_key_exists($setting, self::$defaults[$section] ?? []) && self::$defaults[$section][$setting] === $value) {
+                    unset($locals['parameters']['locals']['gnusocial'][$section][$setting]);
+                } else {
+                    $locals['parameters']['locals']['gnusocial'][$section][$setting] = $value;
+                }
             }
-            if (file_exists($file)) {
-                chmod($temp, fileperms($file) & 0o777);
-                copy($file, $file . '.orig');
-                chmod($file . '.orig', fileperms($file) & 0o777);
+            if (($locals['parameters']['locals']['gnusocial'][$section] ?? null) === []) {
+                unset($locals['parameters']['locals']['gnusocial'][$section]);
             }
         }
+        $yaml = (new Yaml\Dumper(indentation: 2))->dump($locals, inline: 8);
+        $temp = $file . '.' . bin2hex(random_bytes(4));
+        if (file_put_contents($temp, $yaml) === false) {
+            throw new ServerException(_m('Could not write the configuration file.'));
+        }
+        if (file_exists($file)) {
+            chmod($temp, fileperms($file) & 0o777);
+            copy($file, $file . '.orig');
+            chmod($file . '.orig', fileperms($file) & 0o777);
+        }
+        rename($temp, $file);
+        self::invalidateContainer();
     }
 
     /**

@@ -22,7 +22,7 @@ declare(strict_types = 1);
 // }}}
 
 /**
- * Handle network public feed
+ * Change the settings of the site
  *
  * @package  GNUsocial
  * @category Controller
@@ -38,100 +38,106 @@ use App\Core\Controller;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Util\Common;
-use App\Util\Exception\ClientException;
-use App\Util\Exception\InvalidFormException;
-use App\Util\Formatting;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use App\Util\Exception\RedirectException;
+use App\Util\Form\SiteSettings;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Messenger\EventListener\StopWorkerOnRestartSignalListener;
 
 class AdminPanel extends Controller
 {
+    public function __construct(
+        RequestStack $request_stack,
+        #[Autowire(service: 'cache.messenger.restart_workers_signal')]
+        private CacheItemPoolInterface $restart_signal,
+    ) {
+        parent::__construct($request_stack);
+    }
+
     /**
      * Handler for the site admin panel section. Allows the
      * administrator to change various configuration options
      */
-    public function site(Request $request)
+    public function site(Request $request): array
     {
         $this->denyAccessUnlessGranted('ROLE_OPERATOR');
-        $defaults = Common::getConfigDefaults();
-        $options  = [];
-        foreach ($defaults as $key => $inner) {
-            $options[$key] = [];
-            foreach (array_keys($inner) as $inner_key) {
-                $options[_m($key)][_m($inner_key)] = "{$key}:{$inner_key}";
-            }
-        }
 
-        $form = Form::create([
-            ['setting', ChoiceType::class, ['label' => _m('Setting'), 'choices' => $options]],
-            ['value',   TextType::class,   ['label' => _m('Value')]],
-            ['save_admin',    SubmitType::class, ['label' => _m('Set site setting')]],
-        ]);
-
-        $form->handleRequest($request);
-        if ($form->isSubmitted()) {
-            $data = $form->getData();
-            if ($form->isValid() && \array_key_exists('setting', $data)) {
-                [$section, $setting] = explode(':', $data['setting']);
-                if (!\array_key_exists($section, $defaults) || !\array_key_exists($setting, $defaults[$section])) {
-                    // @codeCoverageIgnoreStart
-                    throw new ClientException(_m('The supplied field doesn\'t exist'));
-                    // @codeCoverageIgnoreEnd
+        $categories = [];
+        $open       = $this->string('open');
+        foreach (SiteSettings::categories() as $id => $category) {
+            $details_id = "settings-{$id}-details";
+            $form       = self::categoryForm($id, $category['fields']);
+            $form->handleRequest($request);
+            if ($form->isSubmitted()) {
+                $open = $details_id;
+                if ($id === 'access' && $form->get('password-min_length')->getData() > $form->get('password-max_length')->getData()) {
+                    $form->get('password-max_length')->addError(new FormError(_m('It can\'t be shorter than the shortest one')));
                 }
-
-                $default   = $defaults[$section][$setting];
-                $value     = self::parseValue($data['value'] ?? '', $default);
-                $old_value = Common::config($section, $setting);
-                Common::setConfig($section, $setting, $value);
-                return [
-                    '_template' => 'config/admin.html.twig',
-                    'form'      => $form->createView(),
-                    'old_value' => self::showValue($old_value),
-                    'default'   => self::showValue($default),
-                ];
-            } else {
-                // @codeCoverageIgnoreStart
-                throw new InvalidFormException();
-                // @codeCoverageIgnoreEnd
+                if ($form->isValid()) {
+                    $this->save($category['fields'], $form);
+                    $this->addFlash('site_settings', _m('Settings saved'));
+                    throw new RedirectException('panel', ['open' => $details_id, '_fragment' => $details_id]);
+                }
             }
+            $categories[$details_id] = ['title' => $category['title'], 'desc' => $category['desc'], 'form' => $form->createView()];
         }
 
         return [
-            '_template' => 'config/admin.html.twig',
-            'form'      => $form->createView(),
+            '_template'          => 'config/admin.html.twig',
+            'categories'         => $categories,
+            'open_details_query' => $open,
         ];
     }
 
     /**
-     * Convert the user input to the type of the setting, which is the one of its default value
-     *
-     * @throws ClientException if it isn't valid
+     * @param array<string, array> $fields see SiteSettings::categories
      */
-    private static function parseValue(string $input, mixed $default): mixed
+    private static function categoryForm(string $id, array $fields): FormInterface
     {
-        $value = match (get_debug_type($default)) {
-            'bool'  => filter_var($input, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE),
-            'int'   => filter_var($input, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE),
-            'float' => filter_var($input, \FILTER_VALIDATE_FLOAT, \FILTER_NULL_ON_FAILURE),
-            'array' => Formatting::toArray($input, $list) ? $list : null,
-            // Without a default there's no type to go by
-            'null'  => filter_var($input, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE) ?? (\in_array($input, ['true', 'false']) ? $input === 'true' : $input),
-            default => $input,
-        };
-        if (\is_null($value)) {
-            throw new ClientException(_m('The given value isn\'t valid, this setting is of type {type}', ['{type}' => get_debug_type($default)]));
+        $definition = [];
+        foreach ($fields as $key => [$type, $options, $transformer]) {
+            $value = Common::config(...explode(':', $key));
+            if (!\is_null($transformer)) {
+                $options['transformer'] = $transformer;
+            }
+            $definition[] = [self::fieldName($key), $type, ['data' => $value, ...$options]];
         }
-        return $value;
+        return Form::create([...$definition, ["save_site_{$id}", SubmitType::class, ['label' => _m('Save')]]]);
     }
 
-    private static function showValue(mixed $value): string
+    private static function fieldName(string $key): string
     {
-        return match (true) {
-            \is_bool($value)  => $value ? 'true' : 'false',
-            \is_array($value) => implode(', ', array_map(fn ($v) => \is_scalar($v) ? (string) $v : json_encode($v), $value)),
-            default           => (string) $value,
-        };
+        return str_replace(':', '-', $key);
+    }
+
+    /**
+     * Store the settings that were changed
+     *
+     * @param array<string, array> $fields
+     */
+    private function save(array $fields, FormInterface $form): void
+    {
+        $changes = [];
+        foreach ($fields as $key => [, , $transformer]) {
+            [$section, $setting] = explode(':', $key);
+            $old                 = Common::config($section, $setting);
+            $new                 = $form->get(self::fieldName($key))->getData() ?? false; // No limit
+            // What's shown may be rounded, so don't replace it if it looks the same
+            $shown = fn (mixed $value) => \is_null($transformer) ? $value : $transformer->transform($value);
+            if ($shown($old) !== $shown($new)) {
+                $changes[$section][$setting] = $new;
+            }
+        }
+        if ($changes !== []) {
+            Common::setConfigs($changes);
+            // The queue workers loaded the previous settings, so ask them to start again
+            $item = $this->restart_signal->getItem(StopWorkerOnRestartSignalListener::RESTART_REQUESTED_TIMESTAMP_KEY);
+            $this->restart_signal->save($item->set(microtime(true)));
+        }
     }
 }

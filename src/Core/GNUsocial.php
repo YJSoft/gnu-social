@@ -308,7 +308,7 @@ class GNUsocial implements EventSubscriberInterface
         // Load normal config
         $loader->load(INSTALLDIR . '/social' . Kernel::CONFIG_EXTS, 'glob');
         $defaults = $container->getParameter('gnusocial');
-        $config   = array_replace_recursive($defaults, $locals['gnusocial'] ?? []);
+        $config   = self::mergeConfig($defaults, $locals['gnusocial'] ?? []);
 
         // Load module config. It's available both as `Common::config($module, ...)` and as properties of the
         // module (see Module::loadConfig) and may be overridden as either `locals.gnusocial.$module` or `locals.$module`
@@ -316,8 +316,8 @@ class GNUsocial implements EventSubscriberInterface
         foreach (ModuleManager::configureContainer($container, $loader) as $mod => $type) {
             $module_defaults = $container->getParameter($mod);
             $container->getParameterBag()->remove($mod);
-            $defaults[$mod]       = array_replace_recursive($module_defaults, $defaults[$mod] ?? []);
-            $config[$mod]         = array_replace_recursive($defaults[$mod], $locals['gnusocial'][$mod] ?? [], $locals[$mod] ?? []);
+            $defaults[$mod]       = self::mergeConfig($module_defaults, $defaults[$mod] ?? []);
+            $config[$mod]         = self::mergeConfig($defaults[$mod], $locals['gnusocial'][$mod] ?? [], $locals[$mod] ?? []);
             $by_type[$type][$mod] = array_intersect_key($config[$mod], $module_defaults);
         }
         foreach ($by_type as $type => $modules) {
@@ -325,6 +325,21 @@ class GNUsocial implements EventSubscriberInterface
         }
         $container->setParameter('gnusocial', $config);
         $container->setParameter('gnusocial_defaults', $defaults);
+    }
+
+    /**
+     * Same as `array_replace_recursive`, except that lists are replaced as a whole, since otherwise it wouldn't be
+     * possible to remove elements from them
+     */
+    public static function mergeConfig(array $config, array ...$overrides): array
+    {
+        foreach ($overrides as $override) {
+            foreach ($override as $key => $value) {
+                $old          = $config[$key] ?? null;
+                $config[$key] = \is_array($value) && \is_array($old) && !array_is_list($old) ? self::mergeConfig($old, $value) : $value;
+            }
+        }
+        return $config;
     }
 
     /**

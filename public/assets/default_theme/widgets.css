@@ -660,6 +660,18 @@ span.container-block {
     padding: var(--space-2) var(--space-4) var(--space-5);
 }
 
+.section-settings .form-row-widget:is([type="number"]) {
+    max-width: 12rem;
+}
+
+.settings-saved {
+    background: var(--background-card);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    margin: 0 var(--space-4) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+}
+
 .section-settings-details > .form {
     display: grid;
     gap: var(--space-4);
@@ -693,16 +705,6 @@ span.container-block {
     gap: var(--space-3);
     grid-template-columns: minmax(0, 2fr) 4.5rem minmax(0, 1.4fr) auto;
     padding: var(--space-3);
-}
-
-.setting-values {
-    display: grid;
-    gap: var(--space-1) var(--space-4);
-    grid-template-columns: max-content minmax(0, 1fr);
-}
-
-.setting-values dt {
-    color: var(--muted);
 }
 
 /* Lists of collections */

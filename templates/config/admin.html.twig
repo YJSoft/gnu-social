@@ -1,18 +1,26 @@
 {% extends 'stdgrid.html.twig' %}
 
+{% import 'cards/macros/settings.html.twig' as macros %}
+
 {% block title %}{% trans %}Site settings{% endtrans %}{% endblock %}
 
 {% block body %}
     <header class="feed-header"><h1>{% trans %}Site settings{% endtrans %}</h1></header>
-    <section class="page-section section-form">
-        {{ form(form) }}
-
-        {% if old_value is defined and default is defined %}
-            <dl class="setting-values" role="status">
-                <dt>{% trans %}Old value{% endtrans %}</dt><dd><code>{{ old_value }}</code></dd>
-                <dt>{% trans %}Default value{% endtrans %}</dt><dd><code>{{ default }}</code></dd>
-            </dl>
-            <p class="text-muted">{% trans %}Configuration dumped to social.local.yaml. The backup of the previous one, in social.local.yaml.orig, will be overwritten with the next change.{% endtrans %}</p>
-        {% endif %}
+    <section class="section-settings">
+        <ul>
+            {% for id, category in categories %}
+                <li>
+                    {% set content %}
+                        {% if id == open_details_query %}
+                            {% for message in app.flashes('site_settings') %}
+                                <p class="settings-saved" role="status">{{ message }}</p>
+                            {% endfor %}
+                        {% endif %}
+                        {{ form(category.form) }}
+                    {% endset %}
+                    {{ macros.settings_details_element(category.title, category.desc, id, content, _context) }}
+                </li>
+            {% endfor %}
+        </ul>
     </section>
 {% endblock body %}

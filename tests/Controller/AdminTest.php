@@ -24,75 +24,143 @@ declare(strict_types = 1);
 namespace App\Test\Controller;
 
 use App\Core\DB;
+use App\Core\GNUsocial;
 use App\Entity\LocalUser;
 use App\Util\Common;
-use App\Util\Formatting;
-use Symfony\Component\Yaml\Yaml;
+use App\Util\Form\SiteSettings;
 use App\Util\GNUsocialTestCase;
-use InvalidArgumentException;
-use Jchook\AssertThrows\AssertThrows;
+use Symfony\Component\Yaml\Yaml;
 
 class AdminTest extends GNUsocialTestCase
 {
-    use AssertThrows;
-
-    private function doTest(array $setting, string $input, mixed $expected)
+    /**
+     * @param array<string, mixed> $input
+     * @param array<string, mixed> $expected the settings that should have changed, if valid
+     */
+    private function doTest(string $category, array $input, ?array $expected): void
     {
         $client   = static::createClient();
         $file     = INSTALLDIR . '/social.local.yaml';
         $original = file_get_contents($file);
         $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'admin']));
-        $old = Common::config(...$setting);
+        $old = [];
+        foreach (array_keys($input) as $key) {
+            $old[$key] = Common::config(...explode('-', $key));
+        }
         try {
-            $client->request('GET', '/panel');
-            $client->submitForm('Set site setting', [
-                'save_admin[setting]' => implode(':', $setting),
-                'save_admin[value]'   => $input,
-            ]);
-            $this->assertResponseIsSuccessful();
-            static::assertSame($expected, Yaml::parseFile($file)['parameters']['locals']['gnusocial'][$setting[0]][$setting[1]]);
+            $crawler = $client->request('GET', '/panel');
+            $form    = $crawler->filter("form[name=save_site_{$category}]")->form();
+            foreach ($input as $key => $value) {
+                $field = $form["save_site_{$category}[{$key}]"];
+                \is_array($value) ? array_map(fn ($box, $on) => $on ? $box->tick() : $box->untick(), $field, $value) : (\is_bool($value) ? ($value ? $field->tick() : $field->untick()) : $field->setValue($value));
+            }
+            $client->submit($form);
+            if (\is_null($expected)) {
+                static::assertResponseStatusCodeSame(200);
+                static::assertSelectorExists("#settings-{$category}-details[open] .form-error");
+                static::assertStringEqualsFile($file, $original);
+                return;
+            }
+            static::assertResponseStatusCodeSame(302);
+            $before = Yaml::parse($original)['parameters']['locals']['gnusocial'];
+            $after  = Yaml::parseFile($file)['parameters']['locals']['gnusocial'];
+            static::assertEquals(GNUsocial::mergeConfig($before, $expected), $after);
+            foreach ($expected as $section => $settings) {
+                foreach ($settings as $setting => $value) {
+                    static::assertSame($value, $after[$section][$setting]);
+                }
+            }
+            $client->followRedirect();
+            static::assertSelectorExists("#settings-{$category}-details[open]");
+            static::assertSelectorExists("#settings-{$category}-details [role=status]");
         } finally {
             file_put_contents($file, $original);
             @unlink($file . '.orig');
-            Common::setConfig($setting[0], $setting[1], $old, transient: true);
+            foreach ($old as $key => $value) {
+                Common::setConfig(...[...explode('-', $key), $value], transient: true);
+            }
         }
     }
 
-    public function testSiteString()
-    {
-        $this->doTest(['attachments', 'dir'], '/tmp/123/', '/tmp/123/');
-    }
-
-    public function testSiteInt()
-    {
-        $this->doTest(['attachments', 'file_quota'], '8388608', 8388608);
-    }
-
-    public function testSiteArray()
-    {
-        $this->doTest(['nickname', 'featured'], 'someone, someone_else', ['someone', 'someone_else']);
-    }
-
-    public function testSiteBoolTrue()
-    {
-        $this->doTest(['attachments', 'uploads'], 'true', true);
-    }
-
-    public function testSiteBoolFalse()
-    {
-        $this->doTest(['attachments', 'sanitize'], 'false', false);
-    }
-
-    public function testSiteInvalidSection()
+    public function testFieldsExist()
     {
         $client = static::createClient();
         $client->request('GET', '/panel');
-        $this->assertThrows(
-            InvalidArgumentException::class,
-            fn () => $client->submitForm('Set site setting', [
-                'save_admin[setting]' => 'invalid:section',
-                'save_admin[value]'   => 'false',
-            ]),
+        static::assertResponseRedirects();
+        $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'admin']));
+        $crawler = $client->request('GET', '/panel');
+        static::assertResponseIsSuccessful();
+        $defaults = Common::getConfigDefaults();
+        foreach (SiteSettings::categories() as $id => $category) {
+            foreach (array_keys($category['fields']) as $key) {
+                [$section, $setting] = explode(':', $key);
+                static::assertArrayHasKey($setting, $defaults[$section] ?? [], $key);
+                static::assertGreaterThan(0, $crawler->filter("[name^='save_site_{$id}[{$section}-{$setting}]']")->count(), $key);
+            }
+        }
+        // Text with a fixed set of values isn't text
+        static::assertSame('checkbox', $crawler->filter('[name="save_site_access[site-private]"]')->attr('type'));
+        static::assertSame('select', $crawler->filter('[name="save_site_general[site-language]"]')->nodeName());
+    }
+
+    public function testNothingChanged()
+    {
+        $this->doTest('remote_media', [], []);
+    }
+
+    public function testText()
+    {
+        $this->doTest('general', ['site-name' => 'My: "site"', 'site-email' => ''], ['site' => ['name' => 'My: "site"']]);
+    }
+
+    public function testSizes()
+    {
+        $this->doTest('attachments', ['attachments-file_quota' => '8', 'attachments-user_quota' => ''], ['attachments' => ['file_quota' => 8388608, 'user_quota' => false]]);
+    }
+
+    public function testLists()
+    {
+        $this->doTest('access', ['nickname-blacklisted' => "doc\n\n some one \r\ndoc"], ['nickname' => ['blacklisted' => ['doc', 'some one']]]);
+        $this->doTest('remote_media', ['plugin_store_remote_media-allowed_mimetypes' => [true, false, false]], ['plugin_store_remote_media' => ['allowed_mimetypes' => ['image']]]);
+    }
+
+    public function testCheckboxes()
+    {
+        $this->doTest('attachments', ['attachments-sanitize' => true], ['attachments' => ['sanitize' => true]]);
+        $this->doTest('general', ['site-detect_language' => false], ['site' => ['detect_language' => false]]);
+    }
+
+    public function testInvalid()
+    {
+        $this->doTest('feeds', ['feeds-entries_per_page' => '0'], null);
+        $this->doTest('general', ['site-email' => 'not an email'], null);
+        $this->doTest('attachments', ['attachments-file_quota' => ''], null);
+        $this->doTest('access', ['password-min_length' => '20', 'password-max_length' => '10'], null);
+        $this->doTest('previews', ['plugin_embed-blocked_domains' => "example\\.org\n(["], null);
+    }
+
+    public function testDefaultsAreNotStored()
+    {
+        $file     = INSTALLDIR . '/social.local.yaml';
+        $original = file_get_contents($file);
+        $old      = Common::config('feeds', 'entries_per_page');
+        try {
+            Common::setConfigs(['feeds' => ['entries_per_page' => 7]]);
+            static::assertSame(['entries_per_page' => 7], Yaml::parseFile($file)['parameters']['locals']['gnusocial']['feeds']);
+            Common::setConfigs(['feeds' => ['entries_per_page' => Common::getConfigDefaults()['feeds']['entries_per_page']]]);
+            static::assertArrayNotHasKey('feeds', Yaml::parseFile($file)['parameters']['locals']['gnusocial']);
+        } finally {
+            file_put_contents($file, $original);
+            @unlink($file . '.orig');
+            Common::setConfig('feeds', 'entries_per_page', $old, transient: true);
+        }
+    }
+
+    public function testMergeConfig()
+    {
+        static::assertSame(
+            ['a' => ['b' => ['x'], 'c' => ['d' => 1, 'e' => 3]], 'f' => [], 'g' => 4],
+            GNUsocial::mergeConfig(['a' => ['b' => ['x', 'y'], 'c' => ['d' => 1, 'e' => 2]], 'f' => [1], 'g' => null], ['a' => ['b' => ['x'], 'c' => ['e' => 3]]], ['f' => [], 'g' => 4]),
         );
     }
 }
