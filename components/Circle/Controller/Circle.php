@@ -24,7 +24,9 @@ declare(strict_types = 1);
 namespace Component\Circle\Controller;
 
 use function App\Core\I18n\_m;
+use App\Core\DB;
 use App\Entity\LocalUser;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Component\Circle\Entity\ActorCircle;
 use Component\Collection\Util\Controller\CircleController;
@@ -43,20 +45,40 @@ class Circle extends CircleController
      */
     public function circleById(int|ActorCircle $circle_id): array
     {
-        $circle = \is_int($circle_id) ? ActorCircle::getByPK(['id' => $circle_id]) : $circle_id;
-        unset($circle_id);
-        if (\is_null($circle)) {
+        $circle = \is_int($circle_id) ? self::find(['id' => $circle_id]) : $circle_id;
+        return [
+            '_template'        => 'collection/actors.html.twig',
+            'title'            => $circle->getDescription() ?: _m('Circle: {tag}', ['{tag}' => $circle->getTag()]),
+            'empty_message'    => _m('No members.'),
+            'sort_form_fields' => [],
+            'page'             => $this->int('page') ?? 1,
+            'actors'           => $circle->getTaggedActors(),
+        ];
+    }
+
+    /**
+     * Get a circle that the current user can see
+     *
+     * @param array<string, int|string> $criteria
+     *
+     * @throws ClientException
+     */
+    public static function find(array $criteria): ActorCircle
+    {
+        $circle = DB::findOneBy(ActorCircle::class, $criteria, return_null: true);
+        if (\is_null($circle) || !$circle->isVisibleTo(Common::actor())) {
             throw new ClientException(_m('No such circle.'), 404);
-        } else {
-            return [
-                '_template'        => 'collection/actors.html.twig',
-                'title'            => _m('Circle'),
-                'empty_message'    => _m('No members.'),
-                'sort_form_fields' => [],
-                'page'             => $this->int('page') ?? 1,
-                'actors'           => $circle->getTaggedActors(),
-            ];
         }
+        return $circle;
+    }
+
+    /**
+     * @throws ClientException
+     */
+    public static function findByNickname(string $nickname, string $tag): ActorCircle
+    {
+        $tagger = LocalUser::getByNickname($nickname) ?? throw new ClientException(_m('No such user.'), 404);
+        return self::find(['tagger' => $tagger->getId(), 'tag' => $tag]);
     }
 
     /**
@@ -64,14 +86,14 @@ class Circle extends CircleController
      */
     public function circleByTaggerIdAndTag(int $tagger_id, string $tag): array
     {
-        return $this->circleById(ActorCircle::getByPK(['tagger' => $tagger_id, 'tag' => $tag]));
+        return $this->circleById(self::find(['tagger' => $tagger_id, 'tag' => $tag]));
     }
 
     /**
      * @return ControllerResultType
      */
-    public function circleByTaggerNicknameAndTag(string $tagger_nickname, string $tag): array
+    public function circleByTaggerNicknameAndTag(string $nickname, string $tag): array
     {
-        return $this->circleById(ActorCircle::getByPK(['tagger' => LocalUser::getByNickname($tagger_nickname)->getId(), 'tag' => $tag]));
+        return $this->circleById(self::findByNickname($nickname, $tag));
     }
 }

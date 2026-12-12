@@ -64,13 +64,13 @@ class Circle extends Component
     {
         $r->connect('actor_circle_view_by_circle_id', '/circle/{circle_id<\d+>}', [CircleController\Circle::class, 'circleById']);
         // View circle members by (tagger id or nickname) and tag
-        $r->connect('actor_circle_view_by_circle_tagger_tag', '/circle/actor/{tagger_id<\d+>/{tag<' . Tag::TAG_SLUG_REGEX . '>}}', [CircleController\Circle::class, 'circleByTaggerIdAndTag']);
+        $r->connect('actor_circle_view_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerIdAndTag']);
         $r->connect('actor_circle_view_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerNicknameAndTag']);
 
         // View all circles by actor id or nickname
         $r->connect(
             id: 'actor_circles_view_by_actor_id',
-            uri_path: '/actor/{tag<' . Tag::TAG_SLUG_REGEX . '>}/circles',
+            uri_path: '/actor/{id<\d+>}/circles',
             target: [CircleController\Circles::class, 'collectionsViewByActorId'],
         );
         $r->connect(
@@ -81,18 +81,10 @@ class Circle extends Component
 
         $r->connect('actor_circle_view_feed_by_circle_id', '/circle/{circle_id<\d+>}/feed', [CircleController\Circles::class, 'feedByCircleId']);
         // View circle feed by (tagger id or nickname) and tag
-        $r->connect('actor_circle_view_feed_by_circle_tagger_tag', '/circle/actor/{tagger_id<\d+>/{tag<' . Tag::TAG_SLUG_REGEX . '>}}/feed', [CircleController\Circles::class, 'feedByTaggerIdAndTag']);
+        $r->connect('actor_circle_view_feed_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerIdAndTag']);
         $r->connect('actor_circle_view_feed_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerNicknameAndTag']);
 
         return Event::next;
-    }
-
-    public static function cacheKeys(string $tag_single_or_multi): array
-    {
-        return [
-            'actor_single' => "actor-tag-feed-{$tag_single_or_multi}",
-            'actor_multi'  => "actor-tags-feed-{$tag_single_or_multi}",
-        ];
     }
 
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
@@ -137,20 +129,27 @@ class Circle extends Component
         return $user->getId();
     }
 
-    public static function createCircle(Actor|int $tagger_id, string $tag): int|null
+    /**
+     * Create a circle, or get the one this actor already has with the same tag
+     *
+     * @param ?string $description shown along with the circle
+     * @param bool    $private     whether only the tagger can see it
+     */
+    public static function createCircle(Actor|int $tagger_id, string $tag, ?string $description = null, bool $private = false): ActorCircle
     {
         $tagger_id = \is_int($tagger_id) ? $tagger_id : $tagger_id->getId();
-        $circle    = ActorCircle::create([
-            'tagger'      => $tagger_id,
-            'tag'         => $tag,
-            'description' => null, // TODO
-            'private'     => false, // TODO
-        ]);
-        DB::persist($circle);
-
-        Cache::delete(Actor::cacheKeys($tagger_id)['circles']);
-
-        return $circle->getId();
+        $tag       = Tag::sanitize($tag);
+        $circle    = DB::findOneBy(ActorCircle::class, ['tagger' => $tagger_id, 'tag' => $tag], return_null: true);
+        if (\is_null($circle)) {
+            DB::persist($circle = ActorCircle::create([
+                'tagger'      => $tagger_id,
+                'tag'         => $tag,
+                'description' => $description,
+                'private'     => $private,
+            ]));
+            Cache::delete(Actor::cacheKeys($tagger_id)['circles']);
+        }
+        return $circle;
     }
 
     /**
@@ -158,12 +157,11 @@ class Circle extends Component
      */
     protected function createCollection(Actor $owner, array $vars, string $name): void
     {
-        $this->createCircle($owner, $name);
-        DB::persist(ActorTag::create([
-            'tagger' => $owner->getId(),
-            'tagged' => self::getActorIdFromVars($vars),
-            'tag'    => $name,
-        ]));
+        $circle    = self::createCircle($owner, $name);
+        $tagged_id = $this->getActorIdFromVars($vars);
+        if (!\in_array($tagged_id, F\map($circle->getActorTags(db_reference: true), fn (ActorTag $at) => $at->getTagged()))) {
+            $this->addToCircle($circle, $tagged_id);
+        }
     }
 
     /**
@@ -173,18 +171,20 @@ class Circle extends Component
      */
     protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
-        $tagger_id                     = $owner->getId();
-        $tagged_id                     = $this->getActorIdFromVars($vars);
-        $circles_to_remove_tagged_from = DB::findBy(ActorCircle::class, ['id' => $items]);
-        foreach ($circles_to_remove_tagged_from as $circle) {
+        $tagged_id = $this->getActorIdFromVars($vars);
+        foreach (DB::findBy(ActorCircle::class, ['id' => $items, 'tagger' => $owner->getId()]) as $circle) {
             DB::removeBy(ActorCircleSubscription::class, ['actor_id' => $tagged_id, 'circle_id' => $circle->getId()]);
+            DB::removeBy(ActorTag::class, ['tagger' => $owner->getId(), 'tagged' => $tagged_id, 'tag' => $circle->getTag()]);
+            $circle->invalidateCache();
         }
-        $tags = F\map($circles_to_remove_tagged_from, fn ($x) => $x->getTag());
-        foreach ($tags as $tag) {
-            DB::removeBy(ActorTag::class, ['tagger' => $tagger_id, 'tagged' => $tagged_id, 'tag' => $tag]);
-        }
-        Cache::delete(Actor::cacheKeys($tagger_id)['circles']);
         return true;
+    }
+
+    private function addToCircle(ActorCircle $circle, int $tagged_id): void
+    {
+        DB::persist(ActorCircleSubscription::create(['actor_id' => $tagged_id, 'circle_id' => $circle->getId()]));
+        DB::persist(ActorTag::create(['tagger' => $circle->getTagger(), 'tagged' => $tagged_id, 'tag' => $circle->getTag()]));
+        $circle->invalidateCache();
     }
 
     /**
@@ -194,17 +194,10 @@ class Circle extends Component
      */
     protected function addItem(Actor $owner, array $vars, array $items, array $collections): void
     {
-        $tagger_id                = $owner->getId();
-        $tagged_id                = $this->getActorIdFromVars($vars);
-        $circles_to_add_tagged_to = DB::findBy(ActorCircle::class, ['id' => $items]);
-        foreach ($circles_to_add_tagged_to as $circle) {
-            DB::persist(ActorCircleSubscription::create(['actor_id' => $tagged_id, 'circle_id' => $circle->getId()]));
+        $tagged_id = $this->getActorIdFromVars($vars);
+        foreach (DB::findBy(ActorCircle::class, ['id' => $items, 'tagger' => $owner->getId()]) as $circle) {
+            $this->addToCircle($circle, $tagged_id);
         }
-        $tags = F\map($circles_to_add_tagged_to, fn ($x) => $x->getTag());
-        foreach ($tags as $tag) {
-            DB::persist(ActorTag::create(['tagger' => $tagger_id, 'tagged' => $tagged_id, 'tag' => $tag]));
-        }
-        Cache::delete(Actor::cacheKeys($tagger_id)['circles']);
     }
 
     /**
@@ -214,7 +207,7 @@ class Circle extends Component
      */
     protected function shouldAddToRightPanel(Actor $user, array $vars, Request $request): bool
     {
-        return \in_array($vars['path'], ['actor_view_nickname', 'actor_view_id']);
+        return \in_array($vars['path'], ['person_actor_view_nickname', 'person_actor_view_id', 'bot_actor_view_nickname', 'bot_actor_view_id']);
     }
 
     /**

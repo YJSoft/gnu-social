@@ -23,16 +23,23 @@ declare(strict_types = 1);
 
 namespace Component\Circle\Controller;
 
-use App\Core\Cache;
+use function App\Core\I18n\_m;
+use App\Util\Common;
+use App\Util\Exception\ClientException;
+use Component\Circle\Entity\ActorCircleSubscription;
+use Component\Circle\Entity\ActorTag;
+use Component\Tag\Tag as CompTag;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+
 use App\Core\DB;
 use App\Core\Router;
 use App\Entity\Actor;
-use App\Entity\LocalUser;
 use Component\Circle\Entity\ActorCircle;
 use Component\Collection\Util\Controller\MetaCollectionController;
 
 /**
- * @extends MetaCollectionController<Circles>
+ * @extends MetaCollectionController<ActorCircle>
  */
 class Circles extends MetaCollectionController
 {
@@ -40,9 +47,18 @@ class Circles extends MetaCollectionController
     protected const PLURAL_SLUG  = 'circles';
     protected string $page_title = 'Actor circles';
 
-    public function createCollection(int $owner_id, string $name): bool
+    protected function getExtraFields(): array
     {
-        return !\is_null(\Component\Circle\Circle::createCircle($owner_id, $name));
+        return [
+            ['description', TextType::class, ['label' => _m('Description'), 'required' => false]],
+            ['private', CheckboxType::class, ['label' => _m('Private'), 'help' => _m('Only you can see this circle'), 'required' => false]],
+        ];
+    }
+
+    public function createCollection(int $owner_id, string $name, array $data = []): bool
+    {
+        \Component\Circle\Circle::createCircle($owner_id, $name, $data['description'] ?? null, $data['private'] ?? false);
+        return true;
     }
 
     public function getCollectionUrl(int $owner_id, ?string $owner_nickname, int $collection_id): string
@@ -54,67 +70,98 @@ class Circles extends MetaCollectionController
     }
 
     /**
-     * @return Circles[]
+     * The notes by the actors in this circle
      */
     public function getCollectionItems(int $owner_id, int $collection_id): array
     {
-        return []; // TODO
+        return $this->feed(Circle::find(['id' => $collection_id, 'tagger' => $owner_id]));
     }
 
     /**
-     * @return Circles[]
+     * @return ControllerResultType
      */
-    public function feedByCircleId(int $circle_id)
+    private function feed(ActorCircle $circle): array
     {
-        // Owner id isn't used
-        return $this->getCollectionItems(0, $circle_id);
+        $where = 'actor_tag.tag = :tag AND actor_tag.tagger = ';
+        $args  = ['tag' => $circle->getTag()];
+        if (\is_null($circle->getTagger())) {
+            $where .= 'actor_tag.tagged'; // Self-tag
+        } else {
+            $where .= ':tagger';
+            $args['tagger'] = $circle->getTagger();
+        }
+        return [
+            '_template'  => 'collection/notes.html.twig',
+            'page_title' => $circle->getDescription() ?: _m('Circle: {tag}', ['{tag}' => $circle->getTag()]),
+            'notes'      => $this->queryNotes('note.actor_id IN (SELECT actor_tag.tagged FROM ' . ActorTag::class . " actor_tag WHERE {$where})", $args),
+        ];
     }
 
     /**
-     * @return Circles[]
+     * @return ControllerResultType
      */
-    public function feedByTaggerIdAndTag(int $tagger_id, string $tag)
+    public function feedByCircleId(int $circle_id): array
     {
-        // Owner id isn't used
-        $circle_id = ActorCircle::getByPK(['tagger' => $tagger_id, 'tag' => $tag])->getId();
-        return $this->getCollectionItems($tagger_id, $circle_id);
+        return $this->feed(Circle::find(['id' => $circle_id]));
     }
 
     /**
-     * @return Circles[]
+     * @return ControllerResultType
      */
-    public function feedByTaggerNicknameAndTag(string $tagger_nickname, string $tag)
+    public function feedByTaggerIdAndTag(int $tagger_id, string $tag): array
     {
-        $tagger_id = LocalUser::getByNickname($tagger_nickname)->getId();
-        $circle_id = ActorCircle::getByPK(['tagger' => $tagger_id, 'tag' => $tag])->getId();
-        return $this->getCollectionItems($tagger_id, $circle_id);
+        return $this->feed(Circle::find(['tagger' => $tagger_id, 'tag' => $tag]));
     }
 
+    /**
+     * @return ControllerResultType
+     */
+    public function feedByTaggerNicknameAndTag(string $nickname, string $tag): array
+    {
+        return $this->feed(Circle::findByNickname($nickname, $tag));
+    }
+
+    /**
+     * @return ActorCircle[]
+     */
     public function getCollectionsByActorId(int $owner_id): array
     {
-        return DB::findBy(ActorCircle::class, ['tagger' => $owner_id], order_by: ['id' => 'desc']);
+        $actor = Common::actor();
+        return array_values(array_filter(
+            DB::findBy(ActorCircle::class, ['tagger' => $owner_id], order_by: ['id' => 'desc']),
+            fn (ActorCircle $circle) => $circle->isVisibleTo($actor),
+        ));
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id): self
+    public function getCollectionBy(int $owner_id, int $collection_id): ActorCircle
     {
-        return DB::findOneBy(ActorCircle::class, ['id' => $collection_id, 'actor_id' => $owner_id]);
+        return Circle::find(['id' => $collection_id, 'tagger' => $owner_id]);
     }
 
-    public function setCollectionName(int $actor_id, string $actor_nickname, ActorCircle $collection, string $name): void
+    public function setCollectionName(int $actor_id, ?string $actor_nickname, ActorCircle $collection, string $name): void
     {
-        foreach ($collection->getActorTags(db_reference: true) as $at) {
-            $at->setTag($name);
+        $name = CompTag::sanitize($name);
+        if ($name === $collection->getTag()) {
+            return;
         }
-        $collection->setTag($name);
-        Cache::delete(Actor::cacheKeys($actor_id)['circles']);
-    }
-
-    public function removeCollection(int $actor_id, string $actor_nickname, ActorCircle $collection): void
-    {
+        if (!\is_null(DB::findOneBy(ActorCircle::class, ['tagger' => $actor_id, 'tag' => $name], return_null: true))) {
+            throw new ClientException(_m('You already have a circle with that name.'));
+        }
+        // The tag is part of the primary key, which can't be changed
         foreach ($collection->getActorTags(db_reference: true) as $at) {
+            DB::persist(ActorTag::create(['tagger' => $at->getTagger(), 'tagged' => $at->getTagged(), 'tag' => $name]));
             DB::remove($at);
         }
+        $collection->setTag($name);
+        $collection->invalidateCache();
+    }
+
+    public function removeCollection(int $actor_id, ?string $actor_nickname, ActorCircle $collection): void
+    {
+        $collection->invalidateCache();
+        foreach ([...$collection->getActorTags(db_reference: true), ...DB::findBy(ActorCircleSubscription::class, ['circle_id' => $collection->getId()])] as $entry) {
+            DB::remove($entry);
+        }
         DB::remove($collection);
-        Cache::delete(Actor::cacheKeys($actor_id)['circles']);
     }
 }

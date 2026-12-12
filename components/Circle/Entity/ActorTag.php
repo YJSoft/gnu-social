@@ -103,13 +103,9 @@ class ActorTag extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public function getUrl(?Actor $actor = null, int $type = Router::ABSOLUTE_PATH): string
+    public function getUrl(int $type = Router::ABSOLUTE_PATH): string
     {
-        $params = ['tag' => $this->getTag()];
-        if (!\is_null($actor)) {
-            $params['locale'] = $actor->getTopLanguage()->getLocale();
-        }
-        return Router::url('single_actor_tag', $params, type: $type);
+        return $this->getCircle()->getUrl($type);
     }
 
     public function getCircle(): ActorCircle

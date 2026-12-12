@@ -24,28 +24,29 @@ declare(strict_types = 1);
 namespace App\Entity;
 
 use App\Core\ActorLocalRoles;
-use function App\Core\I18n\_m;
-use App\Util\Exception\ClientException;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Event;
+use function App\Core\I18n\_m;
 use App\Core\Router;
 use App\Util\Exception\BugFoundException;
+use App\Util\Exception\ClientException;
 use App\Util\Exception\NicknameException;
 use App\Util\Exception\NotFoundException;
 use App\Util\Exception\NotImplementedException;
 use App\Util\Formatting;
 use App\Util\Nickname;
 use Component\Avatar\Avatar;
+use Component\Circle\Entity\ActorCircle;
 use Component\Circle\Entity\ActorTag;
 use Component\Group\Entity\GroupMember;
 use Component\Group\Entity\LocalGroup;
 use Component\Language\Entity\ActorLanguage;
 use Component\Language\Entity\Language;
 use Component\Subscription\Entity\ActorSubscription;
-use Component\Tag\Tag;
 use Component\Tag\Entity\NoteTag;
+use Component\Tag\Tag;
 use Functional as F;
 
 /**
@@ -339,6 +340,70 @@ class Actor extends Entity
             self::cacheKeys($this->getId())['self-tags'],
             fn() => DB::findBy(ActorTag::class, ['tagger' => $this->getId(), 'tagged' => $this->getId()], order_by: ['modified' => 'DESC', 'tag' => 'ASC']),
         );
+    }
+
+    /**
+     * Add tags to this actor, by itself. Needs a flush
+     *
+     * @param string[] $tags
+     */
+    public function addSelfTags(array $tags): void
+    {
+        foreach (array_unique(array_map(fn (string $tag) => Tag::sanitize($tag), $tags)) as $tag) {
+            [$actor_tag, $existed] = ActorTag::checkExistingAndCreateOrUpdate([
+                'tagger' => $this->getId(), // self tag means tagger = tagged in ActorTag
+                'tagged' => $this->getId(),
+                'tag'    => $tag,
+            ]);
+            if ($existed) {
+                continue;
+            }
+            DB::persist($actor_tag);
+            // If it's the first time someone uses this self-tag, create the respective circle
+            $circle = DB::findOneBy(ActorCircle::class, ['tagger' => null, 'tag' => $tag], return_null: true);
+            if (\is_null($circle)) {
+                DB::persist(ActorCircle::create([
+                    'tagger'      => null, // Self-tag circle
+                    'tag'         => $tag,
+                    'private'     => false, // by definition
+                    'description' => null, // The controller can show this in every language as appropriate
+                ]));
+            } else {
+                $circle->invalidateCache();
+            }
+        }
+        Cache::delete(self::cacheKeys($this->getId())['self-tags']);
+    }
+
+    /**
+     * Remove tags this actor gave itself. Needs a flush
+     *
+     * @param string[] $tags
+     */
+    public function removeSelfTags(array $tags): void
+    {
+        foreach (array_unique(array_map(fn (string $tag) => Tag::sanitize($tag), $tags)) as $tag) {
+            $actor_tag = DB::findOneBy(ActorTag::class, ['tagger' => $this->getId(), 'tagged' => $this->getId(), 'tag' => $tag], return_null: true);
+            if (!\is_null($actor_tag)) {
+                DB::remove($actor_tag);
+                // We intentionally leave the self-tag circle, even if it is now empty
+                DB::findOneBy(ActorCircle::class, ['tagger' => null, 'tag' => $tag], return_null: true)?->invalidateCache();
+            }
+        }
+        Cache::delete(self::cacheKeys($this->getId())['self-tags']);
+    }
+
+    /**
+     * Replace the tags this actor gave itself. Needs a flush
+     *
+     * @param string[] $tags
+     */
+    public function setSelfTags(array $tags): void
+    {
+        $tags    = array_map(fn (string $tag) => Tag::sanitize($tag), $tags);
+        $current = array_map(fn (ActorTag $at) => $at->getTag(), $this->getSelfTags());
+        $this->removeSelfTags(array_diff($current, $tags));
+        $this->addSelfTags(array_diff($tags, $current));
     }
 
     /**

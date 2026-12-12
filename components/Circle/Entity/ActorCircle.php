@@ -138,6 +138,27 @@ class ActorCircle extends Entity
     // }}} Autocode
 
     /**
+     * Private circles are only for whomever made them
+     */
+    public function isVisibleTo(?Actor $actor): bool
+    {
+        return !$this->getPrivate() || (!\is_null($actor) && $actor->getId() === $this->getTagger());
+    }
+
+    /**
+     * To be called whenever this circle or it's members change
+     */
+    public function invalidateCache(): void
+    {
+        foreach (['tagged', 'tagged-actors', 'subscribers'] as $what) {
+            Cache::delete("circle-{$this->getId()}-{$what}");
+        }
+        if (!\is_null($this->getTagger())) {
+            Cache::delete(Actor::cacheKeys($this->getTagger())['circles']);
+        }
+    }
+
+    /**
      * For use with MetaCollection trait only
      */
     public function getName(): string
@@ -180,7 +201,7 @@ class ActorCircle extends Entity
     /**
      * @return Actor[]
      */
-    public function getSubscribedActors(?int $offset = null, ?int $limit = null): array
+    public function getSubscribedActors(): array
     {
         return Cache::get(
             "circle-{$this->getId()}-subscribers",
@@ -190,12 +211,10 @@ class ActorCircle extends Entity
                     FROM actor a
                     JOIN actor_circle_subscription s
                         WITH a.id = s.actor_id
+                    WHERE s.circle_id = :circle_id
                     ORDER BY s.created DESC, a.id DESC
                     EOQ,
-                options: [
-                    'offset' => $offset,
-                    'limit'  => $limit,
-                ],
+                ['circle_id' => $this->getId()],
             ),
         );
     }
