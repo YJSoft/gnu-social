@@ -74,7 +74,7 @@ class Post extends Controller
         Event::handle('PostingAvailableContentTypes', [&$available_content_types]);
 
         if (!\is_int($this->int('in'))) {
-            throw new InvalidArgumentException('You must specify an In group/org.');
+            throw new ClientException(_m('You must specify an In group/org.'));
         }
         $context_actor = Actor::getById($this->int('in'));
         if (!$context_actor->isGroup()) {
