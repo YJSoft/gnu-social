@@ -186,7 +186,8 @@ class CustomEmojiTest extends GNUsocialTestCase
         $client->request('GET', '/admin/emojis');
         static::assertResponseStatusCodeSame(403);
         $client->request('GET', '/feed/home');
-        static::assertSelectorNotExists('.emoji-picker');
+        static::assertSelectorExists('.emoji-picker[data-emojis]');
+        static::assertSelectorNotExists('.emoji-picker button[data-emoji]');
 
         $client->loginUser($user('admin'));
         $upload([$file('blobcat.png', base64_decode(self::PNG)), $file('party.gif', base64_decode(self::GIF))], category: 'Cats');
@@ -201,7 +202,7 @@ class CustomEmojiTest extends GNUsocialTestCase
         // Choosing it
         $client->loginUser($user('taken_user'));
         $client->request('GET', '/feed/home');
-        static::assertSelectorCount(2, '.emoji-picker button[data-shortcode]');
+        static::assertSelectorCount(2, '.emoji-picker button[data-emoji]');
         $client->request('GET', '/api/v1/custom_emojis');
         static::assertSame(['blobcat', 'party'], array_column(json_decode($client->getResponse()->getContent(), true), 'shortcode'));
 

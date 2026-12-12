@@ -103,3 +103,7 @@ built the fediverse network to what it is today.
 License help from
 -----------------
 * Bradley M. Kuhn
+
+Emoji names and groups
+----------------------
+* Emojibase by Miles Johnson, https://emojibase.dev (MIT)

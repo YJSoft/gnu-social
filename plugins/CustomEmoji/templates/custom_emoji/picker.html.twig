@@ -1,19 +1,29 @@
-{# It's shown by the script, as it's what makes it work. Without it they can still be written #}
-<details class="emoji-picker" hidden>
-    <summary title="{% trans %}Custom emojis{% endtrans %}" aria-label="{% trans %}Custom emojis{% endtrans %}">
+{# It's shown by the script, as it's what makes it work, and also what adds the standard ones #}
+<details class="emoji-picker" hidden data-emojis="{{ emojis_url }}" data-frequent="{% trans %}Frequently used{% endtrans %}">
+    <summary title="{% trans %}Emojis{% endtrans %}" aria-label="{% trans %}Emojis{% endtrans %}">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.01M15 9.5v.01"/></svg>
     </summary>
     <div class="emoji-picker-panel">
-        <input type="search" placeholder="{% trans %}Search{% endtrans %}" aria-label="{% trans %}Search{% endtrans %}" autocapitalize="off" spellcheck="false">
-        {% for category, emojis in categories %}
-            <section>
-                {% if category is not empty %}<h3>{{ category }}</h3>{% endif %}
-                <div class="emoji-picker-emojis">
-                    {% for emoji in emojis %}
-                        <button type="button" data-shortcode="{{ emoji.getShortcode() }}" title=":{{ emoji.getShortcode() }}:" aria-label="{{ emoji.getShortcode() }}"><img src="{{ emoji.getImageUrl() }}" alt="" loading="lazy"></button>
-                    {% endfor %}
-                </div>
-            </section>
-        {% endfor %}
+        <nav class="emoji-picker-tabs" aria-label="{% trans %}Category{% endtrans %}"></nav>
+        <div class="emoji-picker-search">
+            <input type="search" placeholder="{% trans %}Search{% endtrans %}" aria-label="{% trans %}Search{% endtrans %}" autocapitalize="off" spellcheck="false">
+            <select aria-label="{% trans %}Skin tone{% endtrans %}" title="{% trans %}Skin tone{% endtrans %}">
+                {% for hand in ['✋', '✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿'] %}<option value="{{ loop.index0 }}">{{ hand }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="emoji-picker-list">
+            {% for category, emojis in categories %}
+                {% set name = category is empty ? 'Custom emojis' | trans : category %}
+                <section aria-label="{{ name }}">
+                    <h3>{{ name }}</h3>
+                    <div class="emoji-picker-emojis">
+                        {% for emoji in emojis %}
+                            <button type="button" tabindex="-1" data-emoji=":{{ emoji.getShortcode() }}:" title=":{{ emoji.getShortcode() }}:" aria-label="{{ emoji.getShortcode() }}"><img src="{{ emoji.getImageUrl() }}" alt="" loading="lazy" draggable="false"></button>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+            <p class="emoji-picker-empty" hidden>{% trans %}No emojis found{% endtrans %}</p>
+        </div>
     </div>
 </details>

@@ -51,6 +51,11 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class CustomEmoji extends Plugin
 {
+    /**
+     * Those in which we have the names of the standard ones, see bin/build_emojis.mjs
+     */
+    private const LANGUAGES = ['en', 'ko'];
+
     public static function version(): string
     {
         return '1.0.0';
@@ -92,9 +97,12 @@ class CustomEmoji extends Plugin
         foreach (Emoji::getLocal() as $emoji) {
             $categories[$emoji->getCategory() ?? ''][] = $emoji;
         }
-        if ($categories !== []) {
-            $result[] = Formatting::twigRenderFile('custom_emoji/picker.html.twig', ['categories' => $categories]);
-        }
+        $language = \in_array($language = mb_substr($request->getLocale(), 0, 2), self::LANGUAGES) ? $language : 'en';
+        $path     = "plugins/CustomEmoji/assets/data/{$language}.json";
+        $result[] = Formatting::twigRenderFile('custom_emoji/picker.html.twig', [
+            'categories' => $categories,
+            'emojis_url' => "/{$path}?v=" . filemtime(PUBLICDIR . "/{$path}"),
+        ]);
         return Event::next;
     }
 

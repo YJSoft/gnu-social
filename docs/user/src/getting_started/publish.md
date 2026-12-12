@@ -19,7 +19,8 @@ You can also choose:
  - The **language** you're writing in. It helps others to find it or to filter it
  - The **format**: plain text, Markdown or LaTeX
 
-If the instance has **custom emojis**, the button with a face shows them. They're written as their name between colons, such as
+The button with a face shows the **emojis**, which can be searched by name. The ones that you use the most are first, and the
+hand next to the search changes the skin tone. If the instance has custom ones they're there too. They're written as their name between colons, such as
 `:blobcat:`, so they can also be typed, and used in your name and bio in the settings.
 
 Links to other pages are shown with a preview of their title and image.
