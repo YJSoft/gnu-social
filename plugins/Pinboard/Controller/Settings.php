@@ -81,8 +81,8 @@ class Settings extends Controller
             } else {
                 throw new ClientException(_m('Invalid form submission'));
             }
-            Cache::set(Token::cacheKeys($user->getId())['user-token'], $token);
             DB::flush();
+            Cache::delete(Token::cacheKeys($user->getId())['user-token']);
             return Form::forceRedirect($form, $request);
         }
         throw new ClientException(_m('Do not GET this page'));

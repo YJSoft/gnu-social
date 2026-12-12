@@ -81,35 +81,22 @@ class Token extends Entity
 
     /**
      * Get a token for a $id and $token pair, unless given a $user, in which case the token field is not validated
-     *
-     * XXX: may need to verify it's timing safe
      */
     public static function get(?int $id, ?string $token, ?LocalUser $user = null): ?self
     {
-        if (!\is_null($user)) {
-            return Cache::get(
-                self::cacheKeys($user->getId())['user-token'],
-                fn () => DB::dql(
-                    'select t from \Plugin\Pinboard\Entity\Token t where t.actor_id = :id',
-                    ['id' => $user->getId()],
-                    options: ['limit' => 1],
-                ),
-            );
-        } elseif (!\is_null($id) && !\is_null($token)) {
-            return Cache::get(
-                self::cacheKeys($id)['user-token'],
-                fn () => DB::dql(
-                    <<<'EOF'
-                        select t from \Plugin\Pinboard\Entity\Token t
-                        where t.actor_id = :id and t.token = :token and t.enabled = true
-                        EOF,
-                    ['id' => $id, 'token' => $token],
-                    options: ['limit' => 1],
-                ),
-            );
-        } else {
+        $id = $user?->getId() ?? $id;
+        if (\is_null($id) || (\is_null($user) && \is_null($token))) {
             return null;
         }
+        // The cache has what's stored, regardless of what we're given, so always validate it
+        $stored = Cache::get(
+            self::cacheKeys($id)['user-token'],
+            fn () => DB::findOneBy(self::class, ['actor_id' => $id], return_null: true),
+        );
+        if (\is_null($user) && (\is_null($stored) || !$stored->getEnabled() || !hash_equals($stored->getToken(), $token))) {
+            return null;
+        }
+        return $stored;
     }
 
     public function getUserTokenString()
