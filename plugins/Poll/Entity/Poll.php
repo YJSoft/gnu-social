@@ -185,26 +185,26 @@ class Poll extends Entity
      */
     public function isValidSelection(int $selection): bool
     {
-        return !($selection < 1 || $selection > \count($this->getOptionsArr()));
+        return $selection >= 1 && $selection <= \count($this->getOptionsArr());
     }
 
     /**
-     * Counts responses from each option from a poll object, stores them into an array
+     * Votes for each option
      *
-     * @return array with question and num of responses
+     * @return array{total: int, options: array{option: string, votes: int, percentage: int}[]}
      */
-    public function countResponses(): array
+    public function getResults(): array
     {
-        $responses = [];
-        $options   = $this->getOptionsArr();
-        for ($i = 0; $i < \count($options); ++$i) {
-            $responses[$options[$i]] = DB::dql(
-                'select count(pr) from App\Entity\PollResponse pr '
-                    . 'where pr.poll_id = :id and pr.selection = :selection',
-                ['id' => $this->id, 'selection' => $i + 1],
-            )[0][1];
+        $votes = array_count_values(array_map(
+            fn (PollResponse $response) => $response->getSelection(),
+            DB::findBy(PollResponse::class, ['poll_id' => $this->getId()]),
+        ));
+        $total   = array_sum($votes);
+        $options = [];
+        foreach ($this->getOptionsArr() as $i => $option) {
+            $count     = $votes[$i + 1] ?? 0;
+            $options[] = ['option' => $option, 'votes' => $count, 'percentage' => $total === 0 ? 0 : (int) round(100 * $count / $total)];
         }
-
-        return $responses;
+        return ['total' => $total, 'options' => $options];
     }
 }

@@ -166,17 +166,10 @@ class PollResponse extends Entity
     }
 
     /**
-     * Checks if a user already responded to the poll
-     *
-     * @param int $actorId user
+     * Whether an actor already responded to the poll
      */
-    public static function exits(int $pollId, int $actorId): bool
+    public static function exists(int $poll_id, int $actor_id): bool
     {
-        $res = DB::dql(
-            'select pr from App\Entity\PollResponse pr
-                   where pr.poll_id = :pollId and pr.actor_id = :actorId',
-            ['pollId' => $pollId, 'actorId' => $actorId],
-        );
-        return \count($res) != 0;
+        return DB::count(self::class, ['poll_id' => $poll_id, 'actor_id' => $actor_id]) !== 0;
     }
 }

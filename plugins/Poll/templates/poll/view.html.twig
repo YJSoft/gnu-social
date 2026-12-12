@@ -1,19 +1,18 @@
+{# The question is the text of the note #}
 <div class="poll">
-    <p class="poll-question">Q. {{ vars.question }}</p>
-    {% if vars.form is not null %}
-        {% block form %}
-            <div class='form-single'>
-                {{ form(vars.form) }}
-            </div>
-        {% endblock form %}
+    {% if form is not null %}
+        {{ form(form) }}
     {% else %}
-        <ul>
-            {% for question, votes in vars.responses %}
-                <li class="result">
-                    <p class="result-option">{{ question }}</p>
-                    <p class="result-vote">{{ votes }} </p>
+        {% set results = poll.getResults() %}
+        <ul class="poll-results">
+            {% for result in results.options %}
+                <li>
+                    <span>{{ result.option }}</span>
+                    <span>{{ result.percentage }}% ({{ result.votes }})</span>
+                    <progress max="100" value="{{ result.percentage }}" aria-hidden="true"></progress>
                 </li>
             {% endfor %}
         </ul>
+        <p class="poll-total">{% trans with {'%total%': results.total} %}%total% votes{% endtrans %}</p>
     {% endif %}
 </div>

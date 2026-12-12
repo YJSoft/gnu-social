@@ -23,16 +23,18 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\Controller;
 
+use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Form;
+use function App\Core\I18n\_m;
+use App\Entity\Note;
 use App\Util\Common;
-use App\Util\Exception\InvalidFormException;
-use App\Util\Exception\NotFoundException;
-use App\Util\Exception\RedirectException;
-use App\Util\Exception\ServerException;
+use App\Util\Exception\ClientException;
+use App\Util\Exception\NoSuchNoteException;
 use Plugin\Poll\Entity\Poll;
 use Plugin\Poll\Entity\PollResponse;
-use Plugin\Poll\Forms\PollResponseForm;
+use Plugin\Poll\Poll as PollPlugin;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -45,54 +47,35 @@ use Symfony\Component\HttpFoundation\Request;
  * @copyright 2020 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class AnswerPoll
+class AnswerPoll extends Controller
 {
     /**
-     * Handle poll response
+     * Store a vote, and go back to where it was made
      *
-     * @param string $id poll id
-     *
-     * @throws \App\Util\Exception\NoLoggedInUser User is not logged in
-     * @throws InvalidFormException               invalid form
-     * @throws NotFoundException                  poll does not exist
-     * @throws RedirectException
-     * @throws ServerException                    User already responded to poll
-     *
-     * @return array template
+     * @throws ClientException
+     * @throws NoSuchNoteException
      */
-    public function answerPoll(Request $request, string $id): array
+    public function answerPoll(Request $request, int $id): RedirectResponse
     {
         $user = Common::ensureLoggedIn();
-
-        $poll = Poll::getByPk((int) $id);
-        if ($poll == null) {
-            throw new NotFoundException('Poll does not exist');
+        $poll = DB::findOneBy(Poll::class, ['id' => $id], return_null: true);
+        // Whoever can't see the note shouldn't know there is a poll
+        if (\is_null($poll) || !Note::getById($poll->getNoteId())->isVisibleTo($user)) {
+            throw new NoSuchNoteException;
         }
 
-        $question = $poll->getQuestion();
-        $opts     = $poll->getOptionsArr();
-        $form     = Form::create([]); //PollResponseForm::make($poll, $poll->getNoteId());
+        $form = PollPlugin::voteForm($poll);
         $form->handleRequest($request);
-        if ($form->isSubmitted()) {
-            if ($form->isValid()) {
-                $data      = $form->getData();
-                $selection = array_values($data)[1];
-                if (!$poll->isValidSelection($selection)) {
-                    throw new InvalidFormException();
-                }
-                if (PollResponse::exits($poll->getId(), $user->getId())) {
-                    throw new ServerException('User already responded to poll');
-                }
-                $pollResponse = PollResponse::create(['poll_id' => $poll->getId(), 'actor_id' => $user->getId(), 'selection' => $selection]);
-                DB::persist($pollResponse);
-                DB::flush();
-
-                throw new RedirectException('showpoll', ['id' => $poll->getId()]);
-            } else {
-                throw new InvalidFormException();
-            }
+        $selection = $form->isSubmitted() && $form->isValid() ? $form->get('selection')->getData() : null;
+        if (\is_null($selection)) {
+            throw new ClientException(_m('Please choose one of the options'));
         }
+        if (!PollPlugin::canVote($user, $poll)) {
+            throw new ClientException(_m('You already voted on this poll'));
+        }
+        DB::persist(PollResponse::create(['poll_id' => $poll->getId(), 'actor_id' => $user->getId(), 'selection' => $selection]));
+        DB::flush();
 
-        return ['_template' => 'poll/respondpoll.html.twig', 'question' => $question, 'form' => $form->createView()];
+        return Form::forceRedirect($form, $request);
     }
 }

@@ -147,6 +147,7 @@
 }
 
 .composer-options-fields {
+    align-items: start;
     display: grid;
     gap: var(--space-4);
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
@@ -588,14 +589,35 @@ section.pinned {
     padding-block: var(--space-2);
 }
 
-.poll-question {
-    font-weight: 600;
+.composer-link {
+    color: var(--accent);
 }
 
-.poll .result {
-    display: flex;
-    gap: var(--space-4);
-    justify-content: space-between;
+.poll-results {
+    display: grid;
+    gap: var(--space-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.poll-results li {
+    display: grid;
+    gap: 0 var(--space-4);
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.poll-results progress {
+    accent-color: var(--accent);
+    grid-column: 1 / -1;
+    height: 1rem;
+    width: 100%;
+}
+
+.poll-total {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    margin: 0;
 }
 
 @media (max-width: 30rem) {

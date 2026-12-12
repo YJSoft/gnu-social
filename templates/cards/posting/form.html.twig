@@ -24,6 +24,9 @@
                 {{ form_row(form.tag_use_canonical) }}
             {% endif %}
             {{ form_rest(form) }}
+            {% for block in handle_event('AppendComposerOptions', app.request) %}
+                {{ block | raw }}
+            {% endfor %}
         </div>
     </details>
 {{ form_end(form) }}

@@ -22,26 +22,27 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Modules\NoteHandlerPlugin;
+use App\Core\Modules\Plugin;
 use App\Core\Router;
+use App\Entity\Actor;
+use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
-use App\Util\Exception\InvalidFormException;
-use App\Util\Exception\NotFoundException;
-use App\Util\Exception\RedirectException;
-use App\Util\Exception\ServerException;
+use App\Util\Formatting;
 use EventResult;
+use Plugin\Poll\Entity\PollResponse;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Poll plugin main class
+ * Poll plugin main class. A poll belongs to a note, whose text is the question
  *
  * @package  GNUsocial
  * @category Poll
@@ -51,120 +52,84 @@ use Symfony\Component\HttpFoundation\Request;
  * @copyright 2020-2021 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class Poll extends NoteHandlerPlugin
+class Poll extends Plugin
 {
+    public static function cacheKey(int $note_id): string
+    {
+        return "note-poll-{$note_id}";
+    }
+
     /**
      * Map URLs to actions
-     *
-     * @return bool hook value; true means continue processing, false means stop
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('newpoll', 'main/poll/new/{num<\\d+>?3}', [Controller\NewPoll::class, 'newpoll']);
-
+        $r->connect('newpoll', '/main/poll/new/{num<\d+>?5}', [Controller\NewPoll::class, 'newPoll']);
+        $r->connect('poll_vote', '/main/poll/{id<\d+>}/vote', [Controller\AnswerPoll::class, 'answerPoll'], options: ['methods' => ['POST']]);
         return Event::next;
     }
 
     /**
-     * Populate twig vars
-     *
-     * @return bool hook value; true means continue processing, false means stop.
-     *
-     * public function onStartTwigPopulateVars(array &$vars): \EventResult
-     * {
-     * $vars['tabs'][] = ['title' => 'Poll',
-     * 'href'                 => 'newpoll',
-     * ];
-     * return Event::next;
-     * }*/
-
-    /**
-     * Output our dedicated stylesheet
-     *
-     * @param array $styles stylesheets path
-     *
-     * @return bool hook value; true means continue processing, false means stop
+     * Link to the page to create a poll, where notes are written
      */
-    public function onStartShowStyles(array &$styles): EventResult
+    public function onAppendComposerOptions(Request $request, array &$res): EventResult
     {
-        $styles[] = 'poll/poll.css';
+        $res[] = Formatting::twigRenderFile('poll/composer_link.html.twig', []);
         return Event::next;
     }
 
     /**
-     * Output our note content to the feed
-     *
-     * @param array $otherContent content
-     *
-     * @throws \App\Util\Exception\NoLoggedInUser user not logged in
-     * @throws InvalidFormException               invalid forms
-     * @throws RedirectException
-     * @throws ServerException                    User already responded to poll
-     *
-     * @return bool hook value; true means continue processing, false means stop
+     * The form to vote on $poll
      */
-    public function onShowNoteContent(Request $request, Note $note, array &$otherContent): EventResult
+    public static function voteForm(Entity\Poll $poll): FormInterface
     {
-        $responses = null;
-        $formView  = null;
-        try {
-            $poll = DB::findOneBy('poll', ['note_id' => $note->getId()]);
-        } catch (NotFoundException $e) {
+        $choices = [];
+        foreach ($poll->getOptionsArr() as $i => $option) {
+            $choices[$option] = $i + 1;
+        }
+        return Form::create([
+            ['selection', ChoiceType::class, ['label' => $poll->getQuestion(), 'label_attr' => ['class' => 'visually-hidden'], 'choices' => $choices, 'expanded' => true]],
+            // Is the name of the form too, and there may be more than one in the page
+            ["poll_vote_{$poll->getId()}", SubmitType::class, ['label' => _m('Vote')]],
+        ], form_options: ['action' => Router::url('poll_vote', ['id' => $poll->getId()], Router::ABSOLUTE_PATH)]);
+    }
+
+    public static function canVote(null|LocalUser|Actor $actor, Entity\Poll $poll): bool
+    {
+        return !\is_null($actor) && !PollResponse::exists($poll->getId(), $actor->getId());
+    }
+
+    /**
+     * Show the poll of $note, if it has one. Either the form to vote, or the results for whom already did, or can't
+     */
+    public function onShowNoteContent(Request $request, Note $note, array &$res): EventResult
+    {
+        $poll = Cache::get(
+            self::cacheKey($note->getId()),
+            fn () => DB::findOneBy(Entity\Poll::class, ['note_id' => $note->getId()], return_null: true),
+        );
+        if (!$poll instanceof Entity\Poll) {
             return Event::next;
         }
+        $res[] = Formatting::twigRenderFile('poll/view.html.twig', [
+            'poll' => $poll,
+            'form' => self::canVote(Common::user(), $poll) ? self::voteForm($poll)->createView() : null,
+        ]);
+        return Event::next;
+    }
 
-        if (Common::isLoggedIn() && !Entity\PollResponse::exits($poll->getId(), Common::ensureLoggedIn()->getId())) {
-            $opts    = $poll->getOptionsArr();
-            $options = [];
-            for ($i = 1; $i <= \count($opts); ++$i) {
-                $options[$opts[$i - 1]] = $i;
+    /**
+     * Delete the poll, and its votes, along with its note
+     */
+    public function onNoteDeleteRelated(Note &$note, Actor $actor): EventResult
+    {
+        foreach (DB::findBy(Entity\Poll::class, ['note_id' => $note->getId()]) as $poll) {
+            foreach (DB::findBy(PollResponse::class, ['poll_id' => $poll->getId()]) as $response) {
+                DB::remove($response);
             }
-            $formOptions = [
-                ['Options' . $poll->getId(), ChoiceType::class, [
-                    'choices'  => $options,
-                    'expanded' => true,
-                ]],
-                ['note_id',     HiddenType::class, ['data' => $note->getId()]],
-                ['pollresponse', SubmitType::class, ['label' => _m('Vote')]],
-            ];
-            $form = Form::create($formOptions);
-
-            $formView = $form->createView();
-            // Store the chosen option, when this form is submitted. The first field is the option and the second
-            // the note ID, see $formOptions. Redirects if successful, so that reloading doesn't submit it again
-            $ret = self::noteActionHandle($request, $form, $note, 'pollresponse', function ($note, $data) {
-                $user = Common::ensureLoggedIn();
-
-                try {
-                    $poll = DB::findOneBy('poll', ['note_id' => $note->getId()]);
-                } catch (NotFoundException $e) {
-                    return Event::next;
-                }
-
-                if (Entity\PollResponse::exits($poll->getId(), $user->getId())) {
-                    return Event::next;
-                }
-
-                $selection = $data['Options' . $poll->getId()] ?? null;
-                if (!$poll->isValidSelection($selection)) {
-                    throw new InvalidFormException();
-                }
-                if (Entity\PollResponse::exits($poll->getId(), $user->getId())) {
-                    throw new ServerException('User already responded to poll');
-                }
-                $pollResponse = Entity\PollResponse::create(['poll_id' => $poll->getId(), 'actor_id' => $user->getId(), 'selection' => $selection]);
-                DB::persist($pollResponse);
-                DB::flush();
-
-                throw new RedirectException();
-            });
-            if ($ret != null) {
-                return $ret;
-            }
-        } else {
-            $responses = $poll->countResponses();
+            DB::remove($poll);
         }
-        $otherContent[] = ['name' => 'Poll', 'vars' => ['question' => $poll->getQuestion(), 'responses' => $responses, 'form' => $formView]];
+        Cache::delete(self::cacheKey($note->getId()));
         return Event::next;
     }
 }

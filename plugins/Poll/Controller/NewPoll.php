@@ -23,19 +23,24 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\Controller;
 
+use App\Core\Cache;
+use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
-use App\Core\Security;
-use App\Entity\Note;
+use App\Core\VisibilityScope;
 use App\Util\Common;
-use App\Util\Exception\InvalidFormException;
 use App\Util\Exception\RedirectException;
+use Component\Posting\Posting;
 use Plugin\Poll\Entity\Poll;
+use Plugin\Poll\Poll as PollPlugin;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
  * Create a Poll
@@ -47,57 +52,73 @@ use Symfony\Component\HttpFoundation\Request;
  * @copyright 2020 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-const MAX_OPTS = 5;
-const MIN_OPTS = 2;
-
-class NewPoll
+class NewPoll extends Controller
 {
+    private const MAX_OPTS = 10;
+    private const MIN_OPTS = 2;
+
     /**
-     * Create poll
+     * Create a poll, and the note it belongs to
      *
-     * @param int $num num of options
+     * @param int $num how many fields for options to show. Only the first two need to be filled in
      *
-     * @throws \App\Util\Exception\NoLoggedInUser user is not logged in
-     * @throws InvalidFormException               invalid form
      * @throws RedirectException
-     *
-     * @return array template
      */
     public function newPoll(Request $request, int $num): array
     {
-        $user       = Common::ensureLoggedIn();
-        $numOptions = Common::clamp($num, MIN_OPTS, MAX_OPTS);
-        $opts[]     = ['visibility',  ChoiceType::class,   ['label' => _m('Visibility:'), 'expanded' => true, 'choices' => [_m('Public') => 'public', _m('Instance') => 'instance', _m('Private') => 'private']]];
-        $opts[]     = ['Question', TextType::class, ['label' => _m(('Question'))]];
+        $actor = Common::ensureLoggedIn()->getActor();
+        $num   = Common::clamp($num, self::MIN_OPTS, self::MAX_OPTS);
 
-        for ($i = 1; $i <= $numOptions; ++$i) {
-            $opts[] = ['Option_' . $i, TextType::class, ['label' => _m('Option {number}', ['number' => $i])]];
+        $visibility = [_m('Public') => VisibilityScope::EVERYWHERE->value, _m('Local') => VisibilityScope::LOCAL->value];
+        if (Common::config('site', 'private')) {
+            unset($visibility[_m('Public')]);
         }
-        $opts[] = ['post_poll',        SubmitType::class,   ['label' => _m('Post')]];
 
-        $form = Form::create($opts);
+        $fields = [['question', TextType::class, ['label' => _m('Question'), 'constraints' => [
+            new NotBlank(message: _m('Please enter a question')),
+            new Length(['max' => Common::config('site', 'text_limit')]),
+        ]]]];
+        for ($i = 1; $i <= $num; ++$i) {
+            $fields[] = ["option_{$i}", TextType::class, [
+                'label'       => _m('Option {number}', ['number' => $i]),
+                'required'    => $i <= self::MIN_OPTS,
+                'constraints' => [new Length(['max' => 200])],
+            ]];
+        }
+        $fields[] = ['visibility', ChoiceType::class, ['label' => _m('Visibility:'), 'choices' => $visibility]];
+        $fields[] = ['post_poll', SubmitType::class, ['label' => _m('Post')]];
+        $form     = Form::create($fields);
 
         $form->handleRequest($request);
-        $opt = [];
         if ($form->isSubmitted()) {
+            $data    = $form->getData();
+            $options = [];
+            for ($i = 1; $i <= $num; ++$i) {
+                // They're stored one per line
+                $options[] = trim(preg_replace('/\s+/u', ' ', $data["option_{$i}"] ?? ''));
+            }
+            $options = array_values(array_unique(array_filter($options, fn ($o) => $o !== '')));
+            if (\count($options) < self::MIN_OPTS) {
+                $form->addError(new FormError(_m('A poll needs at least two different options')));
+            }
             if ($form->isValid()) {
-                $data = $form->getData();
-
-                $note = Note::create(['actor_id' => $user->getId(), $is_local = true]);
-                DB::persist($note);
-
-                Security::sanitize($question = $data['Question']);
-                for ($i = 1; $i <= $numOptions; ++$i) {
-                    Security::sanitize($opt[$i - 1] = $data['Option_' . $i]);
-                }
-
-                $options = implode("\n", $opt);
-                $poll    = Poll::create(['actor_id' => $user->getId(), 'question' => $question, 'options' => $options, 'note_id' => $note->getId()]);
-                DB::persist($poll);
+                [, $note] = Posting::storeLocalNote(
+                    actor: $actor,
+                    content: $data['question'],
+                    content_type: 'text/plain',
+                    locale: Common::currentLanguage()->getLocale(),
+                    scope: VisibilityScope::from($data['visibility']),
+                );
+                DB::persist(Poll::create([
+                    'actor_id' => $actor->getId(),
+                    'question' => $data['question'],
+                    'options'  => implode("\n", $options),
+                    'note_id'  => $note->getId(),
+                ]));
                 DB::flush();
-                throw new RedirectException('root');
-            } else {
-                throw new InvalidFormException();
+                // It may have been shown already, since the note is stored first
+                Cache::delete(PollPlugin::cacheKey($note->getId()));
+                throw new RedirectException('note_view', ['id' => $note->getId()]);
             }
         }
 

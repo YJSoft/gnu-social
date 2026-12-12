@@ -393,6 +393,7 @@ summary::-webkit-details-marker {
 
 /* Accessibility helpers */
 
+.visually-hidden,
 .anchor-hidden {
     height: 1px;
     overflow: hidden;

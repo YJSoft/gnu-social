@@ -25,6 +25,9 @@
             <section class="e-content entry-content note-content">
                 {{ block('note_context', 'cards/blocks/note.html.twig') }}
                 {{ block('note_text', 'cards/blocks/note.html.twig') }}
+                {% for block in handle_event('ShowNoteContent', app.request, note) %}
+                    {{ block | raw }}
+                {% endfor %}
                 {{ block('note_attachments', 'cards/blocks/note.html.twig') }}
                 {{ block('note_links', 'cards/blocks/note.html.twig') }}
             </section>
