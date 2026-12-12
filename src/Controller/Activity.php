@@ -26,6 +26,9 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\DB;
 use function App\Core\I18n\_m;
+use App\Entity\Actor;
+use App\Entity\Note;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -40,7 +43,11 @@ class Activity extends Controller
         if (\is_null($activity)) {
             throw new ClientException(_m('No such activity.'), code: 404);
         } else {
-            return $handle($activity);
+            $object = $activity->getObjectType() === 'note' ? DB::findOneBy(Note::class, ['id' => $activity->getObjectId()], return_null: true) : null;
+            if (!\is_null($object) && !$object->isVisibleTo(Common::actor())) {
+                throw new ClientException(_m('You don\'t have permissions to view this activity.'), 401);
+            }
+            return $handle($activity, $object);
         }
     }
 
@@ -49,6 +56,6 @@ class Activity extends Controller
      */
     public function ActivityShow(Request $request, int $id)
     {
-        return $this->activity($id, fn ($activity) => ['_template' => '/cards/activity/view.html.twig', 'activity' => $activity]);
+        return $this->activity($id, fn ($activity, $note) => ['_template' => 'activity/view.html.twig', 'activity' => $activity, 'actor' => Actor::getById($activity->getActorId()), 'note' => $note]);
     }
 }
