@@ -43,11 +43,13 @@ use Plugin\RepeatNote\Entity\NoteRepeat;
  */
 abstract class Notifications
 {
+    public const TYPES = ['follow', 'favourite', 'reblog', 'mention'];
+
     /**
      * In Mastodon these are only about what concerns you, unlike ours, which include what's done by those you're subscribed
      * to. Also leave out what was undone
      */
-    private static function query(Actor $actor, array $types): QueryBuilder
+    public static function query(Actor $actor, array $types): QueryBuilder
     {
         $mine  = fn (string $alias) => "activity.object_id IN (SELECT {$alias}.id FROM " . Note::class . " {$alias} WHERE {$alias}.actor_id = :me)";
         $kinds = [
@@ -63,7 +65,7 @@ abstract class Notifications
             ->setParameter('me', $actor->getId());
     }
 
-    private static function present(Activity $activity, Actor $actor): ?array
+    public static function present(Activity $activity, Actor $actor): ?array
     {
         $type = ['subscribe' => 'follow', 'favourite' => 'favourite', 'repeat' => 'reblog', 'create' => 'mention'][$activity->getVerb()];
         $note = $type === 'follow' ? null : DB::findOneBy(Note::class, ['id' => $activity->getObjectId()], return_null: true);
@@ -85,7 +87,7 @@ abstract class Notifications
 
     public static function list(Api $api): array
     {
-        $types = $api->texts('types') ?: ['follow', 'favourite', 'reblog', 'mention'];
+        $types = $api->texts('types') ?: self::TYPES;
         $types = array_diff($types, $api->texts('exclude_types'));
         $qb    = self::query($api->actor(), $types);
         if (!\is_null($api->text('account_id'))) {
@@ -97,7 +99,7 @@ abstract class Notifications
     private static function find(Api $api): Activity
     {
         $activity = $api->find(Activity::class);
-        $known    = self::query($api->actor(), ['follow', 'favourite', 'reblog', 'mention'])->andWhere('activity.id = :id')->setParameter('id', $activity->getId())->getQuery()->getResult();
+        $known    = self::query($api->actor(), self::TYPES)->andWhere('activity.id = :id')->setParameter('id', $activity->getId())->getQuery()->getResult();
         return $known === [] ? throw ApiException::notFound() : $activity;
     }
 

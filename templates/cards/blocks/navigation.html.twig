@@ -1,7 +1,9 @@
 {% macro nav_link(url, route, title, icon_name) %}
+    {% set badge = navigation_badge(route) %}
     {% set is_active = active(route) is not empty %}
     <a href="{{ url }}" class="nav-link {{ is_active ? 'active' }}" title="{{ title }}" {% if is_active %}aria-current="page"{% endif %}>
         {{ icon(icon_name, 'icon') | raw }}<span>{{ title }}</span>
+        {% if badge is not null %}<b class="nav-badge" data-badge="{{ route }}" {% if badge == 0 %}hidden{% endif %}>{{ badge > 99 ? '99+' : badge }}</b>{% endif %}
     </a>
 {% endmacro nav_link %}
 

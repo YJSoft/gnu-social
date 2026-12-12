@@ -23,6 +23,7 @@ namespace Plugin\MastodonApi\Controller;
 
 use App\Core\ActorLocalRoles;
 use App\Core\DB;
+use App\Core\Event;
 use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
@@ -48,7 +49,7 @@ abstract class Instance
         $limit = Common::getUploadLimit();
         $types = array_keys(Common::config('attachments', 'supported') ?: []);
         return [
-            'urls'              => ['streaming' => ''],
+            'urls'              => ['streaming' => self::streaming() ?? ''],
             'accounts'          => ['max_featured_tags' => 0, 'max_pinned_statuses' => 0],
             'statuses'          => ['max_characters' => (int) Common::config('site', 'text_limit') ?: 100_000, 'max_media_attachments' => 16, 'characters_reserved_per_url' => 0],
             'media_attachments' => [
@@ -64,6 +65,13 @@ abstract class Instance
             'translation' => ['enabled' => false],
             'vapid'       => ['public_key' => ''],
         ];
+    }
+
+    private static function streaming(): ?string
+    {
+        $url = null;
+        Event::handle('GetStreamingUrl', [&$url]);
+        return $url;
     }
 
     private static function contact(): array
@@ -93,7 +101,7 @@ abstract class Instance
             'description'       => '',
             'email'             => $email,
             'version'           => self::VERSION,
-            'urls'              => (object) [],
+            'urls'              => (object) (\is_null($url = self::streaming()) ? [] : ['streaming_api' => $url]),
             'stats'             => [
                 'user_count'   => DB::count(LocalUser::class, []),
                 'status_count' => DB::count(Note::class, ['is_local' => true]),

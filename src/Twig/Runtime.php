@@ -213,6 +213,22 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
         return \in_array($query, $ids) ? 'open=""' : '';
     }
 
+    /** @var array<string, ?int> */
+    private array $badges = [];
+
+    /**
+     * How many new things there are in a page that's in the navigation, or null if it's not something that's counted
+     */
+    public function getNavigationBadge(string $route): ?int
+    {
+        if (!\array_key_exists($route, $this->badges)) {
+            $count = null;
+            Event::handle('GetNavigationBadge', [$route, &$count]);
+            $this->badges[$route] = $count;
+        }
+        return $this->badges[$route];
+    }
+
     public function getFeeds(Actor $actor): array
     {
         return Feed::getFeeds($actor);
@@ -249,6 +265,7 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     {
         // Request is not a service, can't find a better way to get it
         $this->request = $event->getRequest();
+        $this->badges  = [];
         return $event;
     }
 

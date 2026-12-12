@@ -224,5 +224,7 @@ class MastodonApiTest extends GNUsocialTestCase
         [, $note, $attentions] = Posting::storeLocalNote($actor, 'Only for someone', 'text/plain', scope: VisibilityScope::ADDRESSEE);
         static::assertSame([], $attentions);
         static::assertFalse($note->isVisibleTo($other));
+        DB::removeBy(ActorSubscription::class, ['subscriber_id' => $other->getId(), 'subscribed_id' => $actor->getId()]);
+        DB::flush();
     }
 }
