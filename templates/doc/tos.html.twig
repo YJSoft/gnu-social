@@ -21,7 +21,7 @@
 
         ## 서비스 이용약관
 
-        다음 약관은 GNU social 웹사이트와, 웹사이트에서 또는 웹사이트를 통해 제공하는 모든 콘텐츠, 서비스, 제품(통틀어 "웹사이트")의 이용에 적용됩니다. 웹사이트는 xrevan86, saintfury, pztrn("운영자")이 소유하고 운영합니다. 웹사이트는 이 문서의 모든 약관과 운영자가 사이트에 수시로 게시하는 다른 모든 운영 규칙, 정책(운영자의 개인정보처리방침을 포함하되 이에 한정하지 않음), 절차(통틀어 "계약")를 수정 없이 받아들이는 것을 조건으로 제공됩니다.
+        다음 약관은 GNU social 웹사이트와, 웹사이트에서 또는 웹사이트를 통해 제공하는 모든 콘텐츠, 서비스, 제품(통틀어 "웹사이트")의 이용에 적용됩니다. 웹사이트는 yumeka("운영자")이 소유하고 운영합니다. 웹사이트는 이 문서의 모든 약관과 운영자가 사이트에 수시로 게시하는 다른 모든 운영 규칙, 정책(운영자의 개인정보처리방침을 포함하되 이에 한정하지 않음), 절차(통틀어 "계약")를 수정 없이 받아들이는 것을 조건으로 제공됩니다.
 
         웹사이트에 접속하거나 이용하기 전에 이 계약을 주의 깊게 읽어 주세요. 웹사이트의 일부라도 접속하거나 이용하면 이 계약의 약관에 구속되는 데 동의하는 것입니다. 이 계약의 모든 약관에 동의하지 않으면 웹사이트에 접속하거나 서비스를 이용할 수 없습니다. 이 약관을 운영자의 청약으로 보는 경우, 승낙은 이 약관으로만 명시적으로 한정됩니다. 웹사이트는 만 13세 이상인 사람만 이용할 수 있습니다.
 
@@ -88,7 +88,10 @@
 
         원래 Automattic, Inc.가 WordPress.com 이용약관으로 게시했으며 크리에이티브 커먼즈 저작자표시-동일조건변경허락 3.0 라이선스로 제공합니다. "VIP 서비스"에 대한 언급을 삭제하고, "블로그"를 "글 타임라인"으로 바꾸고, 준거법 조항을 삭제하고, 이 소프트웨어의 각 인스턴스에 맞는 변수를 추가한 수정은 Control Yourself, Inc.가 했으며 같은 라이선스로 제공합니다.
     {% endapply %}
-    {% else %}
+    <hr>
+            <p class="text-muted">아래는 영어 원문입니다.</p>
+            {% endif %}
+            <section lang="en">
     {% apply markdown_to_html %}
         ## TOS
         ## The gist
@@ -99,7 +102,7 @@
 
         ## Terms of Service
 
-        The following terms and conditions govern all use of the GNU social website and all content, services and products available at or through the website (taken together, the Website). The Website is owned and operated by xrevan86, saintfury, pztrn (“Operator”). The Website is offered subject to your acceptance without modification of all of the terms and conditions contained herein and all other operating rules, policies (including, without limitation, Operator’s Privacy Policy) and procedures that may be published from time to time on this Site by Operator (collectively, the “Agreement”).
+        The following terms and conditions govern all use of the GNU social website and all content, services and products available at or through the website (taken together, the Website). The Website is owned and operated by yumeka (“Operator”). The Website is offered subject to your acceptance without modification of all of the terms and conditions contained herein and all other operating rules, policies (including, without limitation, Operator’s Privacy Policy) and procedures that may be published from time to time on this Site by Operator (collectively, the “Agreement”).
 
         Please read this Agreement carefully before accessing or using the Website. By accessing or using any part of the web site, you agree to become bound by the terms and conditions of this agreement. If you do not agree to all the terms and conditions of this agreement, then you may not access the Website or use any services. If these terms and conditions are considered an offer by Operator, acceptance is expressly limited to these terms. The Website is available only to individuals who are at least 13 years old.
 
@@ -166,5 +169,5 @@
 
         Originally published by Automattic, Inc. as the WordPress.com Terms of Service and made available by them under the Creative Commons Attribution-ShareAlike 3.0 License. Modifications to remove reference to "VIP services", rename "blog" to "notice stream", remove the choice-of-venue clause, and add variables specific to instances of this software made by Control Yourself, Inc. and made available under the terms of the same license.
     {% endapply %}
-    {% endif %}
+    </section>
 {% endblock %}

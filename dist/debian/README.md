@@ -1,4 +1,4 @@
 GNU Social package for Debian
 =============================
 
-Has moved to https://git.gnu.io/bashrc/gnusocial-debian
+Had moved to the gnusocial-debian repository of bashrc in the former GNU social GitLab, which is no longer available

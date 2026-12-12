@@ -496,6 +496,18 @@ a[id|="anchor"]:target + .accessibility-target {
     min-width: 0;
 }
 
+.markdown-blocks > section {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.markdown-blocks > hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin-block: var(--space-5) 0;
+    width: 100%;
+}
+
 .markdown-blocks h2 {
     font-size: var(--text-lg);
     margin-top: var(--space-4);

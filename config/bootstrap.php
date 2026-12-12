@@ -29,10 +29,8 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = (int) $_SERVER['APP_DEBUG'] || filt
 \define('SRCDIR', INSTALLDIR . '/src');
 \define('PUBLICDIR', INSTALLDIR . '/public');
 \define('GNUSOCIAL_ENGINE_NAME', 'GNU social');
-// MERGE Change to https://gnu.io/social/
 \define('GNUSOCIAL_PROJECT_URL', 'https://gnusocial.rocks/');
 \define('GNUSOCIAL_ENGINE_URL', GNUSOCIAL_PROJECT_URL);
-// MERGE Change to https://git.gnu.io/gnu/gnu-social
 \define('GNUSOCIAL_REPOSITORY_URL', 'https://code.undefinedhackers.net/GNUsocial/gnu-social');
 // Current base version, major.minor.patch
 \define('GNUSOCIAL_BASE_VERSION', '3.0.0');

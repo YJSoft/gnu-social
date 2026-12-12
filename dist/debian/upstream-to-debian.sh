@@ -1,7 +1,7 @@
 #!/bin/bash
 
 SOURCE_FILE='README.md'
-GNUSOCIAL_REPO='https://git.gnu.io/gnu/gnu-social.git'
+GNUSOCIAL_REPO='https://code.undefinedhackers.net/GNUsocial/gnu-social.git'
 GNUSOCIAL_COMMIT='771f08b3c761ff122c3fff7bdb13ec6625828018'
 UPSTREAM_DIR=~/.gnu-social-package
 CURR_DIR=$(pwd)
