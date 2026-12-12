@@ -34,6 +34,7 @@ use App\Core\Event;
 use function App\Core\I18n\_m;
 use App\Core\Modules\NoteHandlerPlugin;
 use App\Core\Router;
+use App\Core\VisibilityScope;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
@@ -378,6 +379,10 @@ class RepeatNote extends NoteHandlerPlugin
                 $note_id = $note->getId();
             } else {
                 return Event::next;
+            }
+            // A repeat is a public copy
+            if ($note->getScope() !== VisibilityScope::EVERYWHERE) {
+                throw new ClientException('Only public notes can be repeated.', 403);
             }
             $activity = self::repeatNote($note, $actor->getId(), source: 'ActivityPub');
         } elseif ($type_activity->get('type') === 'Undo') { // Undo Repeat
