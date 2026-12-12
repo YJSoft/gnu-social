@@ -22,10 +22,7 @@ it is necessary that the executing user is in the docker group.
 
 In order to host your GNU social instance, you'll need:
  - A domain
- - `docker`
- - `docker-compose`. With version 2, which is `docker compose`, install its
-   [standalone](https://docs.docker.com/compose/install/standalone/) form or create a
-   `docker-compose` that calls it, as the provided files use that name
+ - `docker`, with its `compose` plugin. The old `docker-compose` also works if it's recent enough to understand the files
 
 If you don't have a fixed public IP or if you're behind a NAT, use a dynamic DNS service,
 so that your domain follows your IP address.
@@ -46,17 +43,47 @@ If you then specify a subdomain, don't forget to add it in the `/etc/hosts` file
 
 ## Permissions
 
-The PHP docker container needs the GNU social folder to be owned by
-the group 82 (www-data).
+There's nothing to do. The folder remains owned by you, and the container, which uses the user and group 82 (`www-data`),
+gets permission to change only `var`, `file`, `.env.local` and `social.local.yaml`.
 
 ## Running
 
-If you elected to use all or some containers, run `docker-compose up`
-from the root of the project (the folder where the `.git` folder is).
-In this form, the application can be stopped by pressing `C-c` (`^C`,
-`CTRL + C`); pressing it again will force the containers to stop
-immediately. However, this form will show you all logs, but in most
-cases, you won't want to see those all the time. For that, run
-`docker-compose up -d` from the same directory; The application can
-then be stopped with `docker-compose down`.
+Start everything from the root of the project (the folder where the `.git` folder is) with:
 
+```sh
+docker compose up -d
+```
+
+The first time it builds the image, with PHP from [Alpine Linux](https://alpinelinux.org) and nothing to compile, downloads
+the dependencies and creates the tables. The site answers with an error until that ends. See how it's going with
+`docker compose logs -f php`, and stop it with `docker compose down`.
+
+| Service | What it does |
+| --- | --- |
+| `nginx` | The web server, the only one that can be reached from outside |
+| `certbot` | Renews the certificate |
+| `php` | Answers the requests. When it starts, it installs or upgrades GNU social |
+| `worker` | The [queue](../queue.md) |
+| `streaming` | Shows what's new [without reloading](../streaming.md) |
+| `db` | PostgreSQL |
+| `redis` | The cache |
+
+`docker-compose.yaml` is replaced by `bin/configure`, so put your changes in `docker-compose.override.yaml`.
+
+To use the [commands](../configuration.md), run them in the `php` service as its user:
+
+```sh
+docker compose exec -u www-data php php bin/console app:user --password administrator
+```
+
+## Upgrading
+
+Make a [backup](../backups.md), and then:
+
+```sh
+git pull
+docker compose build --pull
+docker compose up -d --force-recreate
+```
+
+If you installed it with a version that used the `gsocial/php` image, run `bin/configure` again before that.

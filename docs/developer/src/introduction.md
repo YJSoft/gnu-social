@@ -9,7 +9,7 @@ of GNU social for those looking forward to making the most advanced contribution
 
 # What you need to dive in
 
- - A working [Docker](https://www.docker.com/) and [`docker-compose`](https://docs.docker.com/compose/) setup,
+ - A working [Docker](https://www.docker.com/) and [`docker compose`](https://docs.docker.com/compose/) setup,
    which is what the provided [tools](./tools.md) are made for
 
 OR

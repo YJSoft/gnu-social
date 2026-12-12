@@ -1,17 +1,17 @@
 `bin/configure` asks for the settings of the node and writes them in
-`.env.local` and, if using any docker service, in `docker-compose.yaml` and the
-`docker` folder. It can be run again to change them. It asks for:
+`.env.local`, `social.local.yaml` and, if using any docker service, in `docker-compose.yaml` and the
+`docker` folder. It can be run again: the passwords are kept, and so is `social.local.yaml` if it exists. It asks for:
 
  - Which services should be handled by docker: all (`docker`), some (`mixed`) or none (`external`)
- - The kind of database, its name, user and password. If it isn't handled by
-   docker, also the address in the form `postgresql://user:password@host:5432/name`
- - Whether to build the PHP container locally, which is slower but may perform better
+ - The name of the database. If it isn't handled by docker, its address in the form
+   `postgresql://user:password@host:5432/name?serverVersion=17`
  - The domain, and optionally a subdomain. **It can't be changed later**, since other
    servers identify users by it
  - Whether to get a certificate from Let's Encrypt, and the email address to register it with.
    Otherwise, a self signed certificate is created
- - The name of the node and the ports to use
- - Who can see the node and register (the site profile)
+ - The ports to use
+ - The name of the node, and who can see it and register (the site profile)
+ - The mail server
  - Optionally, the nickname and password of the administrator, which is created
    during the installation
 
@@ -33,8 +33,10 @@ MAILER_DSN=sendmail://default
 The remaining settings are in `social.local.yaml` and in *Site settings*, in the menu of operators. See
 [Configuration](../configuration.md).
 
-If not using docker, the address of Redis has to be there **before going on**, or every command fails with
-`Connection refused`:
+`serverVersion` is the version of PostgreSQL. Without it, every command has to connect to the database to find out.
+
+The cache is kept in files. To use Redis, which is faster, set its address in `social.local.yaml`, with the number of a
+database that nothing else uses:
 
 ```yaml
 parameters:
@@ -42,7 +44,7 @@ parameters:
     gnusocial:
       cache:
         adapters:
-          default: redis://127.0.0.1 # or redis:///run/redis/redis-server.sock, or filesystem to not use Redis
+          default: redis://127.0.0.1/1 # or redis:///run/redis/redis-server.sock?database=1
 ```
 
 Then, as the user that owns the files, install the dependencies and create the tables and the first operator. It asks for
@@ -50,16 +52,13 @@ their password:
 
 ```sh
 composer install --no-dev
-php bin/console doctrine:schema:create
-php bin/console doctrine:migrations:sync-metadata-storage
-php bin/console doctrine:migrations:version --add --all --no-interaction
-php bin/console app:populate_initial_values
-bin/install_plugins.sh # Creates the keys for applications
-php bin/console app:user --create=admin@example.net --operator administrator
+php bin/console app:install --operator=administrator --email=admin@example.net
 ```
 
-The two about migrations say that the tables are already up to date, so that only later changes are applied when
-[upgrading](../upgrading.md).
-
 After changing `.env.local` or `social.local.yaml`, run `php bin/console cache:clear` and restart the queue. If that also
-fails because the address of Redis was wrong, delete what's in `var/cache`.
+fails because what was there before was wrong, delete what's in `var/cache`. Settings can also be changed with a command:
+
+```sh
+php bin/console app:config site name            # Show it
+php bin/console app:config site name "My node"  # Change it
+```

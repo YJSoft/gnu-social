@@ -12,7 +12,8 @@ after running `composer install` without `--no-dev`:
 | `bin/console list` | List the available commands. See the [Symfony Console reference](https://symfony.com/doc/current/console.html) |
 | `bin/console app:events` | List the events and what handles each one |
 | `bin/console app:user` | Create users, change their password, and so on |
-| `bin/console app:populate_initial_values` | Add the languages to a new database |
+| `bin/console app:install` | Create or upgrade the database. It can be run again |
+| `bin/console app:config` | Show or change a setting |
 | `bin/console debug:router` | List the routes |
 | `bin/console doctrine:migrations:diff` | Create a migration after changing an entity |
 | `bin/update_autocode` | Update the generated code of entities. It has to be run after changing `schemaDef` in a class that extends `Entity` |

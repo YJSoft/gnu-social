@@ -15,7 +15,7 @@ php bin/console messenger:consume high low --limit=200 --memory-limit=256M --tim
 
 It exits after reaching any of the limits, or after losing the connection to
 the database, so something has to start it again. The docker configuration has a
-`worker` service that does so.
+`worker` service that does so, and the packages `gnu-social-worker`.
 
 ### Running with systemd
 

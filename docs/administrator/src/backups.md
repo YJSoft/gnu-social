@@ -2,7 +2,7 @@
 
 There is no built-in system for doing backups in GNU social. These are what you need to keep:
 
- - The database: `pg_dump --format=custom social > social.dump`, or `mariadb-dump social > social.sql`
+ - The database: `pg_dump --format=custom social > social.dump`
  - `file`, with what people uploaded and the keys for applications
  - `.env.local` and `social.local.yaml`, with the configuration. They have passwords and keys, so keep them private
 

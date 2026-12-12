@@ -1,12 +1,15 @@
 # No Docker and shell installation
 
+In Debian and Arch Linux, the [packages](./packages.md) do all of this.
+
 The examples are for Debian and its derivatives, with the node in `/var/www/social`, running as its own `social` user.
 
 ## Prerequisites
 
- - PHP 8.2 or later, with PHP-FPM. It's tested with 8.4
- - PostgreSQL 10 or later, which is what's tested. MariaDB 10.5 or later may also work
- - Redis, recommended. Without it, use another [cache](#configuration)
+ - PHP 8.2 or later, with PHP-FPM. Each change is tested with 8.2, 8.4 and 8.5
+ - PostgreSQL 10 or later. MariaDB and MySQL aren't supported
+ - libvips 8.7 or later, for images
+ - Optionally Redis, which is faster than keeping the [cache](#configuration) in files
  - [Composer](https://getcomposer.org) 2 and `git`
  - A web server, such as Apache or nginx
  - Something that keeps the [queue](#queues-and-daemons) running, such as systemd
@@ -17,22 +20,24 @@ The examples are for Debian and its derivatives, with the node in `/var/www/soci
 | Module | Used for |
 | --- | --- |
 | `ctype`, `curl`, `dom`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `simplexml`, `sodium`, `xml` | Required |
-| `pdo_pgsql` or `pdo_mysql` | The database |
-| `vips` | Images, by the ImageEncoder plugin |
+| `pdo_pgsql` | The database |
+| `ffi` | Images. The ImageEncoder plugin uses libvips through it |
 | `pcntl` | [Streaming](../streaming.md), only in the command line |
 | `redis` | The cache, if using Redis |
 | `opcache` | Performance, it makes a big difference |
 
-In Debian 13, which has PHP 8.4:
+In Debian 12 and 13:
 
 ```sh
-apt install git unzip composer postgresql redis-server ffmpeg \
-    php8.4-{fpm,cli,curl,intl,mbstring,opcache,pgsql,redis,xml}
+apt install git unzip composer postgresql redis-server ffmpeg libvips42 \
+    php-{fpm,cli,curl,intl,mbstring,pgsql,redis,xml}
 ```
 
-The `vips` module isn't in Debian. Get it from [PECL](https://pecl.php.net/package/vips) (`apt install php-pear php8.4-dev
-libvips-dev`, then `pecl install vips` and enable it), or from the [repository of Ondřej Surý](https://packages.sury.org/php/)
-as `php8.4-vips`.
+In Debian 13 libvips is `libvips42t64`, which the command above also installs. `ffi` and `sodium` come with PHP.
+
+The `vips` module of PHP, which previous versions needed, isn't used anymore and can be uninstalled. Instead, `ffi` has
+to be enabled. By default it only is in the command line, so set `ffi.enable` to `true` for PHP-FPM, as in the
+[pool below](#getting-the-code). If it isn't, uploading images fails with `Unable to open library 'libvips.so.42'`.
 
 The limits of PHP also apply to what's uploaded, so set `upload_max_filesize` and `post_max_size` to something higher than
 the size of the files you want to allow.
@@ -52,7 +57,7 @@ cd /var/www/social
 ```
 
 `public` is the only folder that the web server has to read. PHP and the queue write in `var` and `file`, so it's easier to
-run them as the owner of the files, with its own PHP-FPM pool, in `/etc/php/8.4/fpm/pool.d/social.conf`:
+run them as the owner of the files, with its own PHP-FPM pool, in `/etc/php/8.4/fpm/pool.d/social.conf` (with your version of PHP):
 
 ```ini
 [social]
@@ -69,6 +74,7 @@ pm.max_spare_servers = 4
 php_admin_value[memory_limit] = 512M
 php_admin_value[upload_max_filesize] = 16M
 php_admin_value[post_max_size] = 20M
+php_admin_value[ffi.enable] = true
 ```
 
 ## Creating the database

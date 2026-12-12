@@ -55,9 +55,10 @@
 
 | | |
 | --- | --- |
-| PHP | 8.2 이상과 FPM, 모듈 `ctype`, `curl`, `dom`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium`, `vips`, `xml` |
-| 데이터베이스 | PostgreSQL 10 이상. MariaDB 10.5 이상도 될 수 있지만 시험하지 않았습니다 |
-| 캐시 | Redis 권장, PHP `redis` 모듈 필요 |
+| PHP | 8.2 이상과 FPM, 모듈 `ctype`, `curl`, `dom`, `ffi`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium`, `xml` |
+| 이미지 | libvips 8.7 이상. FFI로 직접 쓰므로 PHP `vips` 모듈은 필요 없습니다 |
+| 데이터베이스 | PostgreSQL 10 이상. MariaDB와 MySQL은 지원하지 않습니다 |
+| 캐시 | 파일, 또는 더 빠른 Redis(PHP `redis` 모듈 필요) |
 | 웹 서버 | HTTPS를 설정한 Apache 2.4.47 이상, nginx 등 |
 | 선택 | `opcache`(훨씬 빨라짐), `pcntl`(실시간 갱신), `ffmpeg`(동영상과 오디오), 메일 서버 |
 
@@ -68,18 +69,14 @@ PHP 라이브러리는 [Composer](https://getcomposer.org)가 설치합니다. �
 
 ## 설치
 
-데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/administrator/src/install/bin-configure.md)을 작성했다면 요약은
+[Debian·Arch Linux 패키지](docs/administrator/src/install/packages.md)나
+[Docker](docs/administrator/src/install/docker_shell.md)로 설치하는 것이 가장 쉽습니다. 직접 설치하려면, 데이터베이스를 만들고 [`.env.local`과 `social.local.yaml`](docs/administrator/src/install/bin-configure.md)을 작성했다면 요약은
 다음과 같습니다.
 
 ```sh
 git clone -b v3 https://github.com/YJSoft/gnu-social.git /var/www/social && cd /var/www/social
 composer install --no-dev
-php bin/console doctrine:schema:create
-php bin/console doctrine:migrations:sync-metadata-storage
-php bin/console doctrine:migrations:version --add --all --no-interaction
-php bin/console app:populate_initial_values
-bin/install_plugins.sh
-php bin/console app:user --create=admin@example.net --operator administrator
+php bin/console app:install --operator=administrator --email=admin@example.net
 ```
 
 다른 서버가 도메인으로 사용자를 식별하므로 도메인은 나중에 바꿀 수 없습니다. 단계별 설명은 아래 문서에 있습니다(영어).

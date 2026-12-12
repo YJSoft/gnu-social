@@ -58,9 +58,10 @@ do now. All of it is in the [list of changes](https://github.com/YJSoft/gnu-soci
 
 | | |
 | --- | --- |
-| PHP | 8.2 or later, with FPM and `ctype`, `curl`, `dom`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium`, `vips` and `xml` |
-| Database | PostgreSQL 10 or later. MariaDB 10.5 or later may work, but isn't tested |
-| Cache | Redis, recommended, with the `redis` module of PHP |
+| PHP | 8.2 or later, with FPM and `ctype`, `curl`, `dom`, `ffi`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium` and `xml` |
+| Images | libvips 8.7 or later. It's used through FFI, so there's no need for the `vips` module of PHP |
+| Database | PostgreSQL 10 or later. MariaDB and MySQL aren't supported |
+| Cache | Files, or Redis, which is faster, with the `redis` module of PHP |
 | Web server | Apache 2.4.47 or later, nginx or similar, with HTTPS |
 | Optional | `opcache` (much faster), `pcntl` (streaming), `ffmpeg` (video and audio), a mail server |
 
@@ -71,18 +72,14 @@ of each plugin. These are used from our own forks:
 
 ## Installation
 
-In short, once there's a database and [`.env.local` and `social.local.yaml`](docs/administrator/src/install/bin-configure.md)
+The easiest ways are the [packages for Debian and Arch Linux](docs/administrator/src/install/packages.md) and
+[Docker](docs/administrator/src/install/docker_shell.md). Without them, in short, once there's a database and [`.env.local` and `social.local.yaml`](docs/administrator/src/install/bin-configure.md)
 are written:
 
 ```sh
 git clone -b v3 https://github.com/YJSoft/gnu-social.git /var/www/social && cd /var/www/social
 composer install --no-dev
-php bin/console doctrine:schema:create
-php bin/console doctrine:migrations:sync-metadata-storage
-php bin/console doctrine:migrations:version --add --all --no-interaction
-php bin/console app:populate_initial_values
-bin/install_plugins.sh
-php bin/console app:user --create=admin@example.net --operator administrator
+php bin/console app:install --operator=administrator --email=admin@example.net
 ```
 
 The domain can't be changed later, since other servers identify people by it. These explain each step, and are also in

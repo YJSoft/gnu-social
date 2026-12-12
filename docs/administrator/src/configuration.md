@@ -132,7 +132,7 @@ Those in the page are marked with a ✓. Sizes are in bytes in the file.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `adapters: default` | `redis://redis` | `redis://host:port`, `redis:///path/to/socket`, `memcached://host:port`, `apcu`, or `filesystem` |
+| `adapters: default` | `filesystem` | `redis://host:port/database`, `redis:///path/to/socket?database=number`, `memcached://host:port`, `apcu`, or `filesystem` |
 | `early_recompute` | `false` | Compute what's about to expire a bit earlier, so that not everyone has to wait for it at the same time |
 
 ### Others

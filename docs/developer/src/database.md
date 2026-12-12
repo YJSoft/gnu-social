@@ -4,8 +4,9 @@ Database
 GNU social has to store a large collection of data for
 rapid search and retrieval.
 
-GNU social can use different Relational Database
-Management Systems, namely PostgreSQL and MariaDB.
+The database is PostgreSQL. Others aren't supported, as the code
+relies on knowing the identifier of an entity before it's stored,
+which comes from a sequence.
 
 The storage is interfaced using an [Object-Relational
 Mapper (ORM)](https://en.wikipedia.org/wiki/Object%E2%80%93relational_mapping)

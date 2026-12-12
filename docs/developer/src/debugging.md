@@ -52,6 +52,25 @@ exist are in `tests/fixtures`.
 As the test framework we adopted PHPUnit, you have a list of possible assertions
 in [PHPUnit Manual](https://docs.phpunit.de/en/11.5/assertions.html).
 
+Continuous Integration
+----------------------
+
+Every commit that is pushed, in any branch, is checked by [GitHub Actions](https://github.com/YJSoft/gnu-social/actions):
+
+| Workflow | What it does |
+| --- | --- |
+| `tests.yml` | Static analysis: the syntax, PHPStan, the coding style, the templates, the configuration, the shell scripts and known vulnerabilities in the dependencies. And the tests, with the oldest and newest versions of PHP, several of PostgreSQL, and with and without Redis |
+| `docker.yml` | Installs it with docker as `bin/configure` does, uses it and upgrades it. And runs the tests in the containers for development |
+| `packages.yml` | Makes the packages for Debian 12, Debian 13 and Arch Linux, and installs, uses, upgrades and removes them |
+| `docs.yml` | Publishes this documentation, only for `v3` |
+
+The installations are checked by `tests/smoke.py`, which logs in, posts a note with a photo and asks for what other
+servers do. To try it with your own, use one that's only for tests:
+
+```sh
+tests/smoke.py https://localhost --user admin --password something
+```
+
 Debugging
 ---------
 

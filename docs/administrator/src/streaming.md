@@ -6,7 +6,7 @@ It's optional: without it, everything works the same but has to be reloaded.
 In the site, new notes are added to the feed right away, without moving what's being read. In *Settings › Timeline* each one
 can choose to have a button that says how many there are instead.
 
-It isn't included in the docker configuration.
+It's already running if you installed it with docker or with the packages.
 
 Since PHP would need a worker for each page that's open, a command keeps all of the connections:
 

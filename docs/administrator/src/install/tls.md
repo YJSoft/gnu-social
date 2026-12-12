@@ -22,8 +22,7 @@ by `MAILER_DSN` in `.env.local`: `sendmail://default` uses the mail server of th
 `smtp://user:password@mail.example.net:587` another one. See the [Symfony
 documentation](https://symfony.com/doc/current/mailer.html#transport-setup) for the others.
 
-The mail server needs its own certificate if it has a different domain than the node. The
-container for it isn't ready for use, so use an external one.
+The mail server needs its own certificate if it has a different domain than the node.
 
 ### Using your own certificate
 
@@ -33,7 +32,7 @@ If you prefer to not use Let's Encrypt, or the docker container, pick
 With the `nginx` container, place the certificate and its key in the folder
 `docker/certbot/.files/live/$HOSTNAME/`, as `fullchain.pem` and `privkey.pem`, where
 `$HOSTNAME` is the name where you want to host your node, such as
-`social.yourdomain`, and restart it with `docker-compose restart nginx`. Do the same after
+`social.yourdomain`, and restart it with `docker compose restart nginx`. Do the same after
 renewing it.
 
 Other servers only accept certificates that are valid, so you can't federate with a self signed one.
