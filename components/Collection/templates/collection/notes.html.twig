@@ -1,12 +1,7 @@
 {% extends 'stdgrid.html.twig' %}
 {% import '/cards/macros/note/factory.html.twig' as NoteFactory %}
 
-{% block title %}{% if page_title is defined %}{% trans %}%page_title%{% endtrans %}{% endif %}{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('assets/default_theme/feeds.css') }}" type="text/css">
-{% endblock stylesheets %}
+{% block title %}{% if page_title is defined %}{{ page_title }}{% endif %}{% endblock %}
 
 {% block body %}
     {% for block in handle_event('BeforeFeed', app.request) %}
@@ -18,10 +13,12 @@
             {% set current_path = app.request.get('_route') %}
             {% if notes_feed_title is defined %}
                 {{ notes_feed_title.getHtml() }}
+            {% elseif page_title is defined %}
+                <h1>{{ page_title }}</h1>
             {% endif %}
-            <nav class="feed-actions" title="{% trans %}Actions that change how the feed behaves{% endtrans %}">
+            <nav class="feed-actions" aria-label="{% trans %}Actions that change how the feed behaves{% endtrans %}">
                 <details class="feed-actions-details" role="group">
-                    <summary>
+                    <summary title="{% trans %}Filter notes{% endtrans %}" aria-label="{% trans %}Filter notes{% endtrans %}">
                         {{ icon('filter', 'icon icon-feed-actions') | raw }} {# button-container #}
                     </summary>
                     <menu class="feed-actions-details-dropdown" role="toolbar">
@@ -33,25 +30,25 @@
             </nav>
         </header>
 
+        {% if app.request.get('_route') != 'search' %}{% include 'cards/posting/composer.html.twig' %}{% endif %}
+
         {% if notes is not empty %}
             {# Backwards compatibility with hAtom 0.1 #}
-            <section class="feed h-feed hfeed notes" role="feed" aria-busy="false" title="{% trans %}Feed content{% endtrans %}">
+            <section class="feed h-feed hfeed notes" role="feed" aria-busy="false" aria-label="{% trans %}Feed content{% endtrans %}">
                 {% for conversation in notes %}
                     {% block current_note %}
                         {% if conversation is instanceof('array') %}
                             {% set args = conversation | merge({'type': 'vanilla_full'}) %}
                             {{ NoteFactory.constructor(args) }}
-{#                        {% else %}
-                            {% set args = { 'type': 'vanilla_full', 'note': conversation, 'extra': { 'depth': 0 } } %}
-                            {{ NoteFactory.constructor(args) }}#}
                         {% endif %}
                         <hr class="hr-replies-end" role="separator" aria-label="{% trans %}Marks the end of previous conversation's initial note{% endtrans %}">
                     {% endblock current_note %}
                 {% endfor %}
             </section>
         {% else %}
-            <section class="feed h-feed hfeed notes" tabindex="0" role="feed">
-                <span>{% trans %}No notes here...{% endtrans %}</span>
+            <section class="feed feed-empty notes">
+                <strong>{% trans %}No notes here...{% endtrans %}</strong>
+                <p>{% trans %}Notes will show up here as soon as there are any.{% endtrans %}</p>
             </section>
         {% endif %}
 

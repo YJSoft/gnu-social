@@ -1,0 +1,24 @@
+{# Where notes are written, at the top of the timeline. Open where writing is what one is there for, folded elsewhere #}
+{% set route = app.request.get('_route') %}
+{% set var_list = {'path': route, 'request': app.request, 'vars': right_panel_vars | default} %}
+{% for widget in add_right_panel_block('main', var_list) %}
+    {% if widget is iterable and widget.vars.id == 'post_note' %}
+        {% set is_reply = route == 'conversation_reply_to' %}
+        <details id="composer" class="composer" {% if is_reply or (route starts with 'feed_' and route != 'feed_notifications') %}open="open"{% endif %}>
+            <summary class="composer-title">
+                {{ icon('compose', 'icon') | raw }}
+                <span>{% if is_reply %}{% trans %}Reply to note{% endtrans %}{% else %}{% trans %}Create a note{% endtrans %}{% endif %}</span>
+            </summary>
+
+            {% if is_reply %}
+                {% for block in handle_event('PrependPostingForm', app.request) %}
+                    <section class="posting-extra">
+                        {{ block | raw }}
+                    </section>
+                {% endfor %}
+            {% endif %}
+
+            {% include 'cards/posting/form.html.twig' with {'form': widget} %}
+        </details>
+    {% endif %}
+{% endfor %}

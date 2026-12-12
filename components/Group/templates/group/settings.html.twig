@@ -2,9 +2,11 @@
 
 {% import 'cards/macros/settings.html.twig' as macros %}
 
+{% block title %}{% trans %}Group settings{% endtrans %}{% endblock %}
+
 {% block body %}
-    <nav class='section-settings'>
-        <h1>Settings</h1>
+    <header class="feed-header"><h1>{% trans %}Group settings{% endtrans %}</h1></header>
+    <section class='section-settings'>
         <ul>
             <li>
                 {% set profile_tabs = [{'title': 'Personal Info', 'desc': 'Nickname, Homepage, Bio and more.', 'id': 'settings-personal-info', 'form': personal_info_form}] %}
@@ -12,5 +14,5 @@
                 {{ macros.settings_details_container('Profile', 'Personal Information, Avatar and Profile', 'settings-profile-details', profile_tabs, _context) }}
             </li>
         </ul>
-    </nav>
+    </section>
 {% endblock body %}

@@ -1,15 +1,13 @@
 {% extends 'collection/notes.html.twig' %}
 
-{% set nickname = nickname|escape %}
 {% block title %}{{ nickname }}{% endblock %}
 
 {% block body %}
     {% if actor is defined and actor is not null %}
         {% block profile_view %}
-            {% include 'cards/blocks/profile.html.twig' with { 'actor': actor } only %}
+            {% include 'cards/blocks/profile.html.twig' with { 'actor': actor, 'profile_card_type': 'main' } only %}
         {% endblock profile_view %}
-        <hr>
-        {% if notes is defined %}
+            {% if notes is defined %}
             {{ parent() }}
         {% endif %}
     {% endif %}

@@ -1,99 +1,86 @@
+{% macro nav_link(url, route, title, icon_name) %}
+    {% set is_active = active(route) is not empty %}
+    <a href="{{ url }}" class="nav-link {{ is_active ? 'active' }}" title="{{ title }}" {% if is_active %}aria-current="page"{% endif %}>
+        {{ icon(icon_name, 'icon') | raw }}<span>{{ title }}</span>
+    </a>
+{% endmacro nav_link %}
+
 {% block feeds %}
-    {% from 'cards/macros/widgets.html.twig' import section, details %}
+    {% import _self as nav %}
+    {% set icons = {
+        'feed_home': 'home', 'feed_public': 'public', 'feed_network': 'network', 'feed_clique': 'clique',
+        'feed_federated': 'federated', 'feed_notifications': 'notifications', 'actor_circles_view_by_nickname': 'circles',
+        'collections_view_by_nickname': 'collections', 'bundles_view_by_nickname': 'bundles',
+        'favourites_view_by_nickname': 'favourites', 'favourites_reverse_view_by_nickname': 'reverse-favourites',
+        'directory_people': 'people', 'directory_groups': 'groups', 'search': 'search', 'single_note_tag': 'tag', 'multi_note_tags': 'tag'
+    } %}
 
-    {% set prepend %}
-        <h2 class="section-title">Account</h2>
-    {% endset %}
-
-    {% set main %}
-        {% set classes = {'details': 'section-details-title', 'summary': 'details-summary-title'} %}
-
-        {% set summary %}
-            <span>{% trans %}Feeds{% endtrans %}</span>
-            {% if app.user %}
+    <nav class="feeds-navigation" aria-label="{% trans %}Navigate through each feed{% endtrans %}">
+        {% if not app.user %} {# Default feeds #}
+            <ul>
+                <li>{{ nav.nav_link(path('feed_public'), 'feed_public', 'Feed' | trans, 'public') }}</li>
+                <li>{{ nav.nav_link(path('search'), 'search', 'Search' | trans, 'search') }}</li>
+            </ul>
+        {% else %}
+            <ul>
+                {% for link in get_feeds(current_actor) %}
+                    <li>{{ nav.nav_link(link.getUrl(), link.getRoute(), link.getTitle() | trans, icons[link.getRoute()] ?? 'feed') }}</li>
+                {% endfor %}
+                {% for link in handle_event('AddMainNavigationItem', {'nickname': current_actor.getNickname()}) %}
+                    <li>{{ nav.nav_link(link['path'], link['path_id'], link['title'] | trans, icons[link['path_id']] ?? 'feed') }}</li>
+                {% endfor %}
                 {# User custom feeds #}
-                <a class="edit-feed-link" href="{{ path('edit_feeds') }}">{{ icon('edit', 'icon icon-edit-feed') | raw }}</a>
-            {% endif %}
-        {% endset %}
-
-        {% set expanded %}
-                <nav class="frame-section-padding" tabindex="0" title="{% trans %}Navigate through each feed{% endtrans %}">
-                {% if not app.user %} {# Default feeds #}
-                    <ul>
-                        <li>
-                            <a href="{{ path('feed_public') }}" class='hover-effect {{ active('feed_public') }}'>
-                                {% trans %}Feed{% endtrans %}
-                            </a>
-                        </li>
-                    </ul>
-                {% else %}
-                    <ul>
-                        {% for link in get_feeds(current_actor) %}
-                            <li>
-                                <a href="{{ link.getUrl() }}" class='{{ active(link.getRoute()) }}'>{{ link.getTitle() }}</a>
-                            </li>
-                        {% endfor %}
-                        {% for link in handle_event('AddMainNavigationItem', {'nickname': current_actor.getNickname()}) %}
-                            <li>
-                                <a href="{{ link['path'] }}" class='{{ active(link['path_id']) }}'>
-                                    {{ link['title'] }}
-                                </a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </nav>
-        {% endset %}
-
-        {% set blocks = {'summary': { summary }, 'main': { expanded }} %}
-
-        {{ details(blocks, classes) }}
-    {% endset %}
-
-    {% set classes = {'section': 'frame-section'} %}
-    {% set title = 'Navigate through feeds' %}
-    {% set blocks = {'prepend': {}, 'main': { main }, 'append': {}} %}
-    {{ section(title, blocks, classes) }}
+                <li>{{ nav.nav_link(path('edit_feeds'), 'edit_feeds', 'Edit feeds' | trans, 'edit') }}</li>
+            </ul>
+        {% endif %}
+    </nav>
 {% endblock feeds %}
 
 {% block profile_current_actor %}
-    <nav tabindex="0" class="profile-navigation" title="{% trans %}Navigate through account related pages{% endtrans %}">
-        <a title="{% trans %}Access your account settings{% endtrans %}" href="{{ path('person_actor_settings', {id: app.user.getId()}) }}" class='{{ active('settings') }}'>
-        {% trans %}Settings{% endtrans %}
-    </a>
-
-    <a title="{% trans %}Logout from your account{% endtrans %}" href='{{ path('security_logout') }}'>
-        {% trans %}Logout{% endtrans %}
-    </a>
-</nav>
+    <nav class="profile-navigation" aria-label="{% trans %}Navigate through account related pages{% endtrans %}">
+        <a title="{% trans %}Access your account settings{% endtrans %}" href="{{ path('person_actor_settings', {id: app.user.getId()}) }}" class='{{ active('person_actor_settings') }}'>
+            {{ icon('settings', 'icon') | raw }}<span>{% trans %}Settings{% endtrans %}</span>
+        </a>
+        <a title="{% trans %}Logout from your account{% endtrans %}" href='{{ path('security_logout') }}'>
+            {{ icon('logout', 'icon') | raw }}<span>{% trans %}Logout{% endtrans %}</span>
+        </a>
+    </nav>
 {% endblock profile_current_actor %}
 
 {% block profile_security %}
-    {% from 'cards/macros/widgets.html.twig' import section, nav_a %}
-
-    {% set prepend %}
-        <h2 class="section-title">Account</h2>
-    {% endset %}
-
-    {% set main %}
-        {% set nav = {'classes': 'profile-navigation', 'title': 'Navigate through account related pages', 'tabindex': '0'} %}
-        {% set items = [
-            {'route': 'security_login', 'classes': active('security_login'), 'title': 'Login with your existing account', 'name': 'Login' },
-            {'route': 'security_register', 'classes': active('security_register'), 'title': 'Register a new account!', 'name': 'Register' }
-        ]%}
-        {{ nav_a(nav, items) }}
-    {% endset %}
-
-    {% set classes = {'section': 'frame-section frame-section-padding'} %}
-    {% set title = 'Profile information' %}
-    {% set blocks = {'prepend': { prepend }, 'main': { main }, 'append': {}} %}
-    {{ section(title, blocks, classes) }}
+    <nav class="guest-navigation" aria-label="{% trans %}Navigate through account related pages{% endtrans %}">
+        <a class="button-primary {{ active('security_login') }}" href="{{ path('security_login') }}" title="{% trans %}Login with your existing account{% endtrans %}">
+            {{ icon('login', 'icon') | raw }}<span>{% trans %}Login{% endtrans %}</span>
+        </a>
+        <a class="button-secondary {{ active('security_register') }}" href="{{ path('security_register') }}" title="{% trans %}Register a new account!{% endtrans %}">
+            {{ icon('register', 'icon') | raw }}<span>{% trans %}Register{% endtrans %}</span>
+        </a>
+    </nav>
 {% endblock profile_security %}
+
+{# Only shown in small screens #}
+{% block bottom_bar %}
+    {% import _self as nav %}
+    <nav class="bottom-bar" aria-label="{% trans %}Main navigation{% endtrans %}">
+        {% if app.user %}
+            {{ nav.nav_link(path('feed_home'), 'feed_home', 'Home' | trans, 'home') }}
+            {{ nav.nav_link(path('feed_public'), 'feed_public', 'Planet' | trans, 'public') }}
+            {{ nav.nav_link(path('posting_form_action'), 'posting_form_action', 'Create a note' | trans, 'compose') }}
+            {{ nav.nav_link(path('feed_notifications'), 'feed_notifications', 'Notifications' | trans, 'notifications') }}
+            {{ nav.nav_link(app.user.getActor().getUrl(), 'person_actor_view', 'Profile' | trans, 'people') }}
+        {% else %}
+            {{ nav.nav_link(path('feed_public'), 'feed_public', 'Feed' | trans, 'public') }}
+            {{ nav.nav_link(path('search'), 'search', 'Search' | trans, 'search') }}
+            {{ nav.nav_link(path('security_login'), 'security_login', 'Login' | trans, 'login') }}
+            {{ nav.nav_link(path('security_register'), 'security_register', 'Register' | trans, 'register') }}
+        {% endif %}
+    </nav>
+{% endblock bottom_bar %}
 
 {% block footer %}
     {% from 'cards/macros/widgets.html.twig' import nav_ul_li_a %}
 
-    {% set nav = {'classes': 'footer', 'title': 'Footer conatining instance FAQ, TOS, and additional info'} %}
+    {% set nav = {'classes': 'footer', 'title': 'Footer containing instance FAQ, TOS, and additional info'} %}
     {% set items = [
         {'route': 'doc_faq', 'classes': active('doc_faq'), 'title': 'FAQ', 'name': 'FAQ'},
         {'route': 'doc_tos', 'classes': active('doc_tos'), 'title': 'TOS', 'name': 'TOS'},

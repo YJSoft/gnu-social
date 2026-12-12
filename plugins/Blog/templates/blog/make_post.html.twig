@@ -3,8 +3,8 @@
 
 {% block body %}
     {{ parent() }}
-    <section class="frame-section frame-section-padding">
-        <h1>{% trans %}Create a blog post{% endtrans %}</h1>
+    <header class="feed-header"><h1>{% trans %}Create a blog post{% endtrans %}</h1></header>
+    <section class="page-section section-form">
         {{ form(blog_entry_form) }}
     </section>
 {% endblock body %}

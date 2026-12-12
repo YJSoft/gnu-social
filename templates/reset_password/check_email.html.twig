@@ -3,7 +3,7 @@
 {% block title %}{% trans %}Password reset{% endtrans %}{% endblock %}
 
 {% block body %}
-    <section class="frame-section frame-section-padding">
+    <section class="auth-card section-form">
         <h1>{% trans %}Password reset{% endtrans %}</h1>
         <p>{% trans %}If there is an account with that email address, we have sent you a link to choose a new password. It will expire in one hour.{% endtrans %}</p>
         <p>{% trans %}If you do not receive an email, please check your spam folder.{% endtrans %} <a href="{{ path('security_recover_password') }}">{% trans %}Try again{% endtrans %}</a></p>

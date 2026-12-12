@@ -1,0 +1,29 @@
+{# The note submission form, `form`, as is used everywhere a note can be written #}
+{{ form_start(form) }}
+    {{ form_errors(form) }}
+    <div class="composer-main">
+        <img class="avatar" src="{{ current_actor.getAvatarUrl() }}" alt="" width="40" height="40">
+        <div class="composer-content">{{ form_row(form.content) }}</div>
+    </div>
+
+    <div class="composer-toolbar">
+        {{ form_row(form.attachments) }}
+        {% if form.in is defined %}
+            {{ form_row(form.in) }}
+        {% endif %}
+        {{ form_row(form.visibility) }}
+        {{ form_row(form.post_note) }}
+    </div>
+
+    <details class="composer-options">
+        <summary>{{ icon('chevron-down', 'icon') | raw }}{% trans %}Additional options{% endtrans %}</summary>
+        <div class="composer-options-fields">
+            {{ form_row(form.content_type) }}
+            {{ form_row(form.language) }}
+            {% if form.tag_use_canonical is defined %}
+                {{ form_row(form.tag_use_canonical) }}
+            {% endif %}
+            {{ form_rest(form) }}
+        </div>
+    </details>
+{{ form_end(form) }}

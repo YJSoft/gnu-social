@@ -3,7 +3,7 @@
 {# Backwards compatibility with hAtom 0.1 #}
 {% if pinned_notes is not empty %}
     <section class="feed pinned" tabindex="0" role="feed">
-        <h1>{% trans %}Pinned notes{% endtrans %}</h1>
+        <h2>{% trans %}Pinned notes{% endtrans %}</h2>
         <div class="h-feed hfeed notes">
             {% for conversation in pinned_notes %}
                 {% block current_note %}
@@ -11,7 +11,6 @@
                         {% set args = conversation | merge({ 'type': 'vanilla_full', 'extra': { 'depth': 0 }}) %}
                         {{ NoteFactory.constructor(args) }}
                     {% endif %}
-                    <hr tabindex="0" title="{% trans %}End of note and replies{% endtrans %}">
                 {% endblock current_note %}
             {% endfor %}
         </div>

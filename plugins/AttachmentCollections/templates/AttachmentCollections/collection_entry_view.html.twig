@@ -2,12 +2,12 @@
 
 {% block collection_items %}
     {% for key, attachment in attachments %}
-        <section class="frame-section frame-section-padding">
+        <section class="page-section">
             {% include '/cards/blocks/attachment.html.twig' with {'attachment': attachment, 'note': bare_notes[key], 'title': attachment.getBestTitle(bare_notes[key])} only %}
-            <a class="frame-section-button-like"
+            <a class="button-secondary"
                href="{{ attachment.getDownloadUrl(bare_notes[key]) }}">{% trans %}Download link{% endtrans %}</a>
         </section>
     {% else %}
-        <div id="empty-notes"><h1>{% trans %}No attachments here.{% endtrans %}</h1></div>
+        <div id="empty-notes" class="feed-empty"><h2>{% trans %}No attachments here.{% endtrans %}</h2></div>
     {% endfor %}
 {% endblock collection_items %}

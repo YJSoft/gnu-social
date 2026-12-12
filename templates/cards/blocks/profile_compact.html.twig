@@ -1,0 +1,15 @@
+{# The current actor, for the left panel #}
+{% set actor = current_actor %}
+<div class="profile-compact">
+    <a class="profile-compact-url" href="{{ actor.getUrl() }}" title="{% trans %}Your profile information{% endtrans %}">
+        <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="" width="40" height="40">
+        <span class="profile-compact-names">
+            <strong>{{ actor.getFullname() ?? actor.getNickname() }}</strong>
+            <small>{{ mention(actor) }}</small>
+        </span>
+    </a>
+    <span class="profile-stats">
+        <a href="{{ actor.getSubscriptionsUrl() }}"><strong>{{ actor.getSubscribedCount() }}</strong> {% trans %}Subscribed{% endtrans %}</a>
+        <a href="{{ actor.getSubscribersUrl() }}"><strong>{{ actor.getSubscribersCount() }}</strong> {% trans %}Subscribers{% endtrans %}</a>
+    </span>
+</div>

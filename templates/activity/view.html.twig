@@ -3,14 +3,9 @@
 
 {% block title %}{% trans %}Activity{% endtrans %}{% endblock %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset("assets/default_theme/feeds.css") }}" type="text/css">
-{% endblock stylesheets %}
-
 {% block body %}
-    <section class="frame-section frame-section-padding">
-        <h1>{% trans %}Activity{% endtrans %}</h1>
+    <header class="feed-header"><h1>{% trans %}Activity{% endtrans %}</h1></header>
+    <section class="page-section">
         <p>
             <a href="{{ actor.getUrl() }}">{{ actor.getBestName() }}</a>:
             {{ activity.getVerb() }} ({{ activity.getObjectType() }}),

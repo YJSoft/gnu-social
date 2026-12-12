@@ -4,5 +4,5 @@
     {% block profile_view %}
         {% include 'cards/blocks/profile.html.twig' with { actor: object } %}
     {% endblock profile_view %}
-    {{ form(form) }}
+    <section class="page-section page-confirm">{{ form(form) }}</section>
 {% endblock body %}

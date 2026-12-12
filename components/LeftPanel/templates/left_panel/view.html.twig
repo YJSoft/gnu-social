@@ -1,24 +1,24 @@
 {% block leftpanel %}
-<label class="panel-left-icon" for="toggle-panel-left" tabindex="-1">{{ icon('menu', 'icon icon-left') | raw }}</label>
-<a id="anchor-left-panel" class="anchor-hidden" tabindex="0" title="{% trans %}Press tab followed by a space to access left panel{% endtrans %}"></a>
-<input type="checkbox" id="toggle-panel-left" tabindex="0" title="{% trans %}Open left panel{% endtrans %}">
+<a id="anchor-left-panel" class="anchor-hidden" title="{% trans %}Press tab followed by a space to access left panel{% endtrans %}"></a>
+<input type="checkbox" id="toggle-panel-left" class="panel-toggle" tabindex="0" aria-label="{% trans %}Open left panel{% endtrans %}">
+<label class="panel-icon panel-left-icon" for="toggle-panel-left" title="{% trans %}Open left panel{% endtrans %}">{{ icon('menu', 'icon icon-left') | raw }}</label>
+<label class="panel-backdrop" for="toggle-panel-left" aria-hidden="true"></label>
 
 <aside class="section-panel section-panel-left">
-    <section class="panel-content accessibility-target">
+    <div class="panel-content accessibility-target">
+        {{ block("feeds", "cards/blocks/navigation.html.twig") }}
+
         {% if app.user %}
-            <section class='frame-section frame-section-padding' title="{% trans %}Your profile information{% endtrans %}">
-                {% block profile_view %}{% include 'cards/blocks/profile.html.twig' with { actor: current_actor } %}{% endblock profile_view %}
+            <a class="button-primary compose-link" href="{{ path('posting_form_action') }}" title="{% trans %}Create a note{% endtrans %}">
+                {{ icon('compose', 'icon') | raw }}<span>{% trans %}Create a note{% endtrans %}</span>
+            </a>
+            <section class="account" aria-label="{% trans %}Your profile information{% endtrans %}">
+                {% block profile_view %}{% include 'cards/blocks/profile_compact.html.twig' %}{% endblock profile_view %}
                 {{ block("profile_current_actor", "cards/blocks/navigation.html.twig") }}
             </section>
         {% else %}
-            <section>
-                {{ block("profile_security", "cards/blocks/navigation.html.twig") }}
-            </section>
+            {{ block("profile_security", "cards/blocks/navigation.html.twig") }}
         {% endif %}
-
-        {{ block("feeds", "cards/blocks/navigation.html.twig") }}
-
-        {{ block("footer", "cards/blocks/navigation.html.twig") }}
-    </section>
+    </div>
 </aside>
 {% endblock leftpanel %}

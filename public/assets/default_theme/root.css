@@ -1,66 +1,75 @@
-@media (prefers-color-scheme: dark) {
-    :root {
-        --accent: #5ddbcf;
-        --background-card: #0e0e0f;
-        --background-checkerboard: repeating-conic-gradient(#ffffff66 0 90deg, #ffffff33 0 180deg) 0 0/40px 40px round;
-        --background-hard: #0e0e0f;
-        --border: #26262c;
-        --foreground: #eff0f1;
-        --gradient: linear-gradient(5deg, var(--border) -33%, transparent 66%) !important;
-        --gradient-backwards: linear-gradient(-5deg, var(--border) -33%, transparent 66%) !important;
-        --shadow: 0 5px 20px -10px rgba(255, 255, 255, .1) !important;
-        --shadow-inset-accent: inset 0 0 0 2px var(--accent);
-    }
+/* Hallmark · v2.0.0 · shape: app screen · genre: modern-minimal · theme: custom (by request, after X and Mastodon) · signature: the flat timeline with the composer on top */
+/* critique: accent on primary actions, selection and state only; one neutral surface for panels; one system family that covers Hangul */
+
+/* The colours with these names may be overridden by each user, see plugins/Oomox. Everything else derives from them */
+:root {
+    color-scheme: light dark;
+
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-md: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+
+    --radius-sm: 0.5rem;
+    --radius: 0.75rem;
+    --radius-full: 999px;
+
+    --dur: 140ms;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+
+    --column-left: 16.5rem;
+    --column-main: 37.5rem;
+    --column-right: 20rem;
+    --bar: 3.25rem;
+
+    /* Derived */
+    --muted: color-mix(in oklab, var(--foreground) 66%, var(--background-hard));
+    --hover: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+    --accent-strong: color-mix(in oklab, var(--accent) 88%, var(--foreground));
+    --danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
+    /* At least 3:1 against the surfaces */
+    --border-field: color-mix(in oklab, var(--foreground) 52%, var(--background-hard));
+    --focus: 0 0 0 2px var(--background-hard), 0 0 0 4px var(--accent);
 }
 
 @media (prefers-color-scheme: light) {
     :root {
         --accent: #a22430;
-        --background-card: #f0f0f0;
-        --background-checkerboard: repeating-conic-gradient(#ffffff66 0 90deg, #ffffff33 0 180deg) 0 0/40px 40px round;
-        --background-hard: #ebebeb;
-        --border: #c2c2c2;
-        --foreground: #09090d;
-        --gradient: linear-gradient(10deg, var(--background-hard) 0, transparent) !important;
-        --gradient-backwards: linear-gradient(290deg, var(--background-hard) 0, var(--background-card) 100%) !important;
-        --shadow: 0 5px 20px -10px rgba(0, 0, 0, .1) !important;
-        --shadow-inset-accent: inset 0 0 0 2px var(--accent);
+        --on-accent: #fff;
+        --background-card: #f5f5f6;
+        --background-hard: #fff;
+        --border: #e3e3e6;
+        --foreground: #17171a;
+        --danger: #b3261e;
+        --shadow: 0 8px 28px rgba(23, 23, 26, 0.14);
+        --scrim: rgba(23, 23, 26, 0.4);
     }
 }
 
-/* Fluid font size variables, for browsers that support clamp */
-/* Fluid font size variables, for browsers that support clamp */
-@supports (font-size: clamp(1rem, 1vw, 1rem)) {
+@media (prefers-color-scheme: dark) {
     :root {
-        --font-size-sm: clamp(0.9rem, -0.11vw + 0.93rem, 0.8rem);
-        --font-size-base: clamp(1.13rem, -0.13vw + 1.16rem, 1rem);
-        --font-size-md: clamp(1.41rem, -0.16vw + 1.45rem, 1.25rem);
-        --font-size-lg: clamp(1.76rem, -0.21vw + 1.81rem, 1.56rem);
-        --font-size-xl: clamp(2.2rem, -0.26vw + 2.26rem, 1.95rem);
-        --font-size-xxl: clamp(2.75rem, -0.32vw + 2.83rem, 2.44rem);
-        --font-size-xxxl: clamp(3.43rem, -0.4vw + 3.53rem, 3.05rem);
-    }
-}
-/* Fallback variables for browsers that don't support clamp */
-@supports not (font-size: clamp(1rem, 1vw, 1rem)) {
-    :root {
-        --font-size-sm: 0.9rem;
-        --font-size-base: 1.13rem;
-        --font-size-md: 1.41rem;
-        --font-size-lg: 1.76rem;
-        --font-size-xl: 2.2rem;
-        --font-size-xxl: 2.75rem;
-        --font-size-xxxl: 3.43rem;
-    }
-    @media screen and (min-width: 1920px) {
-        :root {
-            --font-size-sm: 0.8rem;
-            --font-size-base: 1rem;
-            --font-size-md: 1.25rem;
-            --font-size-lg: 1.56rem;
-            --font-size-xl: 1.95rem;
-            --font-size-xxl: 2.44rem;
-            --font-size-xxxl: 3.05rem;
-        }
+        --accent: #f2808a;
+        --on-accent: #2a0a0e;
+        --background-card: #1d1d21;
+        --background-hard: #131316;
+        --border: #303036;
+        --foreground: #ececef;
+        --danger: #ff8f85;
+        --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+        --scrim: rgba(0, 0, 0, 0.6);
     }
 }

@@ -3,7 +3,7 @@
 {% block title %}{% trans %}Reset your password{% endtrans %}{% endblock %}
 
 {% block body %}
-    <section class="frame-section">
+    <section class="auth-card">
         {{ form_start(request_form, {'attr': {'class': 'section-form'}}) }}
             {{ form_errors(request_form) }}
             <fieldset class="container-block">

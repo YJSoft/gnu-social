@@ -1,28 +1,28 @@
 {% extends 'stdgrid.html.twig' %}
 
-{% block title %}{% trans %}%page_title%{% endtrans %}{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
 
 {% block body %}
-    <div class="frame-section frame-section-padding">
-        <h2 class="frame-section-title">{% trans %}%page_title%{% endtrans %}</h2>
+    <header class="feed-header"><h1>{{ page_title }}</h1></header>
+    <div class="page-section">
         {% if add_collection %}
-            <div class="frame-section section-form">
+            <div class="section-form">
                 {{ form(add_collection) }}
             </div>
         {% endif %}
-        <div class="frame-section collections-list">
-            <h3>{% trans %}%list_title%{% endtrans %}</h3>
+        <div class="collections-list">
+            <h3>{{ list_title }}</h3>
             {% for col in collections %}
                 <div class="collection-item">
                     <a class="name" href="{{ fn.getUrl(col.id) }}">{{ col.name }}</a>
                     {% if is_owner %}
-                    <details title="Expand if you want to edit the collection's name">
+                    <details title="{% trans %}Edit{% endtrans %}">
                         <summary>
                             <span class="collection-action">{{ icon('edit') | raw }}</span>
                         </summary>
                         {{ form(fn.editForm(col)) }}
                     </details>
-                    <details title="Expand if you want to delete the collection">
+                    <details title="{% trans %}Delete{% endtrans %}">
                         <summary>
                             <span class="collection-action">{{ icon('delete') | raw }}</span>
                         </summary>
@@ -30,6 +30,8 @@
                     </details>
                     {% endif %}
                 </div>
+            {% else %}
+                <p class="text-muted">{% trans %}There is nothing here yet.{% endtrans %}</p>
             {% endfor %}
         </div>
     </div>

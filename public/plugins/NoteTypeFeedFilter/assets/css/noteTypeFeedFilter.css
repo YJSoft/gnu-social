@@ -1,16 +1,1 @@
-.media-feed-tabs {
-  border: 2px solid var(--border);
-  border-radius: var(--font-size-sm) var(--font-size-sm) 0 0;
-  border-bottom: none;
-  display: flex;
-}
-.media-feed-tabs > a {
-  flex: 0% 1 1;
-  padding: 10px 12px;
-  text-align: center;
-}
-.media-feed-tabs > .separator {
-  width: 2px;
-  flex: 0% 0 0;
-  background-color: var(--border);
-}
+/* Styled by the theme, see default_theme/feeds.css */

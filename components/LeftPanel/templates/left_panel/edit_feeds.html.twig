@@ -1,9 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block stylesheets %}
-  {{ parent() }}
-  <link rel="stylesheet" href="{{ asset('assets/default_theme/pages/feeds.css') }}" type="text/css">
-{% endblock stylesheets %}
+{% block title %}{% trans %}Edit feeds{% endtrans %}{% endblock %}
 
 {% macro edit_feeds_form_row(child) %}
     <div class="form-row">
@@ -13,16 +10,15 @@
 {% endmacro  %}
 
 {% block body %}
-  <div class="frame-section">
-    <form class="section-form" action="{{ path('edit_feeds') }}" method="post">
-        <h1 class="frame-section-title">{% trans %}Edit feed navigation links{% endtrans %}</h1>
+    <header class="feed-header"><h1>{% trans %}Edit feed navigation links{% endtrans %}</h1></header>
+    <div class="page-section section-form">
         {# Since the form is not separated into individual groups, this happened #}
-        {{ form_start(edit_feeds) }}
+        {{ form_start(edit_feeds, {'action': path('edit_feeds'), 'method': 'POST'}) }}
         {{ form_errors(edit_feeds) }}
-        <section class="container-grid">
+        <section class="feed-rows">
             {% for child in edit_feeds.children %}
                 {% if 'row_url' in child.vars.block_prefixes %}
-                    <div class="frame-section frame-section-padding">
+                    <div class="feed-row">
                         {{ _self.edit_feeds_form_row(child) }}
                 {% elseif 'row_title' in child.vars.block_prefixes %}
                         {{ _self.edit_feeds_form_row(child) }}
@@ -42,13 +38,10 @@
 
         <hr>
 
-        <section class="frame-section frame-section-padding">
+        <section>
             <h2>{% trans %}Add a new feed{% endtrans %}</h2>
             {{ form_rest(edit_feeds) }}
         </section>
         {{ form_end(edit_feeds) }}
-
-    </form>
-
-  </div>
+    </div>
 {% endblock %}

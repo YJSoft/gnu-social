@@ -3,7 +3,7 @@
 {% block title %}{% trans %}Choose a new password{% endtrans %}{% endblock %}
 
 {% block body %}
-    <section class="frame-section">
+    <section class="auth-card">
         {{ form_start(reset_form, {'attr': {'class': 'section-form'}}) }}
             {{ form_errors(reset_form) }}
             <fieldset class="container-block">

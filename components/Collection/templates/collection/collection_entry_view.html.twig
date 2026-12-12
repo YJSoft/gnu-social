@@ -1,10 +1,10 @@
 {% extends '/collection/notes.html.twig' %}
 
-{% block title %}{% trans %}%page_title%{% endtrans %}{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
 
 {% block body %}
-    <div class="frame-section frame-section-padding">
-        <h2 class="frame-section-title">{% trans %}%page_title%{% endtrans %}</h2>
+    <header class="feed-header"><h1>{{ page_title }}</h1></header>
+    <div class="collection-items">
         {% block collection_items %}
         {% endblock collection_items %}
     </div>

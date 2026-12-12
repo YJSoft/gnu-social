@@ -1,6 +1,6 @@
 {% if note_tags is not empty %}
   <div class="frame-section frame-section-padding">
-    <h1>Related tags</h1>
+    <h2>{% trans %}Related tags{% endtrans %}</h2>
 
     {% for nt in note_tags %}
       {% include 'cards/blocks/tag_note.html.twig' with { 'tag': nt } %}

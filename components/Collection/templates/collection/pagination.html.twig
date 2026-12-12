@@ -1,6 +1,6 @@
 {% if pagination is defined and pagination is not null and (pagination.page > 1 or pagination.has_more) %}
     {% set query = app.request.query.all() %}
-    <nav class="frame-section-button-like" title="{% trans %}Pages{% endtrans %}">
+    <nav class="pagination" aria-label="{% trans %}Pages{% endtrans %}">
         {% if pagination.page > 1 %}
             <a rel="prev" href="{{ app.request.pathInfo ~ '?' ~ (query | merge({'page': pagination.page - 1}) | url_encode) }}">{{ (notes is defined ? 'Newer' : 'Previous') | trans }}</a>
         {% endif %}

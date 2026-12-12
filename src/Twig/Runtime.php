@@ -48,10 +48,19 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Twig\Environment;
 use Twig\Extension\RuntimeExtensionInterface;
+use WeakMap;
 
 class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
 {
     private Request $request;
+    /** @var WeakMap<Request, array<int|string, mixed>> */
+    private WeakMap $main_blocks;
+
+    public function __construct()
+    {
+        $this->main_blocks = new WeakMap();
+    }
+
     public function setRequest(Request $req)
     {
         $this->request = $req;
@@ -100,6 +109,10 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
      */
     public function addRightPanelBlock(string $location, array $vars): array
     {
+        // The main blocks are shown in more than one place, so don't make them again
+        if ($location === 'main' && isset($this->main_blocks[$this->request])) {
+            return $this->main_blocks[$this->request];
+        }
         $blocks = [];
         switch ($location) {
             case 'prepend':
@@ -107,6 +120,7 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
                 break;
             case 'main':
                 Event::handle('AddMainRightPanelBlock', [$this->request, &$blocks]);
+                $this->main_blocks[$this->request] = $blocks;
                 break;
             case 'append':
                 Event::handle('AppendRightPanelBlock', [$this->request, $vars, &$blocks]);

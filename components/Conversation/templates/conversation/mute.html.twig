@@ -1,21 +1,16 @@
 {% extends 'collection/notes.html.twig' %}
 
 {% block body %}
-    <div class="frame-section frame-section-padding">
+    <div class="page-section page-confirm">
         {% if is_muted %}
-            <span class="frame-section-padding alert">
-            <label>Do you wish to <b>unmute</b> this conversation?</label>
+            <p>{% trans %}Do you wish to unmute this conversation?{% endtrans %}</p>
             {{ form(form) }}
-        </span>
         {% else %}
-            <span class="frame-section-padding alert">
-            <label>Do you wish to <b>mute</b> this conversation?</label>
+            <p>{% trans %}Do you wish to mute this conversation?{% endtrans %}</p>
             {{ form(form) }}
-        </span>
         {% endif %}
 
-        <hr>
-
-        {{ parent() }}
     </div>
+
+    {{ parent() }}
 {% endblock body %}

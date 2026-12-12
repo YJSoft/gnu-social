@@ -1,7 +1,7 @@
-<a class="cover">
+<div class="cover" aria-hidden="true">
     {% if vars is not empty %}
-        <img class="cover-img" src='{{ vars.img }}' alt="Your cover." class="">
+        <img class="cover-img" src='{{ vars.img }}' alt="">
     {% else %}
         <div class="no-cover"></div>
     {% endif %}
-</a>
+</div>

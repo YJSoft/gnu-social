@@ -1,24 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app.request.locale | replace({'_': '-'}) }}">
 <head>
     {% block meta %}
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
         <link rel="home" href="/">
     {% endblock %}
 
-    <title>
-        {% block title %}{% endblock %}
-    </title>
+    <title>{{ (block('title') ?? '') | trim }}{{ (block('title') ?? '') | trim is empty ? '' : ' - ' }}{{ config('site', 'name') }}</title>
 
     {% block stylesheets %}
-        <link rel='preload' type='text/css' as='style' href="{{ asset('assets/default_theme/fonts/opensans/opensans.css') }}">
-        <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/fonts/opensans/opensans.css') }}">
-
         <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/reset.css') }}">
         <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/root.css') }}">
         <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/widgets.css') }}">
         <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/base.css') }}">
+        <link rel='stylesheet' type='text/css' href="{{ asset('assets/default_theme/feeds.css') }}">
 
         {% for stylesheet in show_stylesheets(app.request.get('_route') ?? '') %}
             <link rel='preload' type='text/css' as='style' href="{{ preload(asset(stylesheet), { as: 'style' }) }}">
@@ -81,32 +78,35 @@
     </section>
 </aside>
 
-{% block header %}
-    <header class="page-header">
-        {{ block("leftpanel", "stdgrid.html.twig") }}
+<div class="app-shell">
+    {% block header %}
+        <header class="page-header">
+            <div class="header-title">
+                <a id="anchor-main-page" class="anchor-hidden"
+                   title="{% trans %}Press tab to access instance's main page{% endtrans %}"></a>
+                <a class="accessibility-target header-brand" href="{{ path('feed_public') }}" tabindex="0"
+                   title="{% trans %}This instance's name. Access public feed{% endtrans %}">
+                    {{ icon('logo', 'icon icon-logo') | raw }}<strong>{{ config('site', 'name') }}</strong>
+                </a>
+            </div>
 
-        <div class="header-title">
-            <a id="anchor-main-page" class="anchor-hidden"
-               title="{% trans %}Press tab to access instance's main page{% endtrans %}"></a>
-            <a class="accessibility-target" href="{{ path('feed_public') }}" tabindex="0"
-               title="{% trans %}This instance\'s name. Access public feed{% endtrans %}">
-                <h1>{{ icon('logo', 'icon icon-logo') | raw }}{{ config('site', 'name') }}</h1>
-            </a>
+            {{ block("leftpanel", "stdgrid.html.twig") }}
+        </header>
+    {% endblock header %}
+
+    <a id="anchor-main-content" class="anchor-hidden"
+       title="{% trans %}Anchor to main content{% endtrans %}"></a>
+    <main class="page-content-wrapper" aria-label="{% trans %}Page main content{% endtrans %}">
+        <div class='page-content accessibility-target' role="presentation">
+            {% block nav %}{% endblock %}
+            {% block body %}{% endblock %}
+            {% block javascripts %}{% endblock javascripts %}
         </div>
+    </main>
 
-        {{ block("rightpanel", "stdgrid.html.twig") }}
-    </header>
-{% endblock header %}
+    {{ block("rightpanel", "stdgrid.html.twig") }}
+</div>
 
-<a role="navigation" rel="help" id="anchor-main-content" class="anchor-hidden"
-   title="{% trans %}Anchor to main content{% endtrans %}"></a>
-   <main class="page-content-wrapper" title="{% trans %}Page main content{% endtrans %}">
-    <div class='page-content accessibility-target' role="presentation">
-        {% block nav %}{% endblock %}
-        {% block body %}{% endblock %}
-        {% block javascripts %}{% endblock javascripts %}
-    </div>
-</main>
+{{ block("bottom_bar", "cards/blocks/navigation.html.twig") }}
 </body>
 </html>
-

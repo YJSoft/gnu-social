@@ -1,23 +1,27 @@
 {% block note_actions %}
     {% if app.user or note_actions_hide is defined %}
+        {# Replying comes first, then the others in the order they are usually looked for #}
+        {% set rank = {'reply': 0, 'repeat': 1, 'favourite': 2, 'pin': 3} %}
+        {% set actions = get_note_actions(note) | sort((a, b) =>
+            (rank[a['classes'] | replace({'button-container': ''}) | trim | split('-')[0]] ?? 9) <=> (rank[b['classes'] | replace({'button-container': ''}) | trim | split('-')[0]] ?? 9)
+        ) %}
         <menu class="note-actions">
+            {% for current_action in actions %}
+                <li><a title="{{ current_action["title"] | trans }}" aria-label="{{ current_action["title"] | trans }}" class="{{ current_action["classes"] }}" href="{{ current_action["url"] }}"></a></li>
+            {% endfor %}
             <li class="note-actions-extra">
                 <details class="note-actions-extra-details">
-                    <summary>
+                    <summary title="{% trans %}More actions{% endtrans %}" aria-label="{% trans %}More actions{% endtrans %}">
                         {{ icon('kebab', 'icon icon-note-actions-extra') | raw }}
                     </summary>
                     <menu>
-                        <a href="{{ note.getUrl() }}">{% trans %}Permalink{% endtrans %}</a>
-                        <hr>
+                        <li><a href="{{ note.getUrl() }}">{% trans %}Permalink{% endtrans %}</a></li>
                         {% for current_action in get_extra_note_actions(note) %}
-                            <a class="{{ current_action["classes"] }}" href="{{ current_action["url"] }}">{{ current_action['title'] }}</a>
+                            <li><a class="{{ current_action["classes"] }}" href="{{ current_action["url"] }}">{{ current_action['title'] | trans }}</a></li>
                         {% endfor %}
                     </menu>
                 </details>
             </li>
-            {% for current_action in get_note_actions(note) %}
-                <li><a title="{{ current_action["title"] | trans }}" class="{{ current_action["classes"] }}" href="{{ current_action["url"] }}"></a></li>
-            {% endfor %}
         </menu>
     {% endif %}
 {% endblock note_actions %}
@@ -25,8 +29,8 @@
 {% block note_attachments %}
     {% if hide_attachments is not defined %}
         {% if note.getAttachments() is not empty %}
-            <section class="note-attachments" tabindex="0"
-                     title="{% trans %}Attachments for this note{% endtrans %}">
+            <section class="note-attachments"
+                     aria-label="{% trans %}Attachments for this note{% endtrans %}">
                 {% for attachment in note.getAttachments() %}
                     {% include 'cards/blocks/attachment.html.twig' with {'attachment': attachment, 'note': note, 'title': attachment.getBestTitle(note)} only %}
                 {% endfor %}
@@ -37,7 +41,7 @@
 
 {% block note_links %}
     {% if note.getLinks() is not empty %}
-        <div class="note-links" title="{% trans %}Shared links{% endtrans %}">
+        <div class="note-links" aria-label="{% trans %}Shared links{% endtrans %}">
             {% for link in note.getLinks() %}
                 {% for block in handle_event('ViewLink', {'link': link, 'note': note}) %}
                     {{ block | raw }}
@@ -48,44 +52,42 @@
 {% endblock note_links %}
 
 {% block note_text %}
-    <div class="note-text" tabindex="0"
-         title="{% trans %}Main note content{% endtrans %}">
-         {{ note.getRendered() | raw }}
-    </div>
+    <div class="note-text">{{ note.getRendered() | raw }}</div>
 {% endblock note_text %}
 
 {% block note_author %}
     {# Microformat's h-card properties indicates a face icon is a "u-logo" #}
     <a href="{{ actor_url }}" class="note-author-url u-url"
-       title="{% trans %}%nickname's profile{% endtrans %}">
+       title="{% trans %}%nickname%'s profile{% endtrans %}">
         {% if fullname is not null %}{{ fullname }}{% else %}{{ nickname }}{% endif %}
     </a>
 
-    <small class="note-author-uri" title="{% trans %}Author related permalinks{% endtrans %}">
+    <small class="note-author-uri" aria-label="{% trans %}Author related permalinks{% endtrans %}">
         <a href="{{ actor_uri }}" class="u-url" title="{% trans %}%nickname%'s permalink {% endtrans %}">{{ mention }}</a>
     </small>
 {% endblock note_author %}
 
 {% block note_sidebar %}
-    <aside class="note-sidebar" title="{% trans %}%nickname%'s avatar{% endtrans %}">
+    <div class="note-sidebar"><a href="{{ actor_url }}" tabindex="-1" aria-hidden="true">
         {% set actor_avatar_dimensions = actor.getAvatarDimensions() %}
         <img class="u-logo avatar" src="{{ note.getActorAvatarUrl() }}"
              alt="{% trans %}%nickname%'s avatar{% endtrans %}"
              width="{{ actor_avatar_dimensions['width'] }}"
              height="{{ actor_avatar_dimensions['height'] }}">
-    </aside>
+        </a>
+    </div>
 {% endblock note_sidebar %}
 
 {% block note_info %}
-    <header class="note-info" title="{% trans %}Information about note's author{% endtrans %}">
+    <header class="note-info" aria-label="{% trans %}Information about note's author{% endtrans %}">
         {{ block('note_author') }}
-        <small class="note-conversation-info" title="{% trans %}Conversation related permalinks{% endtrans %}">
+        <small class="note-conversation-info">
+            <a href="{{ note.getUrl() }}"
+               title="{{ note.getCreated() | date('Y-m-d H:i') }}"
+               class="note-url"><time datetime="{{ note.getCreated() | date('c') }}">{{ note.getCreated() | ago }}</time></a>
             <a href="{{ note.getConversationUrl() ~ '#' ~ note_anchor }}"
                title="{% trans %}Conversation's permalink{% endtrans %}"
                class="note-conversation-url">{% trans %}in conversation{% endtrans %}</a>
-            <a href="{{ note.getUrl() }}"
-               title="{% trans %}Note's permalink{% endtrans %}"
-               class="note-url">{{ note.getModified() | ago }}</a>
         </small>
     </header>
 {% endblock note_info %}
@@ -95,33 +97,28 @@
     {% if attentions is not empty  %}
         {% for target in attentions %}
             {% if target.isGroup() %}
-                <em tabindex="0"
-                    class="note-replies-parent"
-                    title="{% trans %}The group in which this note was addressed to{% endtrans %}">
-                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
+                <span class="note-replies-parent" aria-label="{% trans %}The group in which this note was addressed to{% endtrans %}">
+                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) }}</a>{% endset %}
                     {% trans %}in %mentionAnchor%{% endtrans %}
-                </em>
+                </span>
             {% else %}
-                <em tabindex="0"
-                    class="note-replies-parent"
-                    title="{% trans %}The recipient to whom this note was addressed to{% endtrans %}">
-                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
+                <span class="note-replies-parent" aria-label="{% trans %}The recipient to whom this note was addressed to{% endtrans %}">
+                    {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) }}</a>{% endset %}
                     {% trans %}to %mentionAnchor%{% endtrans %}
-                </em>
+                </span>
             {% endif %}
         {% endfor %}
     {% endif %}
     {% set reply_to = note.getReplyTo() %}
     {% if reply_to is not empty  %}
-        <em tabindex="0"
-            class="note-replies-parent"
-            title="{% trans %}Whom this is a reply to{% endtrans %}"
-            aria-flowto="note-anchor-{{ reply_to }}">
-            {% set replyAnchor %}<a href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ reply_to }}">{% endset %}
-            {% set target = note.getActor() %}
-            {% set mentionAnchor %}<a href="{{ target.getUrl() }}">{{ mention(target) | raw }}</a>{% endset %}
-            {% trans %}%replyAnchor% in reply to %mentionAnchor%{% endtrans %}
-        </em>
+        {% set parent_actor = note.getReplyToNote() ? note.getReplyToNote().getActor() : null %}
+        {% if parent_actor is not null %}
+            <a class="note-replies-parent" href="{{ note.getConversationUrl() ~ "#note-anchor-" ~ reply_to }}"
+               title="{% trans %}Whom this is a reply to{% endtrans %}">
+                {%- set parentMention = mention(parent_actor) -%}
+                {%- trans %}in reply to %parentMention%{% endtrans -%}
+            </a>
+        {% endif %}
     {% endif %}
 {% endblock note_context %}
 
@@ -130,7 +127,7 @@
 
     {% if app.user is not null or complementary_info_array is not empty %}
         <aside
-            title="{% trans %}Additional note context information and actions{% endtrans %}"
+            aria-label="{% trans %}Additional note context information and actions{% endtrans %}"
             class="note-complementary">
             {% if complementary_info_array is not empty %}
                 <div class="note-complementary-info">
@@ -138,7 +135,7 @@
                         {% set formatted = [] %}
                         {% for complementary_info_actor in complementary_info['actors'] %}
                             {% if complementary_info_actor is defined and (app.user is null or complementary_info_actor.getId() != app.user.getId()) %}
-                                {% set tmp %}<a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getNickname() }}</a>{% endset %}
+                                {% set tmp %}<a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getFullname() ?? complementary_info_actor.getNickname() }}</a>{% endset %}
                                 {% set formatted = formatted|merge([tmp]) %}
                             {% endif %}
                         {% endfor %}
@@ -152,7 +149,7 @@
                                     {
                                         'count': formatted|length,
                                         'formatted': trans_list(formatted),
-                                        'action': complementary_info['action']
+                                        'action': complementary_info['action'] | trans
                                     }
                                 ) | raw }}
                             </span>

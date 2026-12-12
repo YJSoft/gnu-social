@@ -5,8 +5,8 @@
 {% block title %}{% trans %}Settings{% endtrans %}{% endblock %}
 
 {% block body %}
-    <nav class='frame-section frame-section-padding'>
-        <h1 class="frame-section-title">Settings</h1>
+    <header class="feed-header"><h1>{% trans %}Settings{% endtrans %}</h1></header>
+    <section class='section-settings'>
         <ul>
             <li>
                 {% set profile_tabs = [{'title': 'Personal Info', 'desc': 'Nickname, Homepage, Bio and more.', 'id': 'settings-personal-info', 'form': personal_info_form}] %}
@@ -38,7 +38,7 @@
                 {{ macros.settings_details_container('API', 'API settings', 'settings-other-details', other_tabs, _context) }}
             </li>
         </ul>
-    </nav>
+    </section>
 {% endblock body %}
 
 {% block javascripts %}{% endblock %}

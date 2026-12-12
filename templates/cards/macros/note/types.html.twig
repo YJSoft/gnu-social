@@ -13,7 +13,7 @@
 
     <article
             tabindex="0"
-            title="{% trans %}A note by actor %nickname%{% endtrans %}"
+            aria-label="{% trans %}A note by actor %nickname%{% endtrans %}"
             id="{{ 'note-anchor-' ~ note.getId() }}"
             class="h-entry hentry note"
             lang="{{ note.getLanguageLocale() }}">
@@ -22,14 +22,14 @@
         <div class="note-wrapper">
             {{ block('note_info', 'cards/blocks/note.html.twig') }}
 
-            <section class="e-content entry-content note-content" title="{% trans %}Note's main content{% endtrans %}">
+            <section class="e-content entry-content note-content">
                 {{ block('note_context', 'cards/blocks/note.html.twig') }}
                 {{ block('note_text', 'cards/blocks/note.html.twig') }}
                 {{ block('note_attachments', 'cards/blocks/note.html.twig') }}
                 {{ block('note_links', 'cards/blocks/note.html.twig') }}
             </section>
+            {{ block('note_complementary', 'cards/blocks/note.html.twig') }}
         </div>
-        {{ block('note_complementary', 'cards/blocks/note.html.twig') }}
     </article>
 
     {% set additional_blocks = handle_event('AppendNoteBlock',  app.request, args) %}
@@ -50,27 +50,19 @@
     {% set actor_uri = actor.getUri() %}
     {% set actor_url = actor.getUrl() %}
     {% set mention = mention(actor) %}
+    {% set note_anchor = 'note-anchor-' ~ note.getId() %}
 
     <article
             tabindex="0"
-            title="{% trans %}A note by actor %nickname%{% endtrans %}"
+            aria-label="{% trans %}A note by actor %nickname%{% endtrans %}"
             id="{{ 'note-compact-anchor-' ~ note.getId() }}"
-            class="h-entry hentry note"
+            class="h-entry hentry note note-compact"
             lang="{{ note.getLanguageLocale() }}">
+        {{ block('note_sidebar', 'cards/blocks/note.html.twig') }}
         <div class="note-wrapper">
-            <header class="note-info">
-                {{ block('note_sidebar', 'cards/blocks/note.html.twig') }}
-                {{ block('note_author', 'cards/blocks/note.html.twig') }}
-            </header>
+            {{ block('note_info', 'cards/blocks/note.html.twig') }}
 
-            <section class="e-content entry-content note-content-compact" title="{% trans %}Note's main content{% endtrans %}">
-                <small class="note-conversation-info">
-                    <a href="{{ note.getConversationUrl() }}"
-                       class="note-conversation-url">{% trans %}in conversation{% endtrans %}</a>
-                    <a href="{{ note.getUrl() }}"
-                       class="note-url">{{ note.getModified() | ago }}</a>
-                </small>
-                <hr>
+            <section class="e-content entry-content note-content-compact">
                 {{ block('note_text', 'cards/blocks/note.html.twig') }}
             </section>
         </div>

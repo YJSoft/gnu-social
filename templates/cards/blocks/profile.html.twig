@@ -4,78 +4,83 @@
     {% set actor_avatar = actor.getAvatarUrl() %}
     {% set actor_avatar_dimensions = actor.getAvatarDimensions() %}
     {% set actor_tags = actor.getSelfTags() %}
-    {% set actor_has_bio = actor.hasBio() %}
     {% set actor_uri = actor.getUri() %}
     {% set actor_url = actor.getUrl() %}
     {% set actor_is_local = actor.getIsLocal() %}
     {% set mention = mention(actor) %}
+    {% set is_main = profile_card_type is defined and profile_card_type starts with 'main' %}
 
-    <section id='profile-{{ actor.id }}' class='profile'
-             title="{% trans %} %actor_nickname%'s profile information{% endtrans %}">
+    <section id='profile-{{ actor.id }}' class='profile {{ is_main ? 'profile-main' }}'
+             aria-label="{% trans %}%actor_nickname%'s profile information{% endtrans %}">
         <header>
             <div class="profile-info">
-                <img src="{{ actor_avatar }}" class="profile-avatar avatar"
-                     alt="{% trans %} %actor_nickname%'s avatar{% endtrans %}"
-                     title="{% trans %} %actor_nickname%'s avatar{% endtrans %}"
-                     width="{{ actor_avatar_dimensions['width'] }}"
-                     height="{{ actor_avatar_dimensions['height'] }}">
-                <div>
+                <a class="profile-avatar-url" href="{{ actor_url }}" tabindex="-1" aria-hidden="true">
+                    <img src="{{ actor_avatar }}" class="profile-avatar avatar"
+                         alt="{% trans %}%actor_nickname%'s avatar{% endtrans %}"
+                         width="{{ actor_avatar_dimensions['width'] }}"
+                         height="{{ actor_avatar_dimensions['height'] }}">
+                </a>
+                <div class="profile-names">
                     <a class="profile-info-url" href="{{ actor_url }}">
-                        {% if profile_card_type is defined and profile_card_type starts with 'main' %}
-                            <h1 class="profile-info-url-nickname"
-                                    title="{% trans %} %actor_nickname%'s profile {% endtrans %}">
-                                {% if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif %}
+                        {% if is_main %}
+                            <h1 class="profile-info-url-nickname">
+                                {%- if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif -%}
                             </h1>
                         {% else %}
-                            <strong class="profile-info-url-nickname"
-                                    title="{% trans %} %actor_nickname%'s profile {% endtrans %}">
-                                {% if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif %}
+                            <strong class="profile-info-url-nickname">
+                                {%- if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif -%}
                             </strong>
                         {% endif %}
-
-                        {% if not actor_is_local %}
-                            <span class="profile-info-url-remote">
-                                <a href="{{ actor_uri }}" class="u-url" title="{% trans %} %actor_nickname%'s permalink {% endtrans %}">{{ mention }}</a>
-                            </span>
-                        {% endif %}
                     </a>
+                    <span class="profile-info-url-remote">
+                        {% if actor_is_local %}
+                            {{ mention }}
+                        {% else %}
+                            <a href="{{ actor_uri }}" class="u-url" title="{% trans %}%actor_nickname%'s permalink{% endtrans %}">{{ mention }}</a>
+                        {% endif %}
+                    </span>
+                </div>
+                {% set profile_actions = get_profile_actions(actor) %}
+                {% if profile_actions is not empty %}
                     <ul class="profile-info-actions">
-                        {% for current_action in get_profile_actions(actor) %}
+                        {% for current_action in profile_actions %}
                             <li>
                                 <a title="{{ current_action["title"] | trans }}"
-                                   class="{{ current_action["classes"] }}"
-                                   href="{{ current_action["url"] }}"></a>
+                                   class="profile-action {{ 'remove-' in current_action["classes"] ? 'button-secondary' : 'button-primary' }}"
+                                   href="{{ current_action["url"] }}">{{ (current_action["label"] ?? current_action["title"]) | trans }}</a>
                             </li>
                         {% endfor %}
                     </ul>
-                </div>
-            </div>
-            <div class="profile-stats">
-                <span class="profile-stats-subscriptions"
-                      title="{% trans %} %actor_nickname%'s subscribed count{% endtrans %}">
-                    <strong>
-                        <a href="{{ actor.getSubscriptionsUrl() }}">{% trans %}Subscribed{% endtrans %}</a>
-                    </strong>{{ actor.getSubscribedCount() }}
-                </span>
-                <span class="profile-stats-subscribers"
-                      title="{% trans %} %actor_nickname%'s subscribers count{% endtrans %}">
-                    <strong>
-                        <a href="{{ actor.getSubscribersUrl() }}">{% trans %}Subscribers{% endtrans %}</a>
-                    </strong>{{ actor.getSubscribersCount() }}
-                </span>
+                {% endif %}
             </div>
         </header>
-        <div>
-            <section class="profile-bio" title="{% trans %} %actor_nickname%'s bio{% endtrans %}">
-                <span>{{ actor.getBio() }}</span>
-            </section>
 
-            <nav class="profile-tags" title="{% trans %} %actor_nickname%'s actor tags{% endtrans %}">
+        {% if actor.hasBio() %}
+            <section class="profile-bio" aria-label="{% trans %}%actor_nickname%'s bio{% endtrans %}">
+                {%- if actor_is_local -%}
+                    {{ actor.getBio() }}
+                {%- else -%}
+                    {# Other servers may send this as HTML #}
+                    {{ actor.getBio() | replace({'</p><p>': "\n", '<br>': "\n", '<br/>': "\n", '<br />': "\n"}) | striptags | replace({'&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&nbsp;': ' ', '&amp;': '&'}) }}
+                {%- endif -%}
+            </section>
+        {% endif %}
+
+        {% if actor_tags is not empty %}
+            <nav class="profile-tags" aria-label="{% trans %}%actor_nickname%'s actor tags{% endtrans %}">
                 {% for tag in actor_tags %}
                     {% include 'cards/blocks/tag_actor.html.twig' with { 'tag': tag, 'actor': actor } %}
                 {% endfor %}
             </nav>
+        {% endif %}
+
+        <div class="profile-stats">
+            <a class="profile-stats-subscriptions" href="{{ actor.getSubscriptionsUrl() }}"
+               title="{% trans %}%actor_nickname%'s subscribed count{% endtrans %}"><strong>{{ actor.getSubscribedCount() }}</strong> {% trans %}Subscribed{% endtrans %}</a>
+            <a class="profile-stats-subscribers" href="{{ actor.getSubscribersUrl() }}"
+               title="{% trans %}%actor_nickname%'s subscribers count{% endtrans %}"><strong>{{ actor.getSubscribersCount() }}</strong> {% trans %}Subscribers{% endtrans %}</a>
         </div>
+
         {% for block in handle_event('AppendCardProfile', { 'actor': actor }) %}
             {{ block | raw }}
         {% endfor %}

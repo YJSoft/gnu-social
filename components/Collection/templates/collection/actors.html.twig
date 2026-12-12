@@ -3,10 +3,12 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block body %}
-<section class="frame-section frame-section-padding">
+<section class="actors-page">
     <header class="feed-header">
         {% if actors_feed_title is defined %}
             {{ actors_feed_title.getHtml() }}
+        {% else %}
+            <h1>{{ title }}</h1>
         {% endif %}
     </header>
 
@@ -16,7 +18,7 @@
     {% endfor %}
 
     {% if sort_form_fields is not empty %}
-    <details class="frame-section section-details-title">
+    <details class="section-details-title">
         <summary class="details-summary-title">
             <strong>
                 {% trans %}Ordering rules{% endtrans %}
@@ -24,9 +26,8 @@
         </summary>
         <form method="GET" class="section-form">
             <div class="container-grid">
-                <section class="frame-section frame-section-padding">
+                <section>
                     <strong>{% trans %}Sort by{% endtrans %}</strong>
-                    <hr>
                     <div class="container-block">
                         {% for field in sort_form_fields %}
                             <span class="container-block">
@@ -36,9 +37,8 @@
                         {% endfor %}
                     </div>
                 </section>
-                <section class="frame-section frame-section-padding">
-                    <strong class="section-title">{% trans %}Order{% endtrans %}</strong>
-                    <hr>
+                <section>
+                    <strong>{% trans %}Order{% endtrans %}</strong>
                     <section class="container-block">
                         <span class="container-block">
                             <label for="order_op_asc">{% trans %}Ascending{% endtrans %}</label>
@@ -56,15 +56,13 @@
     </details>
     {% endif %}
 
-    <section class="frame-section frame-section-padding">
-        <h2>{% trans %}Results{% endtrans %}</h2>
+    <section class="actors" aria-label="{% trans %}Results{% endtrans %}">
         {% if actors is defined and actors is not empty %}
             {% for actor in actors %}
                 {% block profile_view %}{% include 'cards/blocks/profile.html.twig' %}{% endblock profile_view %}
-                <hr>
             {% endfor %}
         {% else %}
-            <span>{{ empty_message }}</span>
+            <p class="feed-empty"><strong>{{ empty_message }}</strong></p>
         {% endif %}
         {% include 'collection/pagination.html.twig' %}
     </section>

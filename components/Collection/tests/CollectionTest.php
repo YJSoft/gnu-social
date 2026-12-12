@@ -117,7 +117,7 @@ class CollectionTest extends GNUsocialTestCase
         static::assertSelectorTextContains('.notes', 'qtag #Great_Tag');
         $client->request('GET', '/note-tags/Great_Tag,other');
         static::assertResponseIsSuccessful();
-        static::assertSelectorTextContains('.frame-section-padding h1', 'Great_Tag and other');
+        static::assertSelectorTextContains('.feed-header h1', 'Great_Tag and other');
 
         $client->request('GET', '/search?q=qtag&note-types=tag');
         static::assertSelectorTextContains('.notes', 'qtag #Great_Tag');

@@ -1,8 +1,6 @@
-<hr>
-
 <article class="h-entry embed">
     <header>
-        <a class="p-name u-url" href="{{link.getUrl()}}">{{embed.getTitle() | escape}}</a>
+        <a class="p-name u-url" href="{{link.getUrl()}}">{{embed.getTitle()}}</a>
     </header>
 
     {% if attributes['has_attachment'] != false %}
@@ -11,7 +9,7 @@
             'attachment_id': embed.getAttachmentId(),
             'size': 'medium'
         } %}
-        <img alt="{{embed.getTitle() | escape}}" class="{{attributes['class']}}"
+        <img loading="lazy" alt="" class="{{attributes['class']}}"
              width="{{attributes['width']}}" height="{{attributes['height']}}"
              src="{{ path('note_attachment_thumbnail', thumbnail_parameters) }}" />
     {% endif %}
@@ -38,8 +36,6 @@
             {% endif %}
         </div>
 
-        <hr>
-
-        {{ embed.getDescription() | escape }}
+        <p class="embed-description">{{ embed.getDescription() }}</p>
     </div>
 </article>

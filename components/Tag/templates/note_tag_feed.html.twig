@@ -1,8 +1,7 @@
 {% extends 'collection/notes.html.twig' %}
 
 {% block body %}
-    <header class="frame-section-padding">
-        <h1>{{ page_title }}</h1>
+    <nav class="tag-options">
         {% set query = app.request.query.all() | filter((v, k) => k != 'page') %}
         {% if locale is not null %}
             <a href="{{ app.request.pathInfo ~ '?' ~ (query | filter((v, k) => k != 'locale') | url_encode) }}">{% trans %}Show notes in any language{% endtrans %}</a>
@@ -12,7 +11,7 @@
         {% else %}
             <a href="{{ app.request.pathInfo ~ '?' ~ (query | merge({'canonical': 'true'}) | url_encode) }}">{% trans %}Include variations of this tag{% endtrans %}</a>
         {% endif %}
-    </header>
+    </nav>
 
     {% for pinned in handle_event('AddPinnedFeedContent', app.request) %}
         {% include pinned['template'] with { 'note_tags': pinned['vars']} only %}

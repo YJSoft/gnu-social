@@ -3,7 +3,7 @@
 {% block title %}{% trans %}Log in!{% endtrans %}{% endblock %}
 
 {% block body %}
-    <section class="frame-section">
+    <section class="auth-card">
         <form class="section-form" method="post">
             <fieldset class="container-block">
                 <legend class="section-form-legend">
@@ -11,17 +11,13 @@
                 </legend>
 
                 {% if error %}
-                    <label class="alert alert-danger">
-                        {{ error.getMessage() }}
-                    </label>
+                    <p class="alert alert-danger" role="alert">{{ error.messageKey | trans(error.messageData, 'security') }}</p>
                 {% endif %}
 
                 {% if app.user %}
                     <span>
                         {% trans %}You are logged in as %app.user.username%{% endtrans %}
-                        <button class="btn btn-lg btn-primary">
-                            <a href="{{ path('app_logout') }}">{% trans %}Logout{% endtrans %}</a>
-                        </button>
+                        <a class="button-primary" href="{{ path('security_logout') }}">{% trans %}Logout{% endtrans %}</a>
                     </span>
                 {% else %}
                     <div class="form-row">
@@ -38,8 +34,8 @@
                     </div>
 
                     <span class="form-row-checkbox">
-                        <label for="inputRememberMe">{% trans %}Remember me{% endtrans %}</label>
                         <input type="checkbox" name="_remember_me" id="inputRememberMe">
+                        <label for="inputRememberMe">{% trans %}Remember me{% endtrans %}</label>
                     </span>
 
                     {% if app.request.query.has('next') or app.request.query.has('_next') or app.request.query.has('_target_path') %}
@@ -47,7 +43,7 @@
                     {% endif %}
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                     <div>
-                        <button id="signIn" class="btn btn-lg btn-primary" type="submit">Sign in</button>
+                        <button id="signIn" class="button-primary" type="submit">{% trans %}Login{% endtrans %}</button>
                     </div>
                 {% endif %}
             </fieldset>

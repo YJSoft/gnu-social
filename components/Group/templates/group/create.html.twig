@@ -1,5 +1,8 @@
 {% extends 'stdgrid.html.twig' %}
 
+{% block title %}{% trans %}Create a group{% endtrans %}{% endblock %}
+
 {% block body %}
-    {{ form(create_form) }}
+    <header class="feed-header"><h1>{% trans %}Create a group{% endtrans %}</h1></header>
+    <section class="page-section section-form">{{ form(create_form) }}</section>
 {% endblock body %}

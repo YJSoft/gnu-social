@@ -1,43 +1,12 @@
 {% extends 'stdgrid.html.twig' %}
 
-{% block meta %}
-    {{ parent() }}
-{% endblock %}
-
-{% block title %}Welcome!{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel='stylesheet' type='text/css' href="{{ asset('assets/css/feeds/public.css') }}"
-          media="screen and (min-width: 1300px)">
-    <link rel='stylesheet' type='text/css' href="{{ asset('assets/css/feeds/public_mid.css') }}"
-          media="screen and (max-width: 1300px)">
-    <link rel='stylesheet' type='text/css' href="{{ asset('assets/css/feeds/public_small.css') }}"
-          media="screen and (max-width: 750px)">
-    <link rel='stylesheet' type='text/css' href="{{ asset('assets/css/poll/poll.css') }}"
-          media="screen">
-{% endblock %}
-
-{% block header %}
-    {{ parent() }}
-{% endblock %}
-
-{% block left %}
-    {{ parent() }}
-{% endblock %}
+{% block title %}{% trans %}Poll{% endtrans %}{% endblock %}
 
 {% block body %}
-  {{ parent() }}
-<div class="page">
-    <div class="create-notice">
-        <div class="create-poll-notice">
-            {% block form %}
-                <div class='form-single'>
-                    {{ form(form) }}
-                </div>
-            {% endblock form %}
-        </div>
-    </div>
-    {% endblock body %}
+    <header class="feed-header"><h1>{% trans %}Poll{% endtrans %}</h1></header>
+    <section class="page-section section-form">
+        {{ form(form) }}
+    </section>
+{% endblock body %}
 
 {% block javascripts %}{% endblock %}

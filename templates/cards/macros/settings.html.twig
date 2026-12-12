@@ -2,14 +2,14 @@
     {% if details_ids is null %}
         {% set details_ids = [id] %}
     {% endif %}
-    <details class="section-settings-details" {{ open_details(context.open_details_query, details_ids) }} id={{ id }}>
+    <details class="section-settings-details" {{ open_details(context.open_details_query, details_ids) }} id="{{ id }}">
         <summary>
             <strong class="section-settings-details-title">
                 {{ title | trans }}
             </strong>
-            <em>
+            <span class="section-settings-details-summary">
                 {{ summary | trans }}
-            </em>
+            </span>
         </summary>
 
         {% if details_content is instanceof('Twig\\Markup') %}
@@ -23,10 +23,9 @@
 {% macro settings_details_container(title, summary, container_id, tabs, context) %}
     {% set children_ids = [container_id] %}
     {% set details_content %}
-        <nav class='section-settings-nav'>
+        <div class='section-settings-nav'>
             <ul>
                 {% for tab in tabs %}
-                    <hr>
                     <li>
                         {% set content %}
                         {% if tab['controller'] is defined %}
@@ -40,7 +39,7 @@
                     </li>
                 {% endfor %}
             </ul>
-        </nav>
+        </div>
     {% endset %}
     {{ _self.settings_details_element(title, summary, container_id, details_content, context, children_ids) }}
 {% endmacro settings_details_container %}

@@ -3,9 +3,8 @@
 {% block title %}{% trans %}Register{% endtrans %}{% endblock %}
 
 {% block body %}
-    <section class="frame-section">
-        <form class="section-form" method="post">
-            {{ form_start(registration_form) }}
+    <section class="auth-card">
+            {{ form_start(registration_form, {'attr': {'class': 'section-form'}}) }}
             {{ form_errors(registration_form) }}
             <fieldset class="container-block">
                 <legend class="section-form-legend">
@@ -26,8 +25,6 @@
                 {{ form_row(registration_form.register) }}
             </fieldset>
             {{ form_end(registration_form) }}
-        </form>
-
     </section>
 {% endblock body %}
 

@@ -1,10 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ status_code }} {{ status_text }}{% endblock %}
+{% block title %}{{ status_code }} {{ status_text | trans }}{% endblock %}
 
 {% block body %}
-    <section class="section-widget">
-        <h1>{{ status_code }} {{ status_text }}</h1>
+    <section class="error-page">
+        <strong class="error-code">{{ status_code }}</strong>
+        <h1>{{ status_text | trans }}</h1>
         {% if message is not empty %}<p>{{ message }}</p>{% endif %}
+        <a class="button-primary" href="{{ path('feed_public') }}">{% trans %}Go to the public feed{% endtrans %}</a>
     </section>
 {% endblock %}

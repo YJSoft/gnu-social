@@ -3,8 +3,10 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block body %}
-    <section class="frame-section frame-section-padding section-form posting-form">
+    <header class="feed-header">
         <h1>{{ page_title }}</h1>
-        {{ form(posting_form) }}
+    </header>
+    <section class="composer posting-form">
+        {% include 'cards/posting/form.html.twig' with {'form': posting_form} %}
     </section>
 {% endblock body %}

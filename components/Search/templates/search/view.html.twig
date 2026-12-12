@@ -1,14 +1,14 @@
 {% extends 'collection/notes.html.twig' %}
 
-{% block search_query_simple %}
-<section>
-    <h1 class="section-title">{% trans %}Search{% endtrans %}</h1>
+{% block title %}{% trans %}Search{% endtrans %}{% endblock %}
 
+{% block search_query_simple %}
+<section class="search-simple">
     {{ form_start(search_form) }}
     {{ form_errors(search_form) }}
     {{ form_row(search_form.search_query) }}
     {% if actor is not null %}
-        <details class="section-details-subtitle frame-section">
+        <details class="section-details-subtitle">
             <summary class="details-summary-subtitle">
                 <strong>
                     {% trans %}Extra options{% endtrans %}
@@ -28,13 +28,13 @@
 
 {% block search_query_advanced %}
     {{ form_start(search_builder_form) }}
-    <details class="section-details section-details-title frame-section">
+    <details class="section-details-title">
         <summary class="details-summary-title">
             <span>{% trans %}Advanced search{% endtrans %}</span>
         </summary>
 
-        <section class="frame-section-padding">
-            <details class="section-details-subtitle frame-section">
+        <section class="section-form">
+            <details class="section-details-subtitle">
                 <summary class="details-summary-subtitle">
                     <strong>{% trans %}People search options{% endtrans %}</strong>
                 </summary>
@@ -48,14 +48,12 @@
                         {{ form_row(search_builder_form.include_actors_organizations) }}
                         {{ form_row(search_builder_form.include_actors_bots) }}
                     </div>
-                    <hr>
                     {{ form_row(search_builder_form.actor_tags) }}
-                    <hr>
                     {{ form_row(search_builder_form.actor_langs) }}
                 </div>
             </details>
 
-            <details class="section-details-subtitle frame-section">
+            <details class="section-details-subtitle">
                 <summary class="details-summary-subtitle">
                     <strong>{% trans %}Note search options{% endtrans %}</strong>
                 </summary>
@@ -67,13 +65,9 @@
                         {{ form_row(search_builder_form.include_notes_polls) }}
                         {{ form_row(search_builder_form.include_notes_bookmarks) }}
                     </div>
-                    <hr>
                     {{ form_row(search_builder_form.note_tags) }}
-                    <hr>
                     {{ form_row(search_builder_form.note_langs) }}
-                    <hr>
                     {{ form_row(search_builder_form.note_actor_tags) }}
-                    <hr>
                     {{ form_row(search_builder_form.note_actor_langs) }}
                 </div>
             </details>
@@ -85,14 +79,12 @@
 {% endblock search_query_advanced %}
 
 {% block search %}
-    <section class="frame-section frame-section-padding">
+    <header class="feed-header"><h1>{% trans %}Search{% endtrans %}</h1></header>
+    <section class="page-section">
         {% if error is defined %}
-            <label class="alert alert-danger">
-                {{ error.getMessage() }}
-            </label>
+            <p class="alert alert-danger" role="alert">{{ error.getMessage() }}</p>
         {% endif %}
         {{ block('search_query_simple') }}
-        <hr>
         {{ block('search_query_advanced') }}
     </section>
 {% endblock search %}
@@ -101,30 +93,25 @@
 
 {% block body %}
     {{ block('search') }}
-    <div class="frame-section frame-section-padding">
-        <h1 class="section-title">{% trans %}Results{% endtrans %}</h1>
+    <section class="search-results" aria-label="{% trans %}Results{% endtrans %}">
+        {% if notes is defined and notes is not empty %}
+            {{ parent() }}
+        {% else %}
+            <div class="feed-empty">
+                <strong>{% trans %}No notes found{% endtrans %}</strong>
+                <p>{% trans %}No notes were found for the specified query...{% endtrans %}</p>
+            </div>
+        {% endif %}
 
-        <section>
-            {% if notes is defined and notes is not empty %}
-                {{ parent() }}
-            {% else %}
-                <h3>{% trans %}No notes found{% endtrans %}</h3>
-                <em>{% trans %}No notes were found for the specified query...{% endtrans %}</em>
-            {% endif %}
-        </section>
-        <hr>
-        <section>
-            <h3>{% trans %}Actors found{% endtrans %}</h3>
-            {% if actors is defined and actors is not empty %}
-                {% for actor in actors %}
-                    {% include 'cards/blocks/profile.html.twig' with {'actor': actor} %}
-                {% endfor %}
-            {% else %}
-                <em>{% trans %}No Actors were found for the specified query...{% endtrans %}</em>
-            {% endif %}
-        </section>
+        <header class="feed-header"><h2>{% trans %}Actors found{% endtrans %}</h2></header>
+        {% if actors is defined and actors is not empty %}
+            {% for actor in actors %}
+                {% include 'cards/blocks/profile.html.twig' with {'actor': actor} %}
+            {% endfor %}
+        {% else %}
+            <p class="feed-empty">{% trans %}No Actors were found for the specified query...{% endtrans %}</p>
+        {% endif %}
 
         {% include 'collection/pagination.html.twig' %}
-    </div>
+    </section>
 {% endblock body %}
-

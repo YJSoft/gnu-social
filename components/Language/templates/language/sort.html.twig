@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-    <div class="frame-section frame-section-padding">
-        <h3>{% trans %}Put the languages in the order you'd like to see them in your language selection dropdown, when posting{% endtrans %}</h3>
+    <header class="feed-header"><h1>{% trans %}Language{% endtrans %}</h1></header>
+    <div class="page-section section-form">
+        <p>{% trans %}Put the languages in the order you'd like to see them in your language selection dropdown, when posting{% endtrans %}</p>
         {{ form(form) }}
     </div>
 {% endblock %}
