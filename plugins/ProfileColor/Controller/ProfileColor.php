@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ProfileColor\Controller;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
@@ -90,6 +91,7 @@ class ProfileColor
             $current_profile_color = Entity\ProfileColor::create(['actor_id' => $actor_id, 'color' => $data['foreground_color'], 'background' => $data['background_color']]);
             DB::persist($current_profile_color);
             DB::flush();
+            Cache::delete("profile-color-{$actor_id}");
 
             throw new RedirectException();
         }
