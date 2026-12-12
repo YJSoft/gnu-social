@@ -25,7 +25,7 @@ use App\Core\DB;
 use App\Entity\Actor;
 use App\Util\GNUsocialTestCase;
 use Component\Group\Entity\LocalGroup;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class GroupTest extends GNUsocialTestCase
 {

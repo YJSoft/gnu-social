@@ -117,14 +117,14 @@ class RefreshToken extends Entity implements RefreshTokenEntityInterface
     /**
      * Set the access token that the refresh token was associated with.
      */
-    public function setAccessToken(AccessTokenEntityInterface $accessToken)
+    public function setAccessToken(AccessTokenEntityInterface $accessToken): void
     {
         $this->setAccessTokenId($accessToken->getIdentifier());
     }
 
-    public function setIdentifier($identifier): self
+    public function setIdentifier(string $identifier): void
     {
-        return $this->setId($identifier);
+        $this->setId($identifier);
     }
 
     public function getIdentifier(): string
@@ -135,7 +135,7 @@ class RefreshToken extends Entity implements RefreshTokenEntityInterface
     /**
      * Set the date time when the token expires.
      */
-    public function setExpiryDateTime(DateTimeImmutable $dateTime)
+    public function setExpiryDateTime(DateTimeImmutable $dateTime): void
     {
         $this->setExpiry($dateTime);
     }

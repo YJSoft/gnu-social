@@ -26,21 +26,19 @@ use Doctrine\ORM\Event\PreUpdateEventArgs;
 
 class UpdateListener
 {
-    public function preUpdate(PreUpdateEventArgs $args)
+    public function preUpdate(PreUpdateEventArgs $args): void
     {
-        $entity = $args->getEntity();
+        $entity = $args->getObject();
 
         if (!method_exists($entity, 'setModified')) {
-            return false;
+            return;
         }
 
-        $em  = $args->getEntityManager();
+        $em  = $args->getObjectManager();
         $uow = $em->getUnitOfWork();
         $md  = $em->getClassMetadata(\get_class($entity));
 
         $entity->setModified(new DateTime());
         $uow->recomputeSingleEntityChangeSet($md, $entity);
-
-        return true;
     }
 }

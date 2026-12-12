@@ -43,9 +43,10 @@ use Exception;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
+use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use Plugin\OAuth2\Controller as C;
 use Plugin\OAuth2\Util\ExpandedBearerTokenResponse;
-use XML_XRD_Element_Link;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Adds OAuth2 support to GNU social when enabled
@@ -93,6 +94,7 @@ class OAuth2 extends Plugin
             ),
             new DateInterval('PT1H'),
         );
+        self::$authorization_server->enableGrantType(new RefreshTokenGrant(new Repository\RefreshToken), new DateInterval('PT1H'));
         return self::$authorization_server;
     }
 
@@ -113,9 +115,9 @@ class OAuth2 extends Plugin
 
     public function onEndHostMetaLinks(array &$links): EventResult
     {
-        $links[] = new XML_XRD_Element_Link(self::OAUTH_REQUEST_TOKEN_REL, Router::url('oauth2_client', type: Router::ABSOLUTE_URL));
-        $links[] = new XML_XRD_Element_Link(self::OAUTH_AUTHORIZE_REL, Router::url('oauth2_authorize', type: Router::ABSOLUTE_URL));
-        $links[] = new XML_XRD_Element_Link(self::OAUTH_ACCESS_TOKEN_REL, Router::url('oauth2_token', type: Router::ABSOLUTE_URL));
+        $links[] = new XRDLink(self::OAUTH_REQUEST_TOKEN_REL, Router::url('oauth2_client', type: Router::ABSOLUTE_URL));
+        $links[] = new XRDLink(self::OAUTH_AUTHORIZE_REL, Router::url('oauth2_authorize', type: Router::ABSOLUTE_URL));
+        $links[] = new XRDLink(self::OAUTH_ACCESS_TOKEN_REL, Router::url('oauth2_token', type: Router::ABSOLUTE_URL));
         return Event::next;
     }
 }

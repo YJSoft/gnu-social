@@ -2,9 +2,6 @@
     "composer/ca-bundle": {
         "version": "1.x-dev"
     },
-    "composer/package-versions-deprecated": {
-        "version": "1.11.99.5"
-    },
     "composer/pcre": {
         "version": "3.x-dev"
     },
@@ -17,23 +14,8 @@
     "defuse/php-encryption": {
         "version": "v2.3.1"
     },
-    "doctrine/annotations": {
-        "version": "1.14",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "master",
-            "version": "1.10",
-            "ref": "64d8583af5ea57b7afa4aba4b159907f3a148b05"
-        }
-    },
-    "doctrine/cache": {
-        "version": "2.1.x-dev"
-    },
     "doctrine/collections": {
         "version": "1.7.x-dev"
-    },
-    "doctrine/common": {
-        "version": "3.3.x-dev"
     },
     "doctrine/data-fixtures": {
         "version": "1.6.x-dev"
@@ -131,9 +113,6 @@
             ".php-cs-fixer.dist.php"
         ]
     },
-    "friendsofphp/proxy-manager-lts": {
-        "version": "1.x-dev"
-    },
     "giggsey/libphonenumber-for-php": {
         "version": "8.x-dev"
     },
@@ -149,23 +128,14 @@
     "guzzlehttp/psr7": {
         "version": "2.2-dev"
     },
-    "jchook/phpunit-assert-throws": {
-        "version": "v1.0.3"
-    },
     "jcupitt/vips": {
         "version": "v1.0.9"
     },
     "knplabs/knp-time-bundle": {
         "version": "v1.18.0"
     },
-    "laminas/laminas-code": {
-        "version": "4.6.x-dev"
-    },
     "landrok/activitypub": {
         "version": "0.5.7"
-    },
-    "lcobucci/clock": {
-        "version": "2.2.x-dev"
     },
     "lcobucci/jwt": {
         "version": "4.2.x-dev"
@@ -182,17 +152,11 @@
     "league/uri-interfaces": {
         "version": "2.3.0"
     },
-    "league/uri-parser": {
-        "version": "1.x-dev"
-    },
     "lstrojny/functional-php": {
         "version": "1.17.0"
     },
     "masterminds/html5": {
         "version": "2.7-dev"
-    },
-    "mf2/mf2": {
-        "version": "0.4.6"
     },
     "ml/iri": {
         "version": "1.1.4"
@@ -205,9 +169,6 @@
     },
     "myclabs/deep-copy": {
         "version": "1.x-dev"
-    },
-    "niels-de-blaauw/php-doc-check": {
-        "version": "0.2.2"
     },
     "nikic/php-parser": {
         "version": "v4.13.2"
@@ -256,9 +217,6 @@
     },
     "php-cs-fixer/diff": {
         "version": "v2.0.2"
-    },
-    "php-ds/php-ds": {
-        "version": "v1.4.0"
     },
     "php-ffmpeg/php-ffmpeg": {
         "version": "v1.0.1"
@@ -337,12 +295,6 @@
     "psr/log": {
         "version": "1.1.4"
     },
-    "psy/psysh": {
-        "version": "0.11.x-dev"
-    },
-    "ralouphie/getallheaders": {
-        "version": "3.0.3"
-    },
     "sebastian/cli-parser": {
         "version": "2.0-dev"
     },
@@ -382,26 +334,11 @@
     "sebastian/recursion-context": {
         "version": "5.0-dev"
     },
-    "sebastian/resource-operations": {
-        "version": "3.0.3"
-    },
     "sebastian/type": {
         "version": "3.0-dev"
     },
     "sebastian/version": {
         "version": "4.0-dev"
-    },
-    "sensio/framework-extra-bundle": {
-        "version": "6.2",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "master",
-            "version": "5.2",
-            "ref": "fb7e19da7f013d0d422fa9bce16f5c510e27609b"
-        },
-        "files": [
-            "config/packages/sensio_framework_extra.yaml"
-        ]
     },
     "someonewithpc/memcached-polyfill": {
         "version": "1.0.1"
@@ -608,21 +545,6 @@
     "symfony/password-hasher": {
         "version": "6.0.x-dev"
     },
-    "symfony/phpunit-bridge": {
-        "version": "6.1",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "master",
-            "version": "5.3",
-            "ref": "97cb3dc7b0f39c7cfc4b7553504c9d7b7795de96"
-        },
-        "files": [
-            ".env.test",
-            "bin/phpunit",
-            "phpunit.xml.dist",
-            "tests/bootstrap.php"
-        ]
-    },
     "symfony/polyfill-intl-grapheme": {
         "version": "v1.25.0"
     },
@@ -651,9 +573,6 @@
         "version": "6.0.x-dev"
     },
     "symfony/property-info": {
-        "version": "6.0.x-dev"
-    },
-    "symfony/proxy-manager-bridge": {
         "version": "6.0.x-dev"
     },
     "symfony/psr-http-message-bridge": {
@@ -789,24 +708,6 @@
     "symfonycasts/verify-email-bundle": {
         "version": "v1.10.0"
     },
-    "tgalopin/html-sanitizer": {
-        "version": "1.5.0"
-    },
-    "tgalopin/html-sanitizer-bundle": {
-        "version": "1.4",
-        "recipe": {
-            "repo": "github.com/symfony/recipes-contrib",
-            "branch": "master",
-            "version": "1.0",
-            "ref": "95b935177db9abb65356fe19e57fe5abd908b5b8"
-        },
-        "files": [
-            "config/packages/html_sanitizer.yaml"
-        ]
-    },
-    "theofidry/psysh-bundle": {
-        "version": "4.5.0"
-    },
     "theseer/tokenizer": {
         "version": "1.2.1"
     },
@@ -819,15 +720,6 @@
     "twig/twig": {
         "version": "3.x-dev"
     },
-    "ulrichsg/getopt-php": {
-        "version": "4.0.0"
-    },
-    "voku/portable-ascii": {
-        "version": "1.5.6"
-    },
-    "voku/portable-utf8": {
-        "version": "5.4.51"
-    },
     "wamania/php-stemmer": {
         "version": "v3.0.0"
     },
@@ -836,9 +728,6 @@
     },
     "wikimedia/composer-merge-plugin": {
         "version": "2.x-dev"
-    },
-    "wp-cli/php-cli-tools": {
-        "version": "v0.11.13"
     },
     "xemlock/php-latex": {
         "version": "dev-master"

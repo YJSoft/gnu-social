@@ -84,6 +84,7 @@ class Activity extends Model
     {
         $type_activity = \is_string($json) ? self::jsonToType($json) : $json;
 
+        $ap_act = null;
         // Ditch known activities
         if ($type_activity->has('id')) { // We can't dereference a transient activity
             $ap_act = DB::findOneBy(ActivitypubActivity::class, ['activity_uri' => $type_activity->get('id')], return_null: true);

@@ -55,18 +55,18 @@ class UnboundGroup extends Plugin
      */
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
-        if ($section === 'profile' && $request->get('_route') === 'group_actor_settings') {
+        if ($section === 'profile' && $request->attributes->get('_route') === 'group_actor_settings') {
             $tabs[] = [
                 'title'      => 'Unbound',
                 'desc'       => 'Unbound Group state.',
                 'id'         => 'settings-group-unbound-details',
-                'controller' => GroupSettings::groupUnbound($request, Actor::getById((int) $request->get('actor_id')), 'settings-group-unbound-details'),
+                'controller' => GroupSettings::groupUnbound($request, Actor::getById((int) $request->attributes->get('actor_id')), 'settings-group-unbound-details'),
             ];
             $tabs[] = [
                 'title'      => 'Linked',
                 'desc'       => 'Link to this Group from another Group.',
                 'id'         => 'settings-group-links-details',
-                'controller' => GroupSettings::groupLinks($request, Actor::getById((int) $request->get('actor_id')), 'settings-group-links-details'),
+                'controller' => GroupSettings::groupLinks($request, Actor::getById((int) $request->attributes->get('actor_id')), 'settings-group-links-details'),
             ];
         }
         return Event::next;

@@ -25,6 +25,7 @@ use App\Core\Log;
 use App\Util\Exception\ServerException;
 use ReflectionClass;
 
+#[\AllowDynamicProperties] // One for each constant
 abstract class Bitmap
 {
     /**

@@ -3,6 +3,5 @@ parameters:
 
 doctrine:
     dbal:
-        override_url: true
-        dbname: 'test_%env(default:test_token:TEST_TOKEN)%'
+        dbname_suffix: '_%env(default:test_token:TEST_TOKEN)%'
         logging: false

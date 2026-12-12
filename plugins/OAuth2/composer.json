@@ -1,6 +1,6 @@
 {
   "require": {
-    "league/oauth2-server": "^8.5",
-    "nyholm/psr7": "*"
+    "league/oauth2-server": "^9.2",
+    "nyholm/psr7": "^1.8"
   }
 }

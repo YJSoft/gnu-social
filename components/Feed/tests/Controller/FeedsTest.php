@@ -31,7 +31,7 @@ use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use Component\Feed\Controller\Feeds;
 use Component\Posting\Posting;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class FeedsTest extends GNUsocialTestCase
 {
@@ -61,13 +61,13 @@ class FeedsTest extends GNUsocialTestCase
         $client = static::createClient();
         $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
         $target = DB::findOneBy(Actor::class, ['nickname' => 'taken_user', 'is_local' => true]);
-        foreach (['EVERYWHERE', 'LOCAL', 'MESSAGE'] as $scope) {
+        foreach ([VisibilityScope::EVERYWHERE, VisibilityScope::LOCAL, VisibilityScope::MESSAGE] as $scope) {
             Posting::storeLocalNote(
                 $author,
-                "scopetest {$scope}",
+                "scopetest {$scope->name}",
                 'text/plain',
                 locale: 'en',
-                scope: VisibilityScope::{$scope},
+                scope: $scope,
                 attentions: [$target],
             );
         }

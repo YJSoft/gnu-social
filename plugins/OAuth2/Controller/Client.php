@@ -123,7 +123,8 @@ class Client extends Controller
             'id'            => $client->getIdentifier(), // We have no identifier other than the public one
             'name'          => $client->getName(),
             'website'       => $client->getWebsite(),
-            'redirect_uri'  => $client->getRedirectUri(),
+            'redirect_uri'  => $client->getRedirectUri()[0],
+            'redirect_uris' => $client->getRedirectUri(),
             'client_id'     => $client->getIdentifier(),
             'client_secret' => $client->getSecret(),
         ];

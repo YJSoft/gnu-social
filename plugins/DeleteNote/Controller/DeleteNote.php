@@ -50,7 +50,7 @@ class DeleteNote extends Controller
     public function __invoke(Request $request)
     {
         $user    = Common::ensureLoggedIn();
-        $note_id = (int) $request->get('note_id');
+        $note_id = (int) $request->attributes->get('note_id');
         $note    = Note::getByPK($note_id);
         if (\is_null($note) || !$note->isVisibleTo($user)) {
             throw new NoSuchNoteException();

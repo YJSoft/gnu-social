@@ -50,7 +50,7 @@ class ResetPassword extends Controller
                 'label'       => _m('Email'),
                 'help'        => _m('Enter your email address and we will send you a link to reset your password.'),
                 'label_attr'  => ['class' => 'section-form-label'],
-                'constraints' => [new NotBlank(['message' => _m('Please enter an email')])],
+                'constraints' => [new NotBlank(message: _m('Please enter an email'))],
             ]],
             ['password_reset_request', SubmitType::class, ['label' => _m('Send password reset email')]],
         ]);

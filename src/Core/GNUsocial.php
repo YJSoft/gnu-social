@@ -55,7 +55,6 @@ use App\Util\Exception\NotFoundException;
 use App\Util\Formatting;
 use App\Util\HTML;
 use Doctrine\ORM\EntityManagerInterface;
-use HtmlSanitizer\SanitizerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
@@ -65,6 +64,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -73,7 +73,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Security as SSecurity;
+use Symfony\Bundle\SecurityBundle\Security as SSecurity;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 use Symfony\Component\Yaml;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -102,7 +102,7 @@ class GNUsocial implements EventSubscriberInterface
     protected SSecurity $security;
     protected ModuleManager $module_manager;
     protected HttpClientInterface $client;
-    protected SanitizerInterface $sanitizer;
+    protected HtmlSanitizerInterface $sanitizer;
     protected ContainerBagInterface $config;
     protected Environment $twig;
     protected ?Request $request;
@@ -124,7 +124,7 @@ class GNUsocial implements EventSubscriberInterface
         SSecurity $sec,
         ModuleManager $mm,
         HttpClientInterface $cl,
-        SanitizerInterface $san,
+        HtmlSanitizerInterface $san,
         ContainerBagInterface $conf,
         Environment $twig,
         RequestStack $request_stack,

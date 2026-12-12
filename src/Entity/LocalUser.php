@@ -37,6 +37,7 @@ use App\Util\Exception\NicknameTakenException;
 use App\Util\Exception\NicknameTooLongException;
 use App\Util\Nickname;
 use DateTimeInterface;
+use Deprecated;
 use Exception;
 use libphonenumber\PhoneNumber;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -250,21 +251,13 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
 
     // {{{ Authentication
     /**
-     * Returns the salt that was originally used to encode the password.
-     * BCrypt and Argon2 generate their own salts
-     */
-    public function getSalt(): ?string
-    {
-        return null;
-    }
-
-    /**
      * Removes sensitive data from the user.
      *
      * This is important if, at any given point, sensitive information like
      * the plain-text password is stored on this object.
      */
-    public function eraseCredentials()
+    #[Deprecated]
+    public function eraseCredentials(): void
     {
     }
 
@@ -329,17 +322,6 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
         default:
             throw new Exception('Unsupported or unsafe hashing algorithm requested');
         }
-    }
-
-    /**
-     * Returns the username used to authenticate the user.
-     * Part of the Symfony UserInterface
-     *
-     * @deprecated since Symfony 5.3, use getUserIdentifier() instead
-     */
-    public function getUsername(): string
-    {
-        return $this->getUserIdentifier();
     }
 
     /**

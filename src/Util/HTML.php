@@ -29,19 +29,13 @@ declare(strict_types = 1);
 
 namespace App\Util;
 
-use BadMethodCallException;
 use const ENT_QUOTES;
 use const ENT_SUBSTITUTE;
 use Functional as F;
-use HtmlSanitizer\SanitizerInterface;
 use InvalidArgumentException;
 use function str_starts_with;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
-/**
- * @mixin SanitizerInterface
- *
- * @method static string sanitize(string $html)
- */
 abstract class HTML
 {
     /**
@@ -55,9 +49,9 @@ abstract class HTML
         'onratechange', 'ontoggle', 'onscroll', 'actiontype', 'dirname', 'srcdoc',
     ];
     public const SELF_CLOSING_TAG = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
-    private static ?SanitizerInterface $sanitizer;
+    private static ?HtmlSanitizerInterface $sanitizer;
 
-    public static function setSanitizer(SanitizerInterface $sanitizer): void
+    public static function setSanitizer(HtmlSanitizerInterface $sanitizer): void
     {
         self::$sanitizer = $sanitizer;
     }
@@ -147,12 +141,14 @@ abstract class HTML
         }
     }
 
-    public static function __callStatic(string $name, array $args)
+    /**
+     * Keep only the safe HTML of a remote or local user, as configured in `config/packages/html_sanitizer.yaml`
+     */
+    public static function sanitize(string $html): string
     {
-        if (method_exists(self::$sanitizer, $name)) {
-            return self::$sanitizer->{$name}(...$args);
+        if (!mb_check_encoding($html, 'UTF-8')) {
+            return '';
         }
-
-        throw new BadMethodCallException("Method HTML::{$name} doesn't exist.");
+        return self::$sanitizer->sanitize($html);
     }
 }

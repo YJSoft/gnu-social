@@ -76,13 +76,13 @@ class NewPoll extends Controller
 
         $fields = [['question', TextType::class, ['label' => _m('Question'), 'constraints' => [
             new NotBlank(message: _m('Please enter a question')),
-            new Length(['max' => Common::config('site', 'text_limit')]),
+            new Length(max: Common::config('site', 'text_limit')),
         ]]]];
         for ($i = 1; $i <= $num; ++$i) {
             $fields[] = ["option_{$i}", TextType::class, [
                 'label'       => _m('Option {number}', ['number' => $i]),
                 'required'    => $i <= self::MIN_OPTS,
-                'constraints' => [new Length(['max' => 200])],
+                'constraints' => [new Length(max: 200)],
             ]];
         }
         $fields[] = ['visibility', ChoiceType::class, ['label' => _m('Visibility:'), 'choices' => $visibility]];

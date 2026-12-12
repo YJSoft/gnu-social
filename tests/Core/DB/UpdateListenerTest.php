@@ -60,6 +60,7 @@ class UpdateListenerTest extends GNUsocialTestCase
         $change_set = [];
         $args       = new PreUpdateEventArgs($attention, $em, $change_set);
         $ul         = new UpdateListener();
-        static::assertFalse($ul->preUpdate($args));
+        $ul->preUpdate($args);
+        static::assertSame([], $em->getUnitOfWork()->getEntityChangeSet($attention));
     }
 }

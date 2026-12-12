@@ -7,13 +7,13 @@ namespace Component\FreeNetwork\Util;
 use App\Core\Controller;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use XML_XRD;
+use XRD\Document as XRDDocument;
 
 abstract class XrdController extends Controller
 {
     protected string $default_mimetype = Discovery::JRD_MIMETYPE;
 
-    protected XML_XRD $xrd;
+    protected XRDDocument $xrd;
 
     /*
      * Configures $this->xrd which will later be printed. Must be
@@ -29,7 +29,7 @@ abstract class XrdController extends Controller
             $this->request->headers->set('format', $this->default_mimetype);
         }
 
-        $this->xrd = new XML_XRD();
+        $this->xrd = new XRDDocument();
     }
 
     public function handle(Request $request): array

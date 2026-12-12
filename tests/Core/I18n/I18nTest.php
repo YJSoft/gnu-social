@@ -25,7 +25,7 @@ use function App\Core\I18n\_m;
 use App\Core\I18n\I18n;
 use App\Util\GNUsocialTestCase;
 use InvalidArgumentException;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class I18nTest extends GNUsocialTestCase
 {

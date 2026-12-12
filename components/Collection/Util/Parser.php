@@ -28,6 +28,7 @@ use App\Entity\Actor;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Common\Collections\Expr\CompositeExpression;
 use Doctrine\Common\Collections\Expr\Expression;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
  * Parser for the queries used in feeds and in search
@@ -42,6 +43,7 @@ use Doctrine\Common\Collections\Expr\Expression;
  *
  * @phpstan-type Expressions array{?Expression, ?Expression}
  */
+#[Exclude] // Not a service
 class Parser
 {
     private const TOKEN_REGEX = '/

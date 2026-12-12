@@ -86,7 +86,7 @@ abstract class Cache
                             }
                             $class = RedisCluster::class; // true for persistent connection
                             $seeds = F\Map($dsns, fn ($str) => explode('://', $str)[1]);
-                            $r     = new RedisCluster(name: null, seeds: $seeds, timeout: 0.0, readTimeout: 0.0, persistent: true);
+                            $r     = new RedisCluster(name: null, seeds: $seeds, timeout: 0.0, read_timeout: 0.0, persistent: true);
                             // Distribute reads randomly
                             $r->setOption($class::OPT_SLAVE_FAILOVER, $class::FAILOVER_DISTRIBUTE);
                             // @codeCoverageIgnoreEnd

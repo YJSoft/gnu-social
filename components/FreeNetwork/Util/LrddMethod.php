@@ -8,14 +8,14 @@ use App\Core\Event;
 use App\Core\HTTPClient;
 use Exception;
 use Symfony\Contracts\HttpClient\ResponseInterface;
-use XML_XRD;
+use XRD\Document as XRDDocument;
 
 /**
  * Abstract class for LRDD discovery methods
  *
  * Objects that extend this class can retrieve an array of
  * resource descriptor links for the URI. The array consists
- * of XML_XRD_Element_Link elements.
+ * of XRDLink elements.
  *
  * @category  Discovery
  * @package   StatusNet
@@ -32,7 +32,7 @@ abstract class LrddMethod
 
     public function __construct()
     {
-        $this->xrd = new XML_XRD();
+        $this->xrd = new XRDDocument();
     }
 
     /**
@@ -40,7 +40,7 @@ abstract class LrddMethod
      *
      * @param string $uri URI to inquire about
      *
-     * @return array of XML_XRD_Element_Link elements to discovered resource descriptors
+     * @return array of XRDLink elements to discovered resource descriptors
      */
     abstract public function discover($uri);
 

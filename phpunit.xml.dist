@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- https://phpunit.readthedocs.io/en/latest/configuration.html -->
+<!-- https://docs.phpunit.de/en/11.5/configuration.html -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          backupGlobals="false"
          colors="true"
          bootstrap="tests/bootstrap.php"
-         cacheResultFile="var/phpunit/result_cache"
+         cacheDirectory="var/phpunit"
          cacheResult="true"
          processIsolation="false">
-  <coverage
-      cacheDirectory="var/phpunit/coverage_cache"
-      includeUncoveredFiles="true"
-      processUncoveredFiles="true"
-      >
-      <!-- pathCoverage="true" -->
+  <coverage>
+    <report>
+      <html outputDirectory=".test_coverage_report"/>
+    </report>
+  </coverage>
+  <source ignoreSuppressionOfDeprecations="true">
     <include>
       <directory suffix=".php">src</directory>
       <directory>components/Attachment</directory>
@@ -33,17 +33,13 @@
       <file>src/Kernel.php</file>
       <file>src/CacheKernel.php</file>
     </exclude>
-    <report>
-      <html outputDirectory=".test_coverage_report"/>
-    </report>
-  </coverage>
+  </source>
   <php>
     <ini name="error_reporting" value="-1"/>
     <server name="APP_ENV" value="test" force="true"/>
+    <server name="KERNEL_CLASS" value="App\Kernel"/>
     <!-- <server name="APP_DEBUG" value="false" /> -->
     <server name="SHELL_VERBOSITY" value="-1"/>
-    <server name="SYMFONY_PHPUNIT_REMOVE" value=""/>
-    <server name="SYMFONY_PHPUNIT_VERSION" value="9.5"/>
     <!-- <env name="CACHE_DRIVER" value="array"/> -->
     <env name="SESSION_DRIVER" value="array"/>
     <env name="QUEUE_DRIVER" value="sync"/>
@@ -52,7 +48,6 @@
   <testsuites>
     <testsuite name="Controller">
       <directory suffix="Test.php">./tests/Controller</directory>
-      <exclude>./tests/Controller/SecurityTest.php</exclude>
     </testsuite>
     <testsuite name="Core">
       <directory suffix="Test.php">./tests/Core</directory>
@@ -73,7 +68,4 @@
       <directory suffix="Test.php">./components/</directory>
     </testsuite>
   </testsuites>
-  <listeners>
-    <listener class="Symfony\Bridge\PhpUnit\SymfonyTestsListener"/>
-  </listeners>
 </phpunit>

@@ -21,6 +21,9 @@ framework:
             max_duration: 15
             max_redirects: 5
 
+    property_info:
+        with_constructor_extractor: true
+
     php_errors:
         log: true
 

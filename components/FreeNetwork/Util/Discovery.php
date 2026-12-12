@@ -45,8 +45,8 @@ use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Util\Exception\ClientException;
 use Exception;
-use XML_XRD;
-use XML_XRD_Element_Link;
+use XRD\Document as XRDDocument;
+use XRD\Element\Link as XRDLink;
 
 class Discovery
 {
@@ -97,9 +97,9 @@ class Discovery
      *
      * @param string $id User ID URI
      *
-     * @return XML_XRD object for the resource descriptor of the id
+     * @return XRDDocument object for the resource descriptor of the id
      */
-    public function lookup(string $id): XML_XRD
+    public function lookup(string $id): XRDDocument
     {
         // Normalize the incoming $id to make sure we have an uri
         $uri = self::normalize($id);
@@ -108,7 +108,7 @@ class Discovery
 
         foreach ($this->methods as $class) {
             try {
-                $xrd = new XML_XRD();
+                $xrd = new XRDDocument();
 
                 Log::debug("LRDD discovery method for '{$uri}': {$class}");
                 $lrdd  = new $class;
@@ -143,7 +143,7 @@ class Discovery
                         $type = 'xml';
                         break;
                     default:
-                        // fall back to letting XML_XRD auto-detect
+                        // fall back to letting XRD auto-detect
                         Log::debug('No recognized content-type header for resource descriptor body on ' . $xrd_uri);
                         $type = null;
                 }
@@ -167,12 +167,12 @@ class Discovery
     /**
      * Given an array of links, returns the matching service
      *
-     * @param array  $links   Links to check (as instances of XML_XRD_Element_Link)
+     * @param array  $links   Links to check (as instances of XRDLink)
      * @param string $service Service to find
      *
-     * @return XML_XRD_Element_Link $link
+     * @return XRDLink $link
      */
-    public static function getService(array $links, $service): XML_XRD_Element_Link
+    public static function getService(array $links, $service): XRDLink
     {
         foreach ($links as $link) {
             if ($link->rel === $service) {

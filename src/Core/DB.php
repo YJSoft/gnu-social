@@ -45,7 +45,6 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\ORM\QueryBuilder;
@@ -105,11 +104,11 @@ class DB
     private static ?array $dql_table_name_patterns   = null;
     public static function initTableMap()
     {
-        /** @var ClassMetadataInfo[] $all */ // @phpstan-ignore-next-line
+        /** @var ClassMetadata[] $all */ // @phpstan-ignore-next-line
         $all = self::$em->getMetadataFactory()->getAllMetadata();
         foreach ($all as $meta) {
-            self::$table_map[$meta->getTableName()]          = $meta->getMetadataValue('name');
-            self::$class_pk[$meta->getMetadataValue('name')] = $meta->getIdentifier();
+            self::$table_map[$meta->getTableName()] = $meta->getName();
+            self::$class_pk[$meta->getName()]       = $meta->getIdentifier();
         }
 
         self::$sql_table_entity_pattern = '/(' . implode('|', array_keys(self::$table_map)) . ')\s([^\s]+)/';
@@ -321,11 +320,12 @@ class DB
      */
     public static function persistWithSameId(object $owner, object|array $others, ?callable $extra = null)
     {
-        $conn     = self::getConnection();
-        $metadata = self::getClassMetadata(\get_class($owner));
-        $seqName  = $metadata->getSequenceName($conn->getDatabasePlatform());
         self::persist($owner);
-        $id = (int) $conn->lastInsertId($seqName);
+        // Not all databases have sequences, for others it's only known after inserting it
+        if (empty(self::getClassMetadata($owner::class)->getIdentifierValues($owner))) {
+            self::flush();
+        }
+        $id = $owner->getId();
         F\map(\is_array($others) ? $others : [$others], function ($o) use ($id) {
             $o->setId($id);
             self::persist($o);

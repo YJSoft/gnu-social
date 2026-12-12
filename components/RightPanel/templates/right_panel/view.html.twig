@@ -6,7 +6,7 @@
     <label class="panel-backdrop" for="toggle-panel-right" aria-hidden="true"></label>
 
     <aside class="section-panel section-panel-right">
-        {% set var_list = {'path': app.request.get('_route'), 'request': app.request, 'vars': right_panel_vars | default } %}
+        {% set var_list = {'path': app.request.attributes.get('_route'), 'request': app.request, 'vars': right_panel_vars | default } %}
         {% set blocks = add_right_panel_block('prepend', var_list) %}
         {% set blocks = blocks|merge(add_right_panel_block('main', var_list)) %}
         {% set blocks = blocks|merge(add_right_panel_block('append', var_list)) %}

@@ -8,7 +8,7 @@ use Component\FreeNetwork\Util\LrddMethod;
 use App\Core\Log;
 use Component\FreeNetwork\Util\LinkHeader;
 use Exception;
-use XML_XRD_Element_Link;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Implementation of discovery using HTTP Link header
@@ -50,14 +50,14 @@ class LrddMethodLinkHeader extends LRDDMethod
      *
      * @param array|string $header string or array of strings for headers
      *
-     * @return XML_XRD_Element_Link[]
+     * @return XRDLink[]
      */
     protected static function parseHeader($header)
     {
         $links = [];
         foreach (LinkHeader::parse($header) as $link) {
             foreach (preg_split('/\s+/', $link->rel, flags: \PREG_SPLIT_NO_EMPTY) as $rel) {
-                $links[] = new XML_XRD_Element_Link($rel, $link->href, $link->type);
+                $links[] = new XRDLink($rel, $link->href, $link->type);
             }
         }
         return $links;

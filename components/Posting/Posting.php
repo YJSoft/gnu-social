@@ -78,7 +78,7 @@ class Posting extends Component
      */
     public function onAddMainRightPanelBlock(Request $request, array &$res): EventResult
     {
-        if (\is_null($user = Common::user()) || preg_match('(feed|conversation|group|view)', $request->get('_route')) === 0) {
+        if (\is_null($user = Common::user()) || preg_match('(feed|conversation|group|view)', $request->attributes->get('_route')) === 0) {
             return Event::next;
         }
 

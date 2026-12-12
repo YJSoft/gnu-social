@@ -37,7 +37,7 @@ class TreeNotes extends Plugin
      */
     public function onFormatNoteList(array $notes_in, array &$notes_out, Request $request): EventResult
     {
-        if (str_starts_with($request->get('_route'), 'conversation')) {
+        if (str_starts_with($request->attributes->get('_route'), 'conversation')) {
             $parents   = $this->conversationFormat($notes_in);
             $notes_out = $this->conversationFormatTree($parents, $notes_in);
         } else {

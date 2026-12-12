@@ -24,7 +24,7 @@ declare(strict_types = 1);
 namespace App\Test\Core;
 
 use App\Util\GNUsocialTestCase;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class ControllerTest extends GNUsocialTestCase
 {

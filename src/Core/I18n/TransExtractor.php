@@ -43,7 +43,6 @@ use Iterator;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Translation\Extractor\AbstractFileExtractor;
 use Symfony\Component\Translation\Extractor\ExtractorInterface;
-use Symfony\Component\Translation\Extractor\PhpStringTokenParser;
 use Symfony\Component\Translation\MessageCatalogue;
 
 /**
@@ -100,9 +99,9 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
     /**
      * {@inheritDoc}
      */
-    public function extract($resource, MessageCatalogue $catalog)
+    public function extract(string|iterable $resource, MessageCatalogue $catalog): void
     {
-        if (($dir = mb_strstr($resource, '/Core/GNUsocial.php', true)) === false) {
+        if (!\is_string($resource) || ($dir = mb_strstr($resource, '/Core/GNUsocial.php', true)) === false) {
             return;
         }
 
@@ -120,7 +119,7 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
     /**
      * {@inheritDoc}
      */
-    public function setPrefix(string $prefix)
+    public function setPrefix(string $prefix): void
     {
         $this->prefix = $prefix;
     }
@@ -188,13 +187,11 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
 
     /**
      * {@inheritDoc}
-     *
-     * @param string $directory
      */
-    protected function extractFromDirectory($directory): iterable
+    protected function extractFromDirectory(string|array $resource): iterable
     {
         $finder = new Finder();
-        return $finder->files()->name('*.php')->in($directory);
+        return $finder->files()->name('*.php')->in($resource);
     }
 
     /**
@@ -224,13 +221,13 @@ class TransExtractor extends AbstractFileExtractor implements ExtractorInterface
                 case \T_ENCAPSED_AND_WHITESPACE:
                 case \T_CONSTANT_ENCAPSED_STRING:
                     if ('' === $docToken) {
-                        $message .= PhpStringTokenParser::parse($t[1]);
+                        $message .= $t[1][0] === "'" ? strtr(mb_substr($t[1], 1, -1), ["\\'" => "'", '\\\\' => '\\']) : stripcslashes(mb_substr($t[1], 1, -1));
                     } else {
                         $docPart = $t[1];
                     }
                     break;
                 case \T_END_HEREDOC:
-                    $message .= PhpStringTokenParser::parseDocString($docToken, $docPart);
+                    $message .= str_contains($docToken, "'") ? rtrim($docPart, "\r\n") : stripcslashes(rtrim($docPart, "\r\n"));
                     $docToken = '';
                     $docPart  = '';
                     break;

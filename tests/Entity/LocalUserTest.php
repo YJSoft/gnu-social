@@ -24,7 +24,7 @@ namespace App\Tests\Entity;
 use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use Exception;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class LocalUserTest extends GNUsocialTestCase
 {

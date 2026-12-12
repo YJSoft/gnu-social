@@ -22,7 +22,7 @@ declare(strict_types = 1);
 namespace App\Tests\Util;
 
 use App\Util\Exception\ServerException;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class FooBitmap extends \App\Util\Bitmap

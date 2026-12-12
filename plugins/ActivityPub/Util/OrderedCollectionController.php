@@ -59,7 +59,7 @@ abstract class OrderedCollectionController extends GSOrderedCollection
     public static function fromControllerVars(array $vars): array
     {
         $has_more   = $vars['pagination']['has_more'] ?? false;
-        $route      = $vars['request']->get('_route');
+        $route      = $vars['request']->attributes->get('_route');
         $route_args = array_merge($vars['request']->query->all(), $vars['request']->attributes->get('_route_params'));
         unset($route_args['is_system_path'], $route_args['template'], $route_args['_format'], $route_args['accept'], $route_args['p']);
         if (is_subclass_of($vars['controller'][0], FeedController::class)) {

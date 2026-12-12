@@ -89,12 +89,12 @@ class Circle extends Component
 
     public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
     {
-        if ($section === 'profile' && \in_array($request->get('_route'), ['person_actor_settings', 'group_actor_settings'])) {
+        if ($section === 'profile' && \in_array($request->attributes->get('_route'), ['person_actor_settings', 'group_actor_settings'])) {
             $tabs[] = [
                 'title'      => _m('Self tags'),
                 'desc'       => _m('Add or remove tags to this actor'),
                 'id'         => 'settings-self-tags',
-                'controller' => CircleController\SelfTagsSettings::settingsSelfTags($request, Actor::getById((int) $request->get('actor_id')), 'settings-self-tags-details'),
+                'controller' => CircleController\SelfTagsSettings::settingsSelfTags($request, Actor::getById((int) $request->attributes->get('actor_id')), 'settings-self-tags-details'),
             ];
         }
         return Event::next;
@@ -120,11 +120,11 @@ class Circle extends Component
      */
     private function getActorIdFromVars(array $vars): int
     {
-        $id = $vars['request']->get('actor_id');
+        $id = $vars['request']->attributes->get('actor_id');
         if ($id) {
             return (int) $id;
         }
-        $nick = $vars['request']->get('nickname');
+        $nick = $vars['request']->attributes->get('nickname');
         $user = LocalUser::getByNickname($nick);
         return $user->getId();
     }

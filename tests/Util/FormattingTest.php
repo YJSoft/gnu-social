@@ -25,7 +25,7 @@ use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use Exception;
 use InvalidArgumentException;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class FormattingTest extends WebTestCase

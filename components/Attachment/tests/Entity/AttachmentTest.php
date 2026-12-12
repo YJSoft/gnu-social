@@ -30,7 +30,7 @@ use App\Util\GNUsocialTestCase;
 use App\Util\TemporaryFile;
 use Component\Attachment\Entity\AttachmentToNote;
 use Component\Conversation\Conversation;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\File;
 

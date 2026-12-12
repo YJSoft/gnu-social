@@ -33,7 +33,6 @@ namespace Plugin\OAuth2\Entity;
 
 use DateTimeInterface;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
-use Plugin\OAuth2\Repository;
 use Plugin\OAuth2\Util\Token;
 
 /**
@@ -131,18 +130,19 @@ class AuthCode extends Token implements AuthCodeEntityInterface
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
+    /**
+     * The one given in the request, if any. Not stored, as it's part of the code that's given to the client
+     */
+    private ?string $redirect_uri = null;
+
     public function getRedirectUri(): ?string
     {
-        /** @var Client $client */
-        $client = (new Repository\Client)->getClientEntity($this->getClientId());
-        return $client->getRedirectUris();
+        return $this->redirect_uri;
     }
 
-    public function setRedirectUri($uri): Client
+    public function setRedirectUri(string $uri): void
     {
-        /** @var Client $client */
-        $client = (new Repository\Client)->getClientEntity($this->getClientId());
-        return $client->setRedirectUris($uri);
+        $this->redirect_uri = $uri;
     }
 
     public static function schemaDef(): array

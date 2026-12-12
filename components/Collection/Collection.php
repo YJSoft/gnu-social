@@ -149,7 +149,7 @@ class Collection extends Component
     private static function addExpression(QueryBuilder $qb, Expression $expression): void
     {
         $visitor = new class($qb->getAllAliases()) extends QueryExpressionVisitor {
-            public function walkComparison(Comparison $comparison)
+            public function walkComparison(Comparison $comparison): mixed
             {
                 $expr = parent::walkComparison($comparison);
                 if (\in_array($comparison->getOperator(), [Comparison::CONTAINS, Comparison::STARTS_WITH, Comparison::ENDS_WITH]) && $expr instanceof Expr\Comparison) {

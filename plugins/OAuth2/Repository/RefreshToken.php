@@ -40,29 +40,26 @@ use Plugin\OAuth2\Entity;
 
 class RefreshToken implements RefreshTokenRepositoryInterface
 {
-    public function persistNewRefreshToken(RefreshtokenEntityInterface $refreshTokenEntity)
+    public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
     {
         DB::persist($refreshTokenEntity);
+        DB::flush();
     }
 
-    /**
-     * @param string $tokenId
-     */
-    public function revokeRefreshToken($tokenId)
+    public function revokeRefreshToken(string $tokenId): void
     {
-        // Some logic to revoke the auth token in a database
+        $token = DB::findOneBy(Entity\RefreshToken::class, ['id' => $tokenId], return_null: true);
+        $token?->setRevoked(true);
+        DB::flush();
     }
 
-    /**
-     * @param string $tokenId
-     */
-    public function isRefreshtokenRevoked($tokenId): bool
+    public function isRefreshTokenRevoked(string $tokenId): bool
     {
-        return false; // The auth token has not been revoked
+        return DB::findOneBy(Entity\RefreshToken::class, ['id' => $tokenId], return_null: true)?->getRevoked() ?? true;
     }
 
     public function getNewRefreshToken(): Entity\RefreshToken
     {
-        return new Entity\RefreshToken();
+        return Entity\RefreshToken::create(['revoked' => false]);
     }
 }

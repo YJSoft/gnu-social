@@ -1,4 +1,4 @@
-{% macro settings_details_element(title, summary, id, details_content, context, details_ids) %}
+{% macro settings_details_element(title, summary, id, details_content, context, details_ids = null) %}
     {% if details_ids is null %}
         {% set details_ids = [id] %}
     {% endif %}

@@ -2,11 +2,15 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
         charset: UTF8
+        types:
+            datetime: App\Core\DB\DateTimeType
         schema_filter: ~^(?!rememberme_token)~ # Ignore these in migrations
     orm:
         auto_generate_proxy_classes: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: true
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: sequence
         # Defined in the compiler pass to use SchemaDefDriver
         # mappings:
         #     App:

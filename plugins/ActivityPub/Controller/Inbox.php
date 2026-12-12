@@ -79,10 +79,7 @@ class Inbox extends Controller
     public function onPost(Request $request, ?int $actor_id = null): TypeResponse
     {
         $error = function (string $m, ?Exception $e = null, int $status = 400): TypeResponse {
-            Log::error('ActivityPub Error Answer: ' . ($json = json_encode(['error' => $m, 'exception' => var_export($e, true)])));
-            if (\is_null($e)) {
-                return new TypeResponse($json, $status);
-            }
+            Log::error("ActivityPub Error Answer: {$m}", ['exception' => $e]);
             return new TypeResponse(json_encode(['error' => $m]), $status);
         };
         $path = Router::url('activitypub_inbox', type: Router::ABSOLUTE_PATH);

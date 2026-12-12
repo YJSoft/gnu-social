@@ -140,8 +140,6 @@ abstract class Common
                 copy($file, $file . '.orig');
                 chmod($file . '.orig', fileperms($file) & 0o777);
             }
-            rename($temp, $file);
-            self::invalidateContainer();
         }
     }
 

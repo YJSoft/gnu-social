@@ -44,7 +44,7 @@ class ModuleManagerPass implements CompilerPassInterface
     /**
      * @codeCoverageIgnore
      */
-    public function process(ContainerBuilder $container)
+    public function process(ContainerBuilder $container): void
     {
         ModuleManager::process($container);
     }

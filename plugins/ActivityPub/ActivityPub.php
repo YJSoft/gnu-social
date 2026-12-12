@@ -81,8 +81,8 @@ use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
-use XML_XRD;
-use XML_XRD_Element_Link;
+use XRD\Document as XRDDocument;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Adds ActivityPub support to GNU social when enabled
@@ -550,10 +550,10 @@ class ActivityPub extends Plugin
     /**
      * Add activity+json mimetype to WebFinger
      */
-    public function onEndWebFingerProfileLinks(XML_XRD $xrd, Actor $object): EventResult
+    public function onEndWebFingerProfileLinks(XRDDocument $xrd, Actor $object): EventResult
     {
         if ($object->isPerson()) {
-            $link = new XML_XRD_Element_Link(
+            $link = new XRDLink(
                 rel: 'self',
                 href: $object->getUri(Router::ABSOLUTE_URL),//Router::url('actor_view_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
                 type: 'application/activity+json',
@@ -566,7 +566,7 @@ class ActivityPub extends Plugin
     /**
      * When FreeNetwork component asks us to help with identifying Actors from XRDs
      */
-    public function onFreeNetworkFoundXrd(XML_XRD $xrd, ?Actor &$actor = null): EventResult
+    public function onFreeNetworkFoundXrd(XRDDocument $xrd, ?Actor &$actor = null): EventResult
     {
         $addr = null;
         foreach ($xrd->aliases as $alias) {

@@ -27,7 +27,7 @@ use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\GNUsocialTestCase;
 use Functional as F;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class NoteTest extends GNUsocialTestCase
 {

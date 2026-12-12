@@ -35,7 +35,6 @@ namespace Plugin\OAuth2\Controller;
 
 use App\Core\Controller;
 use App\Util\Common;
-use App\Util\Exception\NotFoundException;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -43,7 +42,6 @@ use Plugin\OAuth2\OAuth2;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -80,9 +78,9 @@ class Authorize extends Controller
                     {
                     }
 
-                    public function getIdentifier(): int
+                    public function getIdentifier(): string
                     {
-                        return $this->id;
+                        return (string) $this->id;
                     }
                 },
             );
@@ -95,8 +93,6 @@ class Authorize extends Controller
             return $httpFoundationFactory->createResponse($server->completeAuthorizationRequest($authRequest, $response));
         } catch (OAuthServerException $exception) {
             return $httpFoundationFactory->createResponse($exception->generateHttpResponse($response));
-        } catch (NotFoundException) {
-            return new JsonResponse(['error' => 'No such client', 'error_description' => 'This client is not registered']);
         }
     }
 }

@@ -39,10 +39,7 @@ use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 
 class Scope implements ScopeRepositoryInterface
 {
-    /**
-     * @param string $identifier
-     */
-    public function getScopeEntityByIdentifier($identifier): ?ScopeEntityInterface
+    public function getScopeEntityByIdentifier(string $identifier): ?ScopeEntityInterface
     {
         $scopes = [
             'basic' => [
@@ -85,9 +82,10 @@ class Scope implements ScopeRepositoryInterface
 
     public function finalizeScopes(
         array $scopes,
-        $grantType,
+        string $grantType,
         ClientEntityInterface $clientEntity,
-        $userIdentifier = null,
+        ?string $userIdentifier = null,
+        ?string $authCodeId = null,
     ): array {
         return $scopes;
     }

@@ -27,14 +27,12 @@ namespace App\Core\Queue;
 
 use App\Core\Event;
 use App\Util\Formatting;
-use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
-
-class MessageHandler implements MessageHandlerInterface
+class MessageHandler
 {
     /**
      * @codeCoverageIgnore
      */
-    public function __invoke(Message $message)
+    public function __invoke(Message $message): void
     {
         $retry_args = [];
         $args       = \is_array($message->payload) ? $message->payload : [$message->payload];

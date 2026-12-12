@@ -49,7 +49,7 @@ class OwnerXrd extends XrdController
         return parent::handle($request);
     }
 
-    protected function setXRD()
+    protected function setXRD(): void
     {
         // Check to see if a $config['webfinger']['owner'] has been set
         // and then make sure 'subject' is set to that primary identity.

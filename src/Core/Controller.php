@@ -200,7 +200,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         }
 
         // Respond in the most preferred acceptable content type
-        $route              = $request->get('_route');
+        $route              = $request->attributes->get('_route');
         $accept             = $request->getAcceptableContentTypes() ?: ['text/html']; // Assume html if not specified, */* is considered specified
         $format             = $request->getFormat($accept[0]);
         $potential_response = null;

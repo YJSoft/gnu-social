@@ -308,7 +308,7 @@ class GSFile
 
         // If title seems to be a filename with an extension
         $pathinfo = pathinfo($title);
-        if ($pathinfo['extension'] ?? '' != '') {
+        if (($pathinfo['extension'] ?? '') !== '') {
             $title_without_extension = $pathinfo['filename'];
             $original_extension      = $pathinfo['extension'];
             if (empty(MimeTypes::getDefault()->getMimeTypes($original_extension)) || !\in_array($original_extension, $valid_extensions)) {

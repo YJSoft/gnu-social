@@ -40,23 +40,26 @@ use Plugin\OAuth2\Entity;
 
 class AuthCode implements AuthCodeRepositoryInterface
 {
-    public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity)
+    public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         DB::persist($authCodeEntity);
+        DB::flush();
     }
 
-    public function revokeAuthCode($codeId)
+    public function revokeAuthCode(string $codeId): void
     {
-        // Some logic to revoke the auth code in a database
+        $code = DB::findOneBy(Entity\AuthCode::class, ['id' => $codeId], return_null: true);
+        $code?->setRevoked(true);
+        DB::flush();
     }
 
-    public function isAuthCodeRevoked($codeId): bool
+    public function isAuthCodeRevoked(string $codeId): bool
     {
-        return false; // The auth code has not been revoked
+        return DB::findOneBy(Entity\AuthCode::class, ['id' => $codeId], return_null: true)?->getRevoked() ?? true;
     }
 
     public function getNewAuthCode(): Entity\AuthCode
     {
-        return new Entity\AuthCode();
+        return Entity\AuthCode::create(['token_scopes' => '', 'revoked' => false]);
     }
 }

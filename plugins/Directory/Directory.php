@@ -73,7 +73,7 @@ class Directory extends Plugin
             return Event::next;
         }
 
-        if ($request->get('_route') === 'directory_groups') {
+        if ($request->attributes->get('_route') === 'directory_groups') {
             $elements[] = Formatting::twigRenderFile('cards/group/create_widget.html.twig', context: [
                 'create_form' => ComponentGroupController\Group::getGroupCreateForm($request, $actor)->createView(),
             ]);

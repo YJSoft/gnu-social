@@ -27,7 +27,7 @@ use App\Entity\Actor;
 use App\Util\GNUsocialTestCase;
 use Component\Circle\Entity\ActorTag;
 use Component\Tag\Tag as CompTag;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class ActorTest extends GNUsocialTestCase
 {

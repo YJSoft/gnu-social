@@ -28,7 +28,7 @@ use App\Entity\LocalUser;
 use App\Util\Exception\DuplicateFoundException;
 use App\Util\Exception\NotFoundException;
 use App\Util\GNUsocialTestCase;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class DBTest extends GNUsocialTestCase
 {

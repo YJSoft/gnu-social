@@ -25,7 +25,7 @@ use App\Util\Common;
 use App\Util\GNUsocialTestCase;
 use Component\Link\Entity\Link;
 use InvalidArgumentException;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 class LinkTest extends GNUsocialTestCase

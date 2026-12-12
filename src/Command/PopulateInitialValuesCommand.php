@@ -53,7 +53,7 @@ use Symfony\Component\Intl\Locales;
 )]
 class PopulateInitialValuesCommand extends Command
 {
-    protected function configure()
+    protected function configure(): void
     {
         $this->setDefinition([])
             ->setDescription('Load the initial table values for tables like `language`')

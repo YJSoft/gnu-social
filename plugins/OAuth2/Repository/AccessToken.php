@@ -50,30 +50,34 @@ class AccessToken implements AccessTokenRepositoryInterface
         return DB::findOneBy(Entity\AccessToken::class, ['id' => $identifier]);
     }
 
-    public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity)
+    public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         DB::persist($accessTokenEntity);
+        DB::flush();
     }
 
-    public function revokeAccessToken($tokenId)
+    public function revokeAccessToken(string $tokenId): void
     {
-        // Some logic here to revoke the access token
+        $token = DB::findOneBy(Entity\AccessToken::class, ['id' => $tokenId], return_null: true);
+        $token?->setRevoked(true);
+        DB::flush();
     }
 
-    public function isAccessTokenRevoked($tokenId): bool
+    public function isAccessTokenRevoked(string $tokenId): bool
     {
-        return false; // Access token hasn't been revoked
+        return DB::findOneBy(Entity\AccessToken::class, ['id' => $tokenId], return_null: true)?->getRevoked() ?? true;
     }
 
-    public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, $userIdentifier = null): Entity\AccessToken
+    public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, ?string $userIdentifier = null): Entity\AccessToken
     {
-        $accessToken = new Entity\AccessToken();
+        $accessToken = Entity\AccessToken::create(['token_scopes' => '', 'revoked' => false]);
         $accessToken->setClient($clientEntity);
         foreach ($scopes as $scope) {
             $accessToken->addScope($scope);
         }
-        $accessToken->setUserIdentifier($userIdentifier);
-
+        if (!\is_null($userIdentifier)) {
+            $accessToken->setUserIdentifier($userIdentifier);
+        }
         return $accessToken;
     }
 }

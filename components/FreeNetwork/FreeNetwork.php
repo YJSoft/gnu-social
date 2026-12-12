@@ -61,8 +61,8 @@ use EventResult;
 use const PREG_SET_ORDER;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
-use XML_XRD;
-use XML_XRD_Element_Link;
+use XRD\Document as XRDDocument;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Implements WebFinger (RFC7033) for GNU social, as well as Link-based Resource Descriptor Discovery based on RFC6415,
@@ -199,7 +199,7 @@ class FreeNetwork extends Component
     public function onStartHostMetaLinks(array &$links): EventResult
     {
         foreach (Discovery::supportedMimeTypes() as $type) {
-            $links[] = new XML_XRD_Element_Link(
+            $links[] = new XRDLink(
                 Discovery::LRDD_REL,
                 Router::url(id: 'freenetwork_webfinger', args: [], type: Router::ABSOLUTE_URL) . '?resource={uri}',
                 $type,
@@ -340,10 +340,10 @@ class FreeNetwork extends Component
     /**
      * Get the description of the resource at $url from its host, or null if it has none
      */
-    private static function fetchXrd(string $url): ?XML_XRD
+    private static function fetchXrd(string $url): ?XRDDocument
     {
         try {
-            $link = new XML_XRD_Element_Link(
+            $link = new XRDLink(
                 Discovery::LRDD_REL,
                 'https://' . parse_url($url, \PHP_URL_HOST) . '/.well-known/webfinger?resource={uri}',
                 Discovery::JRD_MIMETYPE,
@@ -355,7 +355,7 @@ class FreeNetwork extends Component
                 return null;
             }
 
-            $xrd = new XML_XRD();
+            $xrd = new XRDDocument();
 
             switch (GSFile::mimetypeBare($response->getHeaders()['content-type'][0])) {
                 case Discovery::JRD_MIMETYPE_OLD:
@@ -366,7 +366,7 @@ class FreeNetwork extends Component
                     $type = 'xml';
                     break;
                 default:
-                    // fall back to letting XML_XRD auto-detect
+                    // fall back to letting XRD auto-detect
                     Log::debug('No recognized content-type header for resource descriptor body on ' . $xrd_uri);
                     $type = null;
             }

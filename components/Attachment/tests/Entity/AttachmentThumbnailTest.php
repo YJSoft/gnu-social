@@ -30,7 +30,7 @@ use App\Util\GNUsocialTestCase;
 use Component\Attachment\Entity\Attachment;
 use Component\Attachment\Entity\AttachmentThumbnail;
 use Functional as F;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use SplFileInfo;
 
 class AttachmentThumbnailTest extends GNUsocialTestCase

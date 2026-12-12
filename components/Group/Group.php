@@ -94,14 +94,14 @@ class Group extends Component
      */
     private function getGroupFromContext(Request $request): ?Actor
     {
-        if (\is_array($request->get('post_note')) && \array_key_exists('_next', $request->get('post_note'))) {
-            $next       = parse_url($request->get('post_note')['_next']);
+        if (\is_array(($request->request->all()['post_note'] ?? null)) && \array_key_exists('_next', ($request->request->all()['post_note'] ?? null))) {
+            $next       = parse_url(($request->request->all()['post_note'] ?? null)['_next']);
             $match      = Router::match($next['path']);
             $route      = $match['_route'];
             $identifier = $match['actor_id'] ?? $match['nickname'] ?? null;
         } else {
-            $route      = $request->get('_route');
-            $identifier = $request->get('actor_id') ?? $request->get('nickname');
+            $route      = $request->attributes->get('_route');
+            $identifier = $request->attributes->get('actor_id') ?? $request->attributes->get('nickname');
         }
         if (str_starts_with($route, 'group_actor_view_')) {
             switch ($route) {
@@ -109,7 +109,7 @@ class Group extends Component
                     return LocalGroup::getActorByNickname($identifier);
                 case 'group_actor_view_id':
                     // From a path it's still the public one
-                    return \is_int($identifier) ? Actor::getById($identifier) : Actor::getByLocalPath($next['path']);
+                    return \is_int($identifier) ? Actor::getById($identifier) : Actor::getByLocalPath($next['path'] ?? $request->getPathInfo());
             }
         }
         return null;

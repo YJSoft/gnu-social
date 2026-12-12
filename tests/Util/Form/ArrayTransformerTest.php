@@ -22,7 +22,7 @@ declare(strict_types = 1);
 namespace App\Tests\Util\Form;
 
 use App\Util\Form\ArrayTransformer;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Form\Exception\TransformationFailedException;
 

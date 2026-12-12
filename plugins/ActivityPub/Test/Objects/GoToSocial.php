@@ -23,7 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Test\Objects;
 
-class GoToSocialTest
+class GoToSocial
 {
     private static string $fixtures_path = __DIR__ . \DIRECTORY_SEPARATOR . '..' . \DIRECTORY_SEPARATOR . 'Fixtures' . \DIRECTORY_SEPARATOR;
 

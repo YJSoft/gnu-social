@@ -39,7 +39,7 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         self::bootKernel();
 
         // actor first
-        $ap_actor_path = GoToSocialTest::fixturesPath('objects/person_1.jsonld');
+        $ap_actor_path = GoToSocial::fixturesPath('objects/person_1.jsonld');
         $ap_actor = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
         DB::flush();
         
@@ -69,7 +69,7 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         static::assertNotEquals(0, $actor_id);
 
         // now a note belonging to the actor
-        $ap_note_path = GoToSocialTest::fixturesPath('objects/note_1.jsonld');
+        $ap_note_path = GoToSocial::fixturesPath('objects/note_1.jsonld');
         $ap_note = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
         static::assertNotNull($ap_note);
         static::assertSame('text/html', $ap_note->getContentType(), $ap_note->getContentType());
@@ -90,7 +90,7 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         self::bootKernel();
 
         // actor first
-        $ap_actor_path = GoToSocialTest::fixturesPath('objects/person_2.jsonld');
+        $ap_actor_path = GoToSocial::fixturesPath('objects/person_2.jsonld');
         $ap_actor = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
         DB::flush();
         
@@ -120,7 +120,7 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         static::assertNotEquals(0, $actor_id);
 
         // now a note belonging to the actor
-        $ap_note_path = GoToSocialTest::fixturesPath('objects/note_2.jsonld');
+        $ap_note_path = GoToSocial::fixturesPath('objects/note_2.jsonld');
         $ap_note = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
         static::assertNotNull($ap_note);
         static::assertSame('text/html', $ap_note->getContentType(), $ap_note->getContentType());

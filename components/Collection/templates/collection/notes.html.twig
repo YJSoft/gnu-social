@@ -10,7 +10,7 @@
 
     {% if notes is defined %}
         <header class="feed-header">
-            {% set current_path = app.request.get('_route') %}
+            {% set current_path = app.request.attributes.get('_route') %}
             {% if notes_feed_title is defined %}
                 {{ notes_feed_title.getHtml() }}
             {% elseif page_title is defined %}
@@ -33,7 +33,7 @@
             {% endif %}
         </header>
 
-        {% if app.request.get('_route') != 'search' %}{% include 'cards/posting/composer.html.twig' %}{% endif %}
+        {% if app.request.attributes.get('_route') != 'search' %}{% include 'cards/posting/composer.html.twig' %}{% endif %}
 
         {% block before_notes %}{% endblock before_notes %}
 

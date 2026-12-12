@@ -101,7 +101,7 @@ abstract class Form
         $name = $form[array_key_last($form)][0];
         $r    = Common::getRequest();
 
-        $form[] = ['_next', HiddenType::class, ['data' => $r?->get('next') ?? $r?->get('_next') ?? $r?->getRequestUri()]];
+        $form[] = ['_next', HiddenType::class, ['data' => $r?->query->get('next') ?? $r?->request->get('_next') ?? $r?->getRequestUri()]];
 
         $fb = self::$form_factory->createNamedBuilder($name, $type, data: null, options: array_merge($form_options, ['translation_domain' => false]));
         foreach ($form as [$key, $class, $options]) {
@@ -126,7 +126,7 @@ abstract class Form
             }
             $fb->add($key, $class, $options);
             if (isset($transformer)) {
-                $fb->get($key)->addModelTransformer(new $transformer());
+                $fb->get($key)->addModelTransformer(\is_string($transformer) ? new $transformer() : $transformer);
                 unset($transformer);
             }
         }

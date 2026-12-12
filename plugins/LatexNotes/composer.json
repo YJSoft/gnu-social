@@ -1,5 +1,5 @@
 {
   "require": {
-    "xemlock/php-latex": "dev-master"
+    "xemlock/php-latex": "^0.1.0"
   }
 }

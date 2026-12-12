@@ -38,14 +38,10 @@ use Symfony\Component\Form\Exception\TransformationFailedException;
 
 class ArrayTransformer implements DataTransformerInterface
 {
-    // Can't use type annotations, to conform to interface
-
     /**
      * @param array $a
-     *
-     * @return string
      */
-    public function transform($a)
+    public function transform(mixed $a): string
     {
         if (!\is_array($a)) {
             throw new TransformationFailedException();
@@ -56,11 +52,9 @@ class ArrayTransformer implements DataTransformerInterface
     /**
      * Transform a string to an array
      *
-     * @param string $s
-     *
-     * @return array
+     * @param ?string $s
      */
-    public function reverseTransform($s)
+    public function reverseTransform(mixed $s): array
     {
         if (empty($s)) {
             return [];

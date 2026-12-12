@@ -34,38 +34,19 @@ declare(strict_types = 1);
 namespace Plugin\OAuth2\Repository;
 
 use App\Core\DB;
-use App\Util\Exception\NotFoundException;
-use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use Plugin\OAuth2\Entity;
 
 class Client implements ClientRepositoryInterface
 {
-    /**
-     * @param string      $clientIdentifier
-     * @param null|string $clientSecret
-     * @param null|string $grantType
-     */
-    public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
+    public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
     {
-        try {
-            /** @var Entity\Client $client */
-            $client = $this->getClientEntity($clientIdentifier);
-            if ($client->getIsConfidential() && $clientSecret !== $client->getSecret()) {
-                return false;
-            }
-        } catch (NotFoundException) {
-            return false;
-        }
-        return true;
+        $client = $this->getClientEntity($clientIdentifier);
+        return !\is_null($client) && (!$client->getIsConfidential() || hash_equals($client->getSecret(), (string) $clientSecret));
     }
 
-    /**
-     * @throws \App\Util\Exception\DuplicateFoundException
-     * @throws NotFoundException
-     */
-    public function getClientEntity($clientIdentifier): ?ClientEntityInterface
+    public function getClientEntity(string $clientIdentifier): ?Entity\Client
     {
-        return DB::findOneBy(Entity\Client::class, ['id' => $clientIdentifier]);
+        return DB::findOneBy(Entity\Client::class, ['id' => $clientIdentifier, 'active' => true], return_null: true);
     }
 }

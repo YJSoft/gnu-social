@@ -21,7 +21,7 @@ namespace Component\FreeNetwork\Util\LrddMethod;
 use Component\FreeNetwork\Util\Discovery;
 use Component\FreeNetwork\Util\LrddMethod;
 use Exception;
-use XML_XRD_Element_Link;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Implementation of WebFinger resource discovery (RFC7033)
@@ -52,7 +52,7 @@ class LrddMethodWebfinger extends LRDDMethod
             throw new Exception('Bad resource host.');
         }
 
-        $link = new XML_XRD_Element_Link(
+        $link = new XRDLink(
             Discovery::LRDD_REL,
             'https://' . $domain . '/.well-known/webfinger?resource={uri}',
             Discovery::JRD_MIMETYPE,

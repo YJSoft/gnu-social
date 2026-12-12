@@ -33,7 +33,7 @@ class WebfingerResourceNote extends WebfingerResource
     /**
      * Update given XRD with self's data
      */
-    public function updateXRD(XML_XRD $xrd)
+    public function updateXRD(XRDDocument $xrd)
     {
         if (Event::handle('StartWebFingerNoticeLinks', [$xrd, $this->object])) {
             if ($this->object->isLocal()) {

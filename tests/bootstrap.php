@@ -44,6 +44,18 @@ $APP_KERNEL->boot();
 
 $container = $APP_KERNEL->getContainer()->get('test.service_container');
 
+$doctrine      = $container->get(ManagerRegistry::class);
+$connection    = $doctrine->getConnection();
+$params        = $connection->getParams();
+$name          = $params['dbname'];
+// The database may not exist yet, so connect to the default one
+unset($params['dbname'], $params['path'], $params['url']);
+$tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);
+if ($is_new = !\in_array($name, $tmpConnection->createSchemaManager()->listDatabases())) {
+    $tmpConnection->createSchemaManager()->createDatabase($name);
+}
+$tmpConnection->close();
+
 $services = F\map(
     (new \ReflectionClass(GNUsocial::class))->getMethod('__construct')->getParameters(),
     fn ($p) => $container->get((string) $p->getType()),
@@ -51,17 +63,8 @@ $services = F\map(
 global $GNUSOCIAL;
 $GNUSOCIAL = new GNUsocial(...$services);
 
-$doctrine      = $container->get(ManagerRegistry::class);
-$em            = $container->get(EntityManagerInterface::class);
-$connection    = $doctrine->getConnection();
-$params        = $connection->getParams();
-$name          = $params['dbname'];
-// The database may not exist yet, so connect to the default one
-unset($params['dbname'], $params['path'], $params['url']);
-$tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);
-if (!\in_array($name, $tmpConnection->getSchemaManager()->listDatabases())) {
-    $tmpConnection->getSchemaManager()->createDatabase($name);
-
+if ($is_new) {
+    $em         = $container->get(EntityManagerInterface::class);
     $metadatas  = $em->getMetadataFactory()->getAllMetadata();
     $schemaTool = new SchemaTool($em);
     $schemaTool->createSchema($metadatas);
@@ -71,13 +74,9 @@ if (!\in_array($name, $tmpConnection->getSchemaManager()->listDatabases())) {
     $executor       = new ORMExecutor($em);
     $executor->execute($fixtures, append: true);
 
-    $tmpConnection->close();
     echo "Created database {$name}\n";
 }
 
-$connection->connect();
-
-$connection->setNestTransactionsWithSavepoints(true);
 $connection->beginTransaction();
 register_shutdown_function(function ($connection) {
     echo 'Rolling back changes';

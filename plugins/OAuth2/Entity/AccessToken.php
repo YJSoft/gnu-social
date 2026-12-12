@@ -32,7 +32,7 @@ declare(strict_types = 1);
 namespace Plugin\OAuth2\Entity;
 
 use DateTimeInterface;
-use League\OAuth2\Server\CryptKey;
+use League\OAuth2\Server\CryptKeyInterface;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Plugin\OAuth2\Util\Token;
 
@@ -131,13 +131,16 @@ class AccessToken extends Token implements AccessTokenEntityInterface
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    public CryptKey $private_key;
-    public function setPrivateKey(CryptKey $privateKey)
+    private CryptKeyInterface $private_key;
+    public function setPrivateKey(CryptKeyInterface $privateKey): void
     {
         $this->private_key = $privateKey;
     }
 
-    public function __toString()
+    /**
+     * What the client gets. Not a JWT, as only we need to understand it
+     */
+    public function toString(): string
     {
         return $this->getId();
     }

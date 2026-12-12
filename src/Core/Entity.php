@@ -59,7 +59,7 @@ abstract class Entity
             $private_property_accessor = $private_property_accessor->bindTo($this, static::class);
             return $private_property_accessor($prop);
         }
-        throw new BadMethodCallException('Non existent non-static method ' . static::class . "->{$name} called with arguments: " . var_export($arguments, true));
+        throw new BadMethodCallException('Non existent non-static method ' . static::class . "->{$name} called with arguments: " . implode(', ', array_map('get_debug_type', $arguments)));
     }
 
     abstract public static function schemaDef(): array;

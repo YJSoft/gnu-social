@@ -28,7 +28,7 @@ use App\Entity\LocalUser;
 use App\Util\Exception\BugFoundException;
 use App\Util\GNUsocialTestCase;
 use BadMethodCallException;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class EntityTest extends GNUsocialTestCase
 {

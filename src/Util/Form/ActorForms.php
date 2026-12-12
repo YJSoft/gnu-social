@@ -83,7 +83,7 @@ class ActorForms
             ['full_name', TextType::class, ['label' => $target->isGroup() ? _m('Name') : _m('Nickname'), 'required' => false, 'help' => _m('The name shown to others. If empty, your username is used.')]],
             ['homepage', TextType::class, ['label' => _m('Homepage'), 'required' => false, 'help' => _m('URL of your homepage, blog, or profile on another site.')]],
             ['bio', TextareaType::class, ['label' => _m('Bio'), 'required' => false, 'help' => _m('Describe yourself and your interests.')]],
-            ['phone_number', PhoneNumberType::class, ['label' => _m('Phone number'), 'required' => false, 'help' => _m('Your phone number'), 'data_class' => null]],
+            ['phone_number', PhoneNumberType::class, ['label' => _m('Phone number'), 'required' => false, 'help' => _m('Your phone number'), 'data_class' => null, 'number_type' => PhoneNumberType::NUMBER_TYPE_TEL]],
             ['location', TextType::class, ['label' => _m('Location'), 'required' => false, 'help' => _m('Where you are, like "City, State (or Region), Country".')]],
             ['save_personal_info', SubmitType::class, ['label' => _m('Save personal info')]],
         ];

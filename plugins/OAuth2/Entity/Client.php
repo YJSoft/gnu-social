@@ -197,9 +197,12 @@ class Client extends Entity implements ClientEntityInterface
         return $this->getClientName();
     }
 
-    public function getRedirectUri(): string
+    /**
+     * @return string[]
+     */
+    public function getRedirectUri(): array
     {
-        return mb_substr($this->getRedirectUris(), 0, mb_strpos($this->getRedirectUris(), ' ') ?: null);
+        return explode(' ', $this->getRedirectUris());
     }
 
     public function isConfidential(): bool

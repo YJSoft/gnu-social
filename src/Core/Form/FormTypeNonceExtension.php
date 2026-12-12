@@ -34,7 +34,7 @@ class FormTypeNonceExtension extends AbstractTypeExtension implements EventSubsc
         return [FormType::class];
     }
 
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->addEventSubscriber($this);
     }
@@ -44,7 +44,7 @@ class FormTypeNonceExtension extends AbstractTypeExtension implements EventSubsc
         return [FormEvents::PRE_SUBMIT => 'preSubmit'];
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(['nonce_protection' => true]);
     }

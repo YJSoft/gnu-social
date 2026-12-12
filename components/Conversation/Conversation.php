@@ -176,10 +176,10 @@ class Conversation extends Component
 
     private function getReplyToIdFromRequest(Request $request): ?int
     {
-        if (!\is_array($request->get('post_note')) || !\array_key_exists('_next', $request->get('post_note'))) {
+        if (!\is_array(($request->request->all()['post_note'] ?? null)) || !\array_key_exists('_next', ($request->request->all()['post_note'] ?? null))) {
             return null;
         }
-        $next = parse_url($request->get('post_note')['_next']);
+        $next = parse_url(($request->request->all()['post_note'] ?? null)['_next']);
         if (!\array_key_exists('query', $next)) {
             return null;
         }

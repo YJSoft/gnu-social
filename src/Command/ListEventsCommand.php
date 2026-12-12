@@ -61,7 +61,7 @@ class ListEventsCommand extends Command
         $this->dispatcher = $dispatcher;
     }
 
-    protected function configure()
+    protected function configure(): void
     {
         $this->setDefinition([new InputArgument('pattern', InputArgument::OPTIONAL, 'An event pattern to look for')])
             ->setDescription('Search for an event')

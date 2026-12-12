@@ -114,7 +114,7 @@ abstract class Mailer
     public static function confirmEmail(Request $request, LocalUser $user): void
     {
         try {
-            self::$verify_helper->validateEmailConfirmation($request->getUri(), (string) $user->getId(), $user->getOutgoingEmail() ?? '');
+            self::$verify_helper->validateEmailConfirmationFromRequest($request, (string) $user->getId(), $user->getOutgoingEmail() ?? '');
         } catch (VerifyEmailExceptionInterface $e) {
             throw new ClientException($e->getReason(), previous: $e);
         }

@@ -148,7 +148,7 @@ class ModuleManager
         if (!\is_null($container)) {
             // @codeCoverageIgnoreStart
             $container->findDefinition('app.schemadef_driver')
-                ->addMethodCall('addPaths', ['$paths' => $entity_paths]);
+                ->setArguments([[SRCDIR . '/Entity', ...$entity_paths]]);
             // Only available in dev/test, DoctrineFixturesBundle isn't registered in prod
             if ($container->hasDefinition('doctrine.fixtures.loader')) {
                 $container->findDefinition('doctrine.fixtures.loader')->addMethodCall('addFixtures', [$fixtures]);

@@ -86,14 +86,7 @@ class ExtensionTest extends GNUsocialTestCase
 
     public function testIsCurrentRouteActive()
     {
-        $req = $this->createMock(Request::class);
-        // @phpstan-ignore-next-line
-        $req->attributes = new class {
-            public function get(string $arg)
-            {
-                return 'current_route';
-            }
-        };
+        $req = new Request(attributes: ['_route' => 'current_route']);
         $runtime = new Runtime;
         $runtime->setRequest($req);
 

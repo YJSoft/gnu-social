@@ -28,7 +28,7 @@ use App\Core\Router;
 use App\Entity\LocalUser;
 use Component\Notification\Entity\UserNotificationPrefs;
 use App\Util\GNUsocialTestCase;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class PersonSettingsTest extends GNUsocialTestCase
 {

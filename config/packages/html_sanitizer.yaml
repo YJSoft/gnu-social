@@ -1,17 +1,47 @@
-html_sanitizer:
-    default_sanitizer: 'default'
-    sanitizers:
-        default:
-            # Read https://github.com/tgalopin/html-sanitizer/blob/master/docs/1-getting-started.md#extensions
-            # to learn more about which extensions you would like to enable.
-            extensions:
-                - 'basic'
-                - 'list'
-                # - 'table'
-                # - 'image'
-                - 'code'
-                # - 'iframe'
-                # - 'extra'
-
-            # Read https://github.com/tgalopin/html-sanitizer/blob/master/docs/3-configuration-reference.md
-            # to discover all the available options for each extension.
+framework:
+    html_sanitizer:
+        sanitizers:
+            default:
+                # Keep the text in these, anything else that isn't allowed is removed with all it has
+                block_elements:
+                    [acronym, address, article, aside, bdi, bdo, big, caption, center, cite, data, details, dfn, dir, fieldset, font, footer, header, hgroup,
+                     ins, kbd, label, legend, main, mark, marquee, menu, nav, nobr, output, rb, rp, rt, rtc, ruby, samp, section, strike, summary, table,
+                     tbody, td, tfoot, th, thead, time, tr, tt, var, xmp]
+                allow_elements:
+                    a: [href, title]
+                    abbr: [title]
+                    b: []
+                    blockquote: []
+                    br: []
+                    code: []
+                    dd: []
+                    del: []
+                    div: []
+                    dl: []
+                    dt: []
+                    em: []
+                    figcaption: []
+                    figure: []
+                    h1: []
+                    h2: []
+                    h3: []
+                    h4: []
+                    h5: []
+                    h6: []
+                    i: []
+                    li: []
+                    ol: []
+                    p: []
+                    pre: []
+                    q: []
+                    s: []
+                    small: []
+                    span: []
+                    strong: []
+                    sub: []
+                    sup: []
+                    u: []
+                    ul: []
+                allowed_link_schemes: [http, https, mailto]
+                allow_relative_links: false
+                max_input_length: 100000

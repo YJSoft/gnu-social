@@ -104,7 +104,7 @@ class NoteTypeFeedFilter extends Plugin
      */
     public function onCollectionFilterNotes(QueryBuilder $note_qb): EventResult
     {
-        $requested = Common::getRequest()?->get('note-types');
+        $requested = Common::getRequest()?->query->all()['note-types'] ?? null;
         if (empty($requested) || !\is_string($requested)) {
             return Event::next;
         }
@@ -146,7 +146,7 @@ class NoteTypeFeedFilter extends Plugin
         if (\array_key_exists('p', $qs) && \is_string($qs['p'])) {
             unset($qs['p']);
         }
-        $types  = $this->normalizeTypesList(\is_null($request->get('note-types')) ? [] : explode(',', $request->get('note-types')), add_missing: false);
+        $types  = $this->normalizeTypesList(\is_null($request->query->get('note-types')) ? [] : explode(',', $request->query->get('note-types')), add_missing: false);
         $ftypes = array_flip($types);
 
         $tabs = [

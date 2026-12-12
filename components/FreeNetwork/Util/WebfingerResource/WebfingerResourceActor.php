@@ -13,8 +13,8 @@ use App\Core\Log;
 use App\Core\Router;
 use App\Entity\Actor;
 use Component\FreeNetwork\Exception\WebfingerReconstructionException;
-use XML_XRD;
-use XML_XRD_Element_Link;
+use XRD\Document as XRDDocument;
+use XRD\Element\Link as XRDLink;
 
 /**
  * WebFinger resource for Profile objects
@@ -79,41 +79,41 @@ class WebfingerResourceActor extends WebFingerResource
         return $acct;
     }
 
-    public function updateXRD(XML_XRD $xrd)
+    public function updateXRD(XRDDocument $xrd)
     {
         if (Event::handle('StartWebFingerProfileLinks', [$xrd, $this->object])) {
 
             // Profile page, can give more metadata from Link header or HTML parsing
-            $xrd->links[] = new XML_XRD_Element_Link(
+            $xrd->links[] = new XRDLink(
                 self::PROFILEPAGE,
                 $this->object->getUrl(Router::ABSOLUTE_URL),
                 'text/html',
             );
 
 //            // XFN
-//            $xrd->links[] = new XML_XRD_Element_Link('http://gmpg.org/xfn/11',
+//            $xrd->links[] = new XRDLink('http://gmpg.org/xfn/11',
 //                $this->object->getUrl(), 'text/html');
 //            if ($this->object->isPerson()) {
 //                // FOAF for user
-//                $xrd->links[] = new XML_XRD_Element_Link('describedby',
+//                $xrd->links[] = new XRDLink('describedby',
 //                    common_local_url('foaf',
 //                        ['nickname' => $this->object->getNickname()]),
 //                    'application/rdf+xml');
 //
 //                // nickname discovery for apps etc.
-//                $link = new XML_XRD_Element_Link('http://apinamespace.org/atom',
+//                $link = new XRDLink('http://apinamespace.org/atom',
 //                    common_local_url('ApiAtomService',
 //                        ['id' => $this->object->getNickname()]),
 //                    'application/atomsvc+xml');
-//                // XML_XRD must implement changing properties first           $link['http://apinamespace.org/atom/username'] = $this->object->getNickname();
+//                // XRDDocument must implement changing properties first           $link['http://apinamespace.org/atom/username'] = $this->object->getNickname();
 //                $xrd->links[] = clone $link;
 //
-//                $link = new XML_XRD_Element_Link('http://apinamespace.org/twitter', $apiRoot);
-//                // XML_XRD must implement changing properties first            $link['http://apinamespace.org/twitter/username'] = $this->object->getNickname();
+//                $link = new XRDLink('http://apinamespace.org/twitter', $apiRoot);
+//                // XRDDocument must implement changing properties first            $link['http://apinamespace.org/twitter/username'] = $this->object->getNickname();
 //                $xrd->links[] = clone $link;
 //            } elseif ($this->object->isGroup()) {
 //                // FOAF for group
-//                $xrd->links[] = new XML_XRD_Element_Link('describedby',
+//                $xrd->links[] = new XRDLink('describedby',
 //                    common_local_url('foafgroup',
 //                        ['nickname' => $this->object->getNickname()]),
 //                    'application/rdf+xml');

@@ -29,7 +29,7 @@ use App\Util\Exception\NicknameTakenException;
 use App\Util\Exception\NicknameTooLongException;
 use App\Util\GNUsocialTestCase;
 use App\Util\Nickname;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class NicknameTest extends GNUsocialTestCase
 {

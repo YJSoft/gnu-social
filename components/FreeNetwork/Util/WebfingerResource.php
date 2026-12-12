@@ -7,7 +7,7 @@ namespace Component\FreeNetwork\Util;
 use App\Core\Entity;
 use App\Util\Common;
 use App\Util\Exception\ServerException;
-use XML_XRD;
+use XRD\Document as XRDDocument;
 
 /**
  * WebFinger resource parent class
@@ -64,5 +64,5 @@ abstract class WebfingerResource
         return array_keys($aliases);
     }
 
-    abstract public function updateXRD(XML_XRD $xrd);
+    abstract public function updateXRD(XRDDocument $xrd);
 }

@@ -45,7 +45,7 @@ class ExpandedBearerTokenResponse extends BearerTokenResponse
     protected function getExtraParams(AccessTokenEntityInterface $accessToken): array
     {
         return [
-            'me' => Actor::getById($accessToken->getUserIdentifier())->getUri(),
+            'me' => Actor::getById((int) $accessToken->getUserIdentifier())->getUri(),
         ];
     }
 }

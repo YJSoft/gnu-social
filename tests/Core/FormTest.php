@@ -30,7 +30,7 @@ use App\Entity\Actor;
 use App\Util\Exception\ServerException;
 use App\Util\Form\ArrayTransformer;
 use App\Util\GNUsocialTestCase;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Form as SymfForm;

@@ -23,7 +23,7 @@ namespace App\Tests\Util;
 
 use App\Util\Exception\TemporaryFileException;
 use App\Util\TemporaryFile;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class TemporaryFileTest extends WebTestCase

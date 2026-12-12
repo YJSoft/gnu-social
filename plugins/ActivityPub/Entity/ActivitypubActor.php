@@ -45,7 +45,7 @@ use DateTimeInterface;
 use Exception;
 use Plugin\ActivityPub\Util\DiscoveryHints;
 use Plugin\ActivityPub\Util\Explorer;
-use XML_XRD;
+use XRD\Document as XRDDocument;
 
 /**
  * Table Definition for activitypub_actor
@@ -213,7 +213,7 @@ class ActivitypubActor extends Entity
         return self::fromXrd($addr, $xrd);
     }
 
-    public static function fromXrd(string $addr, XML_XRD $xrd): Actor
+    public static function fromXrd(string $addr, XRDDocument $xrd): Actor
     {
         $hints = array_merge(
             ['webfinger' => $addr],

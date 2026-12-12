@@ -75,7 +75,7 @@ abstract class Token extends Entity implements TokenInterface
         return $this->getId();
     }
 
-    public function setIdentifier($identifier)
+    public function setIdentifier(string $identifier): void
     {
         $this->setId($identifier);
     }
@@ -91,27 +91,25 @@ abstract class Token extends Entity implements TokenInterface
     /**
      * Set the date time when the token expires.
      */
-    public function setExpiryDateTime(DateTimeImmutable $dateTime)
+    public function setExpiryDateTime(DateTimeImmutable $dateTime): void
     {
         $this->setExpiry($dateTime);
     }
 
     /**
      * Set the identifier of the user associated with the token.
-     *
-     * @param null|int|string $identifier The identifier of the user
      */
-    public function setUserIdentifier($identifier)
+    public function setUserIdentifier(string $identifier): void
     {
-        $this->setUserId($identifier);
+        $this->setUserId((int) $identifier);
     }
 
     /**
      * Get the token user's identifier.
      */
-    public function getUserIdentifier(): int|string|null
+    public function getUserIdentifier(): ?string
     {
-        return $this->getUserId();
+        return \is_null($this->getUserId()) ? null : (string) $this->getUserId();
     }
 
     /**
@@ -125,7 +123,7 @@ abstract class Token extends Entity implements TokenInterface
     /**
      * Set the client that the token was issued to.
      */
-    public function setClient(ClientEntityInterface $client)
+    public function setClient(ClientEntityInterface $client): void
     {
         $this->setClientId($client->getIdentifier());
     }
@@ -133,10 +131,9 @@ abstract class Token extends Entity implements TokenInterface
     /**
      * Associate a scope with the token.
      */
-    public function addScope(ScopeEntityInterface $scope)
+    public function addScope(ScopeEntityInterface $scope): void
     {
-        $scope = $this->hasTokenScopes() ? $this->getTokenScopes() . ' ' . $scope->getIdentifier() : $scope->getIdentifier();
-        $this->setTokenScopes($scope);
+        $this->setTokenScopes(ltrim($this->getTokenScopes() . ' ' . $scope->getIdentifier()));
     }
 
     /**
@@ -147,7 +144,7 @@ abstract class Token extends Entity implements TokenInterface
     public function getScopes(): array
     {
         return F\map(
-            explode(' ', $this->getTokenScopes()),
+            preg_split('/ /', $this->getTokenScopes(), flags: \PREG_SPLIT_NO_EMPTY),
             fn (string $scope) => (new Repository\Scope)->getScopeEntityByIdentifier($scope),
         );
     }

@@ -33,7 +33,6 @@ declare(strict_types = 1);
 
 namespace App\DependencyInjection\Compiler;
 
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\Mapping\Driver\StaticPHPDriver;
 use Functional as F;
@@ -51,7 +50,7 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
      *
      * @codeCoverageIgnore
      */
-    public function process(ContainerBuilder $container)
+    public function process(ContainerBuilder $container): void
     {
         $container->findDefinition('doctrine.orm.default_metadata_driver')
             ->addMethodCall(
@@ -80,10 +79,8 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
         'date'        => 'date',
         'time'        => 'time',
         'datetimez'   => 'datetimez',
-        'object'      => 'object',
-        'array'       => 'array',
-        'simplearray' => 'simplearray',
-        'json_array'  => 'json_array',
+        'simplearray' => 'simple_array',
+        'json'        => 'json',
         'float'       => 'float',
         'guid'        => 'guid',
         'blob'        => 'blob',
@@ -96,9 +93,9 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
      *
      * @phpstan-ignore-next-line
      *
-     * @param ClassMetadataInfo $metadata ClassMetadataInfo is the real type, but we need to override the method
+     * @param \Doctrine\ORM\Mapping\ClassMetadata $metadata the ORM's one is the real type, but we need to override the method
      */
-    public function loadMetadataForClass($class_name, ClassMetadata $metadata): void
+    public function loadMetadataForClass(string $class_name, ClassMetadata $metadata): void
     {
         $schema = $class_name::schemaDef();
 
@@ -110,14 +107,6 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
         ]);
 
         foreach ($schema['fields'] as $name => $opts) {
-            $unique = null;
-            foreach ($schema['unique keys'] ?? [] as $key => $uniq_arr) {
-                if (\in_array($name, $uniq_arr)) {
-                    $unique = $key;
-                    break;
-                }
-            }
-
             // The `foreign key`, `target` and `multiplicity` keys only document the relations: entities hold IDs, not
             // other entities, so there are no Doctrine associations and thus no constraints in the database
 
@@ -134,8 +123,8 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
                 'fieldName' => $name,
                 // string
                 'type' => $type,
-                // string, optional
-                'unique' => $unique,
+                // bool, optional. Keys with more than one column are in the table's `uniqueConstraints`
+                'unique' => \in_array([$name], array_map('array_values', $schema['unique keys'] ?? []), true),
                 // String length, ignored if not a string
                 // int, optional
                 'length' => $opts['length'] ?? null,
@@ -173,9 +162,9 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
      * we care about classes that have the method `schemaDef`,
      * instead of `loadMetadata`.
      *
-     * @param mixed $class_name
+     * @param class-string $class_name
      */
-    public function isTransient($class_name): bool
+    public function isTransient(string $class_name): bool
     {
         return !method_exists($class_name, 'schemaDef');
     }

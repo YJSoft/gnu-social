@@ -460,7 +460,7 @@ class Note extends Entity
     /**
      * Returns all **known** replies made to this entity
      */
-    public function getReplies(int $offset = 0, int $limit = null): array
+    public function getReplies(int $offset = 0, ?int $limit = null): array
     {
         return Cache::getListPartialCache(
             key: self::cacheKeys($this->getId())['replies'],

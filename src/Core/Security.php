@@ -37,13 +37,13 @@ use App\Util\Formatting;
 use BadMethodCallException;
 use Functional as F;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\Security\Core\Security as SymfonySecurity;
+use Symfony\Bundle\SecurityBundle\Security as SymfonySecurity;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
  * Forwards method calls to either Symfony\Component\Security\Core\Security or
- * HtmlSanitizer\SanitizerInterface, calling the first existing method, in that order
+ * Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface, calling the first existing method, in that order
  *
  * @codeCoverageIgnore
  *

@@ -19,7 +19,7 @@ namespace Component\FreeNetwork\Util\LrddMethod;
 // You should have received a copy of the GNU Affero General Public License
 // along with GNU social.  If not, see <http://www.gnu.org/licenses/>.
 use Component\FreeNetwork\Util\LrddMethod;
-use XML_XRD_Element_Link;
+use XRD\Element\Link as XRDLink;
 
 /**
  * Implementation of discovery using HTML <link> element
@@ -97,7 +97,7 @@ class LrddMethodLinkHtml extends LRDDMethod
                 $link_type = $type_matches[1];
             }
 
-            $links[] = new XML_XRD_Element_Link($link_rel, $link_uri, $link_type);
+            $links[] = new XRDLink($link_rel, $link_uri, $link_type);
         }
 
         return $links;

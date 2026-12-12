@@ -1,5 +1,5 @@
 {# Where notes are written, at the top of the timeline. Open where writing is what one is there for, folded elsewhere #}
-{% set route = app.request.get('_route') %}
+{% set route = app.request.attributes.get('_route') %}
 {% set var_list = {'path': route, 'request': app.request, 'vars': right_panel_vars | default} %}
 {% for widget in add_right_panel_block('main', var_list) %}
     {% if widget is iterable and widget.vars.id == 'post_note' %}

@@ -28,8 +28,7 @@ use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\NoLoggedInUser;
 use App\Util\GNUsocialTestCase;
-use Jchook\AssertThrows\AssertThrows;
-use Symfony\Component\HttpFoundation\ParameterBag;
+use App\Test\AssertThrows;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Yaml\Yaml;
 
@@ -60,10 +59,7 @@ class CommonTest extends GNUsocialTestCase
 
     public function testSetRequestAndRoute()
     {
-        $req             = $this->createMock(Request::class);
-        $req->attributes = $this->createMock(ParameterBag::class);
-        $req->attributes->method('get')->willReturn('test_route');
-        Common::setRequest($req);
+        Common::setRequest(new Request(attributes: ['_route' => 'test_route']));
         static::assertSame('test_route', Common::route());
         static::assertTrue(Common::isRoute('test_route'));
     }

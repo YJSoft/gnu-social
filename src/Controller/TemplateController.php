@@ -33,6 +33,6 @@ class TemplateController extends Controller
 {
     public function handle(Request $req)
     {
-        return ['_template' => $req->get('template')];
+        return ['_template' => $req->attributes->get('template')];
     }
 }

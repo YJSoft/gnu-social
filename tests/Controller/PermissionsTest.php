@@ -13,7 +13,7 @@ use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\GNUsocialTestCase;
 use Component\Posting\Posting;
-use Jchook\AssertThrows\AssertThrows;
+use App\Test\AssertThrows;
 
 class PermissionsTest extends GNUsocialTestCase
 {

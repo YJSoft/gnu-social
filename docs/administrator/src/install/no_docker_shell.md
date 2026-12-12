@@ -5,7 +5,7 @@
 The following software packages are *required* for this software to
 run correctly.
 
- - PHP 8.0+
+ - PHP 8.2+
  - Postgres 10+/MariaDB 10.2+
  - Web server
  - Mail server

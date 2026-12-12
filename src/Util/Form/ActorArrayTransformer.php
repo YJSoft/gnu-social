@@ -48,7 +48,7 @@ class ActorArrayTransformer extends ArrayTransformer
      *
      * @param Actor[] $a
      */
-    public function transform($a)
+    public function transform(mixed $a): string
     {
         return parent::transform(
             array_map(
@@ -65,7 +65,7 @@ class ActorArrayTransformer extends ArrayTransformer
      *
      * @return Actor[]
      */
-    public function reverseTransform($s)
+    public function reverseTransform(mixed $s): array
     {
         return array_map(function (string $mention): Actor {
             $mention = ltrim($mention, '@');

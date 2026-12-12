@@ -111,11 +111,11 @@ class Security extends Controller
                     'label'       => _m('Username'),
                     'help'        => _m('Your desired username (e.g., j0hnD03)'),
                     'constraints' => [
-                        new NotBlank(['message' => _m('Please enter a username')]),
-                        new Length([
-                            'max'        => Nickname::MAX_LEN,
-                            'maxMessage' => _m(['Your username must be at most # characters long'], ['count' => Nickname::MAX_LEN]),
-                        ]),
+                        new NotBlank(message: _m('Please enter a username')),
+                        new Length(
+                            max: Nickname::MAX_LEN,
+                            maxMessage: _m(['Your username must be at most # characters long'], ['count' => Nickname::MAX_LEN]),
+                        ),
                     ],
                     'block_name'      => 'nickname',
                     'label_attr'      => ['class' => 'section-form-label'],
@@ -124,7 +124,7 @@ class Security extends Controller
                 ['email', EmailType::class, [
                     'label'           => _m('Email'),
                     'help'            => _m('Desired email for this account (e.g., john@provider.com)'),
-                    'constraints'     => [new NotBlank(['message' => _m('Please enter an email')])],
+                    'constraints'     => [new NotBlank(message: _m('Please enter an email'))],
                     'block_name'      => 'email',
                     'label_attr'      => ['class' => 'section-form-label'],
                     'invalid_message' => _m('Email not valid. Please provide a valid email.'),

@@ -32,15 +32,15 @@ declare(strict_types = 1);
 
 namespace Plugin\Embed\Test;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class EmbedTest extends TestCase
 {
     /**
      * Run tests
-     *
-     * @dataProvider sources
      */
+    #[DataProvider('sources')]
     public function testEmbed(string $url, string $expectedType)
     {
         static::assertTrue(true);

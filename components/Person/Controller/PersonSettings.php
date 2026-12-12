@@ -62,6 +62,7 @@ use App\Util\Formatting;
 use App\Util\Exception\EmailTakenException;
 use Component\Language\Controller\Language as LanguageController;
 use Component\Notification\Entity\UserNotificationPrefs;
+use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -221,14 +222,14 @@ class PersonSettings extends Controller
     private static function notifications(Request $request): array
     {
         $user      = Common::ensureLoggedIn();
-        $schema    = DB::getConnection()->getSchemaManager();
-        $platform  = $schema->getDatabasePlatform();
+        $schema    = DB::getConnection()->createSchemaManager();
+        $platform  = DB::getConnection()->getDatabasePlatform();
         $columns   = Common::arrayRemoveKeys($schema->listTableColumns('user_notification_prefs'), ['user_id', 'transport', 'created', 'modified']);
         $form_defs = ['placeholder' => []];
         foreach ($columns as $name => $col) {
             $type = $col->getType();
             $val      = $type->convertToPHPValue($col->getDefault(), $platform);
-            $type_str = $type->getName();
+            $type_str = Type::lookupName($type);
             $label    = str_replace('_', ' ', ucfirst($name));
 
             $labels = [
