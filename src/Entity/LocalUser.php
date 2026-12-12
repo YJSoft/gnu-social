@@ -78,6 +78,7 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
     private ?bool $auto_subscribe_back = false;
     private ?int $subscription_policy = 0;
     private ?bool $is_stream_private = false;
+    private ?int $notifications_seen = null;
     private \DateTimeInterface $created;
     private \DateTimeInterface $modified;
 
@@ -222,6 +223,17 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
     public function getIsStreamPrivate(): ?bool
     {
         return $this->is_stream_private;
+    }
+
+    public function setNotificationsSeen(?int $notifications_seen): self
+    {
+        $this->notifications_seen = $notifications_seen;
+        return $this;
+    }
+
+    public function getNotificationsSeen(): ?int
+    {
+        return $this->notifications_seen;
     }
 
     public function setCreated(\DateTimeInterface $created): self
@@ -447,6 +459,7 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
                 'auto_subscribe_back' => ['type' => 'bool',         'default' => false,    'description' => 'automatically subscribe to users who subscribed us'],
                 'subscription_policy' => ['type' => 'int',          'size' => 'tiny',      'default' => 0, 'description' => '0 = anybody can subscribe; 1 = require approval'],
                 'is_stream_private'   => ['type' => 'bool',         'default' => false,    'description' => 'whether to limit all notices to subscribers only'],
+                'notifications_seen'  => ['type' => 'int',          'description' => 'last activity when they looked at their notifications'],
                 'created'             => ['type' => 'datetime',     'not null' => true,    'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was created'],
                 'modified'            => ['type' => 'timestamp',    'not null' => true,    'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was modified'],
             ],

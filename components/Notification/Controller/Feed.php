@@ -36,6 +36,7 @@ namespace Component\Notification\Controller;
 
 use function App\Core\I18n\_m;
 use App\Core\DB;
+use App\Core\Event;
 use App\Util\Common;
 use Component\Collection\Util\Controller\FeedController;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,7 +53,11 @@ class Feed extends FeedController
      */
     public function notifications(Request $request): array
     {
-        $user  = Common::ensureLoggedIn();
+        $user = Common::ensureLoggedIn();
+        // Not when it's only to find out if there are any
+        if (!$request->isXmlHttpRequest()) {
+            Event::handle('NotificationsSeen', [$user->getId()]);
+        }
         $notes = $this->queryNotes(
             <<<'EOF'
                 note.id IN (
