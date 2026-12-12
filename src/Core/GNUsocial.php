@@ -68,6 +68,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Security as SSecurity;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
@@ -251,11 +252,21 @@ class GNUsocial implements EventSubscriberInterface
     public function onCommand(ConsoleCommandEvent $event): ConsoleCommandEvent
     {
         $this->initialize();
-        // There's no request to take these from, and what the queue worker sends to other servers includes URLs
+        $this->useSiteUrl();
+        // Otherwise the queue worker wouldn't know, for instance, of any protocol to federate notes with
+        Event::handle('InitializeModule');
+        return $event;
+    }
+
+    /**
+     * Without a request there's nowhere to take the host from, and what the queue worker sends to other servers
+     * includes URLs. Has to be done for each message, since Symfony resets this after handling each of them
+     */
+    public function useSiteUrl(): void
+    {
         if (!empty($server = Common::config('site', 'server'))) {
             $this->router->getContext()->setHost($server)->setScheme(Common::config('site', 'ssl') === 'never' ? 'http' : 'https');
         }
-        return $event;
     }
 
     /**
@@ -311,10 +322,11 @@ class GNUsocial implements EventSubscriberInterface
     {
         return [
             // After routing (32), but before the security firewall (8), which loads our users; modules only after that
-            KernelEvents::REQUEST => [['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
+            KernelEvents::REQUEST             => [['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
             // Before any other, as these need us initialized
-            KernelEvents::EXCEPTION => ['onKernelException', 255],
-            'console.command'     => 'onCommand',
+            KernelEvents::EXCEPTION           => ['onKernelException', 255],
+            'console.command'                 => 'onCommand',
+            WorkerMessageReceivedEvent::class => 'useSiteUrl',
         ];
     }
 }
