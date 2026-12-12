@@ -24,6 +24,9 @@ namespace App\Core;
 use InvalidArgumentException;
 use Symfony\Component\HttpClient\Exception\ClientException as HTTPClientException;
 use Symfony\Component\HttpClient\Exception\TransportException;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -46,7 +49,17 @@ abstract class HTTPClient
     private static ?HttpClientInterface $client;
     public static function setClient(HttpClientInterface $client)
     {
-        self::$client = $client;
+        // We fetch URLs given by remote servers and users, never let these reach the internal network
+        self::$client = new NoPrivateNetworkHttpClient($client);
+    }
+
+    /**
+     * The same client, for libraries that expect a PSR-18 one
+     */
+    public static function getPsr18Client(): Psr18Client
+    {
+        $factory = new Psr17Factory();
+        return new Psr18Client(self::$client->withOptions(['timeout' => 10, 'max_duration' => 20]), $factory, $factory);
     }
 
     public static function statusCodeIsOkay(int|ResponseInterface $status): bool

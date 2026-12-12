@@ -276,7 +276,7 @@ class Embed extends Plugin
     private function getEmbedLibMetadata(string $url): array
     {
         Log::info("Trying to find Embed data for {$url} with 'oscarotero/Embed'");
-        $embed                     = new LibEmbed();
+        $embed                     = new LibEmbed(new \Embed\Http\Crawler(HTTPClient::getPsr18Client()));
         $info                      = $embed->get($url);
         $metadata['title']         = $info->title;
         $metadata['description']   = $info->description;
