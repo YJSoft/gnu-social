@@ -36,11 +36,13 @@ use ActivityPhp\Type\AbstractObject;
 use App\Core\DB;
 use App\Entity\Activity as GSActivity;
 use App\Util\Exception\ClientException;
+use Component\Subscription\Entity\ActorSubscription;
 use Component\Subscription\Subscription;
 use Component\Subscription\Subscription as SubscriptionComponent;
 use DateTime;
 use InvalidArgumentException;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
+use Plugin\ActivityPub\Util\Explorer;
 
 /**
  * This class handles translation between JSON and ActivityPub Follows
@@ -62,7 +64,17 @@ class ActivityFollow extends Activity
         // Execute Subscribe
         $act = Subscription::subscribe($actor, $subscribed, 'ActivityPub');
         if (\is_null($act)) {
-            throw new ClientException('You are already subscribed to this actor.');
+            // The other server lost track of it, or of our answer. Keep the activity, under its new URI
+            $subscribed_id = \is_int($subscribed) ? $subscribed : $subscribed->getId();
+            $act           = DB::findBy(
+                GSActivity::class,
+                ['verb' => 'subscribe', 'actor_id' => $actor->getId(), 'object_type' => \App\Entity\Actor::schemaName(), 'object_id' => $subscribed_id],
+                order_by: ['id' => 'DESC'],
+                limit: 1,
+            )[0] ?? throw new ClientException('You are already subscribed to this actor.');
+            foreach (DB::findBy(ActivitypubActivity::class, ['activity_id' => $act->getId()]) as $previous) {
+                DB::remove($previous);
+            }
         }
         SubscriptionComponent::refreshSubscriptionCount($actor, $subscribed);
 
@@ -77,6 +89,23 @@ class ActivityFollow extends Activity
         return $ap_act;
     }
 
+    /**
+     * Undo a follow which we never got or stored under another URI. There may be nothing to do
+     */
+    protected static function handle_undo_unknown(\App\Entity\Actor $actor, AbstractObject $type_activity, AbstractObject $follow, ?ActivitypubActivity &$ap_act): void
+    {
+        $followed = Explorer::getOneFromUri($follow->get('object'), try_online: false);
+        $act      = DB::findBy(
+            GSActivity::class,
+            ['verb' => 'subscribe', 'actor_id' => $actor->getId(), 'object_type' => \App\Entity\Actor::schemaName(), 'object_id' => $followed->getId()],
+            order_by: ['id' => 'DESC'],
+            limit: 1,
+        )[0] ?? null;
+        if (!\is_null($act) && DB::count(ActorSubscription::class, ['subscriber_id' => $actor->getId(), 'subscribed_id' => $followed->getId()]) > 0) {
+            self::handle_undo($actor, $type_activity, $act, $ap_act);
+        }
+    }
+
     public static function handle_undo(\App\Entity\Actor $actor, AbstractObject $type_activity, GSActivity $type_object, ?ActivitypubActivity &$ap_act): ActivitypubActivity
     {
         // Execute Unsubscribe
@@ -84,6 +113,8 @@ class ActivityFollow extends Activity
         if (\is_null($act)) {
             throw new ClientException('You are already unsubscribed of this actor.');
         }
+        SubscriptionComponent::refreshSubscriptionCount($actor, $type_object->getObjectId());
+
         // Store ActivityPub Activity
         $ap_act = ActivitypubActivity::create([
             'activity_id'  => $act->getId(),

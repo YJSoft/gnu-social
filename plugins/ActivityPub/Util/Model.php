@@ -112,7 +112,7 @@ abstract class Model
     /**
      * Create an Entity from an ActivityStreams 2.0 JSON string
      */
-    abstract public static function fromJson(string|Type\AbstractObject $json, array $options = []): Entity;
+    abstract public static function fromJson(string|Type\AbstractObject $json, array $options = []): ?Entity;
 
     /**
      * Get a Type

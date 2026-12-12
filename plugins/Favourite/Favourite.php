@@ -291,6 +291,10 @@ class Favourite extends NoteHandlerPlugin
             $activity = self::favourNote($note_id, $actor->getId(), source: 'ActivityPub');
         } elseif ($type_activity->get('type') === 'Undo') {
             if ($type_object instanceof \ActivityPhp\Type\AbstractObject) {
+                // Anything else isn't ours to undo, and converting it would do it instead
+                if ($type_object->get('type') !== 'Like') {
+                    return Event::next;
+                }
                 $ap_prev_favourite_act = \Plugin\ActivityPub\Util\Model\Activity::fromJson($type_object);
                 $prev_favourite_act    = $ap_prev_favourite_act->getActivity();
                 if ($prev_favourite_act->getVerb() === 'favourite' && $prev_favourite_act->getObjectType() === 'note') {

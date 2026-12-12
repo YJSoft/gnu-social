@@ -65,6 +65,15 @@ class Inbox extends Controller
     }
 
     /**
+     * The inbox of one of our actors. As Controller::handle doesn't pass route parameters on, and
+     * the signature includes the path, we have to
+     */
+    public function actorInbox(Request $request, int $gsactor_id): TypeResponse
+    {
+        return $request->isMethod('POST') ? $this->onPost($request, $gsactor_id) : $this->onGet($request, $gsactor_id);
+    }
+
+    /**
      * Create an Inbox Handler to receive something from someone.
      */
     public function onPost(Request $request, ?int $gsactor_id = null): TypeResponse
@@ -80,8 +89,8 @@ class Inbox extends Controller
 
         if (!\is_null($gsactor_id)) {
             try {
-                $user = DB::findOneBy('local_user', ['id' => $gsactor_id]);
-                $path = Router::url('activitypub_actor_inbox', ['gsactor_id' => $user->getId()], type: Router::ABSOLUTE_PATH);
+                $owner = DB::findOneBy(Actor::class, ['id' => $gsactor_id, 'is_local' => true]); // Either a person or a group
+                $path  = Router::url('activitypub_actor_inbox', ['gsactor_id' => $owner->getId()], type: Router::ABSOLUTE_PATH);
             } catch (Exception $e) {
                 throw new ClientException(_m('No such actor.'), 404, previous: $e);
             }
@@ -173,7 +182,7 @@ class Inbox extends Controller
         // If it still failed despite profile update
         if ($verified !== 1) {
             Log::debug('ActivityPub Inbox: HTTP Signature: Invalid signature.');
-            return $error('Invalid signature.');
+            return $error('Invalid signature.', null, 401); // Unlike with 400, servers try again later
         }
 
         if ($actor->isPerson() && !$actor->canParticipate()) {

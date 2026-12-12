@@ -68,6 +68,8 @@ class Activity extends Model
      * Create an Entity from an ActivityStreams 2.0 JSON string
      * This will persist new GSActivities, GSObjects, and APActivity
      *
+     * @return null|ActivitypubActivity null if there's nothing to do for this type, such as when a follow of ours is accepted
+     *
      * @throws ClientExceptionInterface
      * @throws NoSuchActorException
      * @throws NotImplementedException
@@ -75,7 +77,7 @@ class Activity extends Model
      * @throws ServerExceptionInterface
      * @throws TransportExceptionInterface
      */
-    public static function fromJson(string|AbstractObject $json, array $options = []): ActivitypubActivity
+    public static function fromJson(string|AbstractObject $json, array $options = []): ?ActivitypubActivity
     {
         $type_activity = \is_string($json) ? self::jsonToType($json) : $json;
 
@@ -133,7 +135,7 @@ class Activity extends Model
         return $ap_act;
     }
 
-    private static function handle_core_activity(\App\Entity\Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): ActivitypubActivity
+    private static function handle_core_activity(\App\Entity\Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): ?ActivitypubActivity
     {
         $t = $type_activity->get('type');
         switch ($t) {
@@ -144,6 +146,11 @@ class Activity extends Model
                 ActivityFollow::handle_core_activity($actor, $type_activity, $type_object, $ap_act);
                 break;
             case 'Undo':
+                // One we don't know, such as a request cancelled before getting here
+                if ($type_object instanceof AbstractObject && $type_object->get('type') === 'Follow') {
+                    ActivityFollow::handle_undo_unknown($actor, $type_activity, $type_object, $ap_act);
+                    break;
+                }
                 $object_type = $type_object instanceof AbstractObject ? match ($type_object->get('type')) {
                     'Note' => \App\Entity\Note::class,
                     // no break

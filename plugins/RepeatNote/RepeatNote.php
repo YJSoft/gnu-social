@@ -382,6 +382,10 @@ class RepeatNote extends NoteHandlerPlugin
             $activity = self::repeatNote($note, $actor->getId(), source: 'ActivityPub');
         } elseif ($type_activity->get('type') === 'Undo') { // Undo Repeat
             if ($type_object instanceof \ActivityPhp\Type\AbstractObject) {
+                // Anything else isn't ours to undo, and converting it would do it instead
+                if ($type_object->get('type') !== 'Announce') {
+                    return Event::next;
+                }
                 $ap_prev_repeat_act = \Plugin\ActivityPub\Util\Model\Activity::fromJson($type_object);
                 $prev_repeat_act    = $ap_prev_repeat_act->getActivity();
                 if ($prev_repeat_act->getVerb() === 'repeat' && $prev_repeat_act->getObjectType() === 'note') {

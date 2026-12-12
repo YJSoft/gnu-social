@@ -149,12 +149,61 @@ class ActivityPub extends Plugin
         );
 
         DB::flush();
+        if (\is_null($ap_act)) {
+            return Event::stop; // Nothing to do for this type
+        }
+
+        $type = \is_string($type) ? Model::jsonToType($type) : $type;
+        if ($type->get('type') === 'Follow') {
+            self::acceptFollow($type, $ap_actor, $ap_act->getActivity());
+        }
+
         if (($att_targets = $ap_act->getAttentionTargets()) !== []) {
             if (Event::handle('ActivityPubNewNotification', [$actor, ($act = $ap_act->getActivity()), $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
                 Event::handle('NewNotification', [$actor, $act, $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{nickname}' => $actor->getId()])]);
             }
         }
 
+        return Event::stop;
+    }
+
+    /**
+     * Until we tell that the follow was accepted, the other server only considers it a request and doesn't
+     * show anything from us. Any follow is accepted, as subscribing doesn't need approval here
+     */
+    private static function acceptFollow(AbstractObject $follow, ActivitypubActor $follower, Activity $activity): void
+    {
+        $followed = Actor::getById($activity->getObjectId());
+        if (!$followed->getIsLocal()) {
+            return;
+        }
+        $accept = [
+            '@context' => 'https://www.w3.org/ns/activitystreams',
+            'id'       => "{$followed->getUri()}#accepts/follows/{$activity->getId()}",
+            'type'     => 'Accept',
+            'actor'    => $followed->getUri(),
+            'object'   => [
+                'id'     => $follow->get('id'),
+                'type'   => 'Follow',
+                'actor'  => $follower->getUri(),
+                'object' => $followed->getUri(),
+            ],
+        ];
+        Queue::enqueue(
+            payload: [$followed, json_encode($accept, \JSON_UNESCAPED_SLASHES), $follower->getInboxUri()],
+            queue: 'ActivitypubAccept',
+            priority: false,
+        );
+    }
+
+    /**
+     * If it can't be delivered this throws, so it's tried again later
+     *
+     * @param mixed[] $retry_args
+     */
+    public function onQueueActivitypubAccept(Actor $sender, string $accept, string $inbox, array &$retry_args): EventResult
+    {
+        self::postman($sender, $accept, $inbox);
         return Event::stop;
     }
 
@@ -175,7 +224,7 @@ class ActivityPub extends Plugin
         $r->connect(
             'activitypub_actor_inbox',
             '/actor/{gsactor_id<\d+>}/inbox.json',
-            [Inbox::class, 'handle'],
+            [Inbox::class, 'actorInbox'],
             options: ['format' => self::$accept_headers[0]],
         );
         $r->connect(
