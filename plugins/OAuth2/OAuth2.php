@@ -93,7 +93,7 @@ class OAuth2 extends Plugin
             new Repository\AccessToken,
             new Repository\Scope,
             privateKey: new CryptKey(keyPath: Common::config('oauth2', 'private_key'), passPhrase: Common::config('oauth2', 'private_key_password')),
-            encryptionKey: Common::config('oauth2', 'encryption_key') ?? hash_hmac('sha256', 'oauth2-encryption-key', $_ENV['APP_SECRET']),
+            encryptionKey: Common::config('oauth2', 'encryption_key') ?? Common::deriveKey('oauth2-encryption-key'),
             responseType: new ExpandedBearerTokenResponse(),
         );
 

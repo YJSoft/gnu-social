@@ -73,6 +73,21 @@ abstract class Common
         $plugins        = $config->has('plugins') ? $config->get('plugins') : [];
         self::$config   = array_merge_recursive($config->get('gnusocial'), ['components' => $components], ['plugins' => $plugins]);
         self::$defaults = $config->get('gnusocial_defaults');
+        if ($config->has('kernel.secret')) {
+            self::$secret = $config->get('kernel.secret');
+        }
+    }
+
+    private static string $secret = '';
+
+    /**
+     * A key that only this site knows, different for each $purpose
+     *
+     * The secret has to be taken from here, as it's not in the environment while handling requests, see Security::harden
+     */
+    public static function deriveKey(string $purpose): string
+    {
+        return hash_hmac('sha256', $purpose, self::$secret);
     }
 
     private static ?Request $request = null;

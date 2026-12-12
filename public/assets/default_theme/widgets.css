@@ -872,9 +872,28 @@ span.container-block {
     color: var(--muted);
 }
 
+.oauth2-actions {
+    margin-top: var(--space-4);
+}
+
 .oauth2-actions form > div[id] {
     display: flex;
     gap: var(--space-3);
+}
+
+.auth-card .oauth2-actions button.danger {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--foreground);
+}
+
+.page-section > p + form {
+    margin-top: var(--space-4);
+}
+
+#save_application_detailed_scopes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
 }
 
 .oauth2-code {

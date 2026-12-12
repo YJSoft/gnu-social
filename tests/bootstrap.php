@@ -61,6 +61,7 @@ $tmpConnection->close();
 global $GNUSOCIAL;
 // The same one that requests use, or everything would be registered twice
 $GNUSOCIAL = $container->get(GNUsocial::class);
+unset($_ENV['APP_SECRET']); // As App\Core\Security::harden does
 
 if ($is_new) {
     $em         = $container->get(EntityManagerInterface::class);
