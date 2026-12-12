@@ -51,6 +51,7 @@ use Exception;
 use InvalidArgumentException;
 use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
+use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Util\Explorer;
 use Plugin\ActivityPub\Util\Model;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
@@ -188,6 +189,12 @@ class Activity extends Model
                 break;
             case 'Announce':
                 ActivityAnnounce::handle_core_activity($actor, $type_activity, $type_object, $ap_act);
+                break;
+            case 'Update':
+                // The object is who we already knew, get what changed. Others can't ask for it
+                if ($type_object instanceof \App\Entity\Actor && !$actor->getIsLocal() && $type_object->getId() === $actor->getId()) {
+                    ActivitypubActor::refresh($actor->getId());
+                }
                 break;
             default:
                 Log::debug('ActivityPub: nothing to handle for type ' . $t);

@@ -73,7 +73,7 @@ class Actor extends Model
         'Group'        => GSActor::GROUP,
         'Organization' => GSActor::GROUP,
         'Application'  => GSActor::BOT,
-        'Service'      => null,
+        'Service'      => GSActor::BOT,
     ];
 
     /**
@@ -91,6 +91,7 @@ class Actor extends Model
 
         switch ($object->get('type')) {
             case 'Application':
+            case 'Service':
             case 'Person':
                 $roles = ActorLocalRoles::VISITOR; // Can view and send direct messages
                 // Keep what the operator decided for actors we already knew
@@ -99,13 +100,12 @@ class Actor extends Model
                 }
                 break;
             case 'Group':
-            case 'Organisation':
+            case 'Organization':
                 $roles = ActorLocalRoles::VISITOR; // Can send direct messages to other actors
                 if ($object->get('private')) {
                     $roles |= ActorLocalRoles::PRIVATE_GROUP;
                 }
                 break;
-            case 'Service':
             default:
                 $roles = ActorLocalRoles::NONE;
         }
@@ -146,6 +146,7 @@ class Actor extends Model
             'uri'              => $object->get('id'),
             'actor_id'         => $actor->getId(),
             'url'              => $object->get('url') ?? null,
+            'fields'           => self::fields(\is_string($json) ? json_decode($json, true) : $json->toArray()),
         ];
         if (isset($options['objects']['ActivitypubActor'])) {
             $ap_actor = ActivitypubActor::createOrUpdate($options['objects']['ActivitypubActor'], $ap_actor_map);
@@ -170,7 +171,10 @@ class Actor extends Model
         if ($object->has('icon') && !empty($object->get('icon'))) {
             try {
                 // Retrieve media
-                $get_response = HTTPClient::get($object->get('icon')->get('url'));
+                $icon         = $object->get('icon');
+                $icon         = \is_array($icon) ? ($icon[0] ?? $icon) : $icon; // Some servers send a list
+                $icon         = $icon instanceof AbstractObject ? $icon->toArray() : (array) $icon;
+                $get_response = HTTPClient::get($icon['url'] ?? throw new Exception('It has no URL'));
                 $media        = $get_response->getContent();
                 $mimetype     = $get_response->getHeaders()['content-type'][0] ?? null;
                 unset($get_response);
@@ -192,7 +196,7 @@ class Actor extends Model
                         DB::persist(\Component\Avatar\Entity\Avatar::create([
                             'actor_id'      => $actor->getId(),
                             'attachment_id' => $attachment->getId(),
-                            'title'         => $object->get('icon')->get('name') ?? null,
+                            'title'         => $icon['name'] ?? null,
                         ]));
 
                         Event::handle('AvatarUpdate', [$actor->getId()]);
@@ -215,6 +219,31 @@ class Actor extends Model
 
         Event::handle('ActivityPubCreateOrUpdateActor', [$object, &$actor, &$ap_actor]);
         return $ap_actor;
+    }
+
+    /**
+     * The additional information in the profile, such as links, as text. Other servers may send the values as HTML
+     *
+     * @param array<string, mixed> $document
+     */
+    private static function fields(array $document): ?string
+    {
+        $text   = fn (mixed $html): string => mb_substr(trim(html_entity_decode(strip_tags(\is_string($html) ? $html : ''), \ENT_QUOTES | \ENT_HTML5)), 0, 500);
+        $fields = [];
+        foreach (\is_array($document['attachment'] ?? null) ? $document['attachment'] : [] as $field) {
+            if (!\is_array($field) || ($field['type'] ?? null) !== 'PropertyValue' || ($name = $text($field['name'] ?? '')) === '') {
+                continue;
+            }
+            $new = ['name' => $name, 'value' => $text($field['value'] ?? '')];
+            if (preg_match('/<a\s[^>]*href=["\']([^"\']+)["\']/i', \is_string($field['value'] ?? null) ? $field['value'] : '', $match) && Common::isValidHttpUrl($href = html_entity_decode($match[1]))) {
+                $new['href'] = $href;
+            }
+            $fields[] = $new;
+            if (\count($fields) === 20) {
+                break;
+            }
+        }
+        return $fields === [] ? null : json_encode($fields, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     /**

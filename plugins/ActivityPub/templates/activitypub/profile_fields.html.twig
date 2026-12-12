@@ -1,0 +1,14 @@
+<dl class="profile-fields">
+    {% for field in fields %}
+        <div>
+            <dt>{{ field.name }}</dt>
+            <dd>
+                {%- if field.href is defined -%}
+                    <a href="{{ field.href }}" rel="nofollow noopener ugc">{{ field.value }}</a>
+                {%- else -%}
+                    {{ field.value }}
+                {%- endif -%}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>

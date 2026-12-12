@@ -518,6 +518,32 @@ span.container-block {
     white-space: pre-line;
 }
 
+.profile-fields {
+    display: none;
+    font-size: var(--text-sm);
+    margin: 0;
+}
+
+.profile-main .profile-fields {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.profile-fields > div {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.profile-fields dt {
+    color: var(--muted);
+}
+
+.profile-fields dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .profile-tags {
     display: flex;
     flex-wrap: wrap;

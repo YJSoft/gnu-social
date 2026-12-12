@@ -167,6 +167,39 @@ class ActivityPub extends Plugin
         return Event::stop;
     }
 
+    public function onQueueActivitypubRefreshActor(int $actor_id): EventResult
+    {
+        try {
+            ActivitypubActor::refresh($actor_id);
+        } catch (Exception $e) {
+            // It will be tried again when someone looks at the profile
+            Log::info("Could not update the profile of the actor {$actor_id}: {$e->getMessage()}");
+        }
+        return Event::stop;
+    }
+
+    /**
+     * Show what only remote profiles have
+     *
+     * @param array{actor: ?Actor} $vars
+     * @param string[]             $res
+     */
+    public function onAppendCardProfile(array $vars, array &$res): EventResult
+    {
+        $actor = $vars['actor'];
+        if (\is_null($actor) || $actor->getIsLocal()) {
+            return Event::next;
+        }
+        $ap_actor = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()], return_null: true);
+        if (!\is_null($ap_actor)) {
+            $ap_actor->refreshIfOld();
+            if (!\is_null($ap_actor->getFields())) {
+                $res['activitypub_fields'] = Formatting::twigRenderFile('activitypub/profile_fields.html.twig', ['fields' => json_decode($ap_actor->getFields(), true)]);
+            }
+        }
+        return Event::next;
+    }
+
     /**
      * Until we tell that the follow was accepted, the other server only considers it a request and doesn't
      * show anything from us. Any follow is accepted, as subscribing doesn't need approval here
