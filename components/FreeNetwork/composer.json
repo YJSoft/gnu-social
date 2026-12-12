@@ -1,5 +1,5 @@
 {
   "require": {
-    "pear/xml_xrd": "^0.3.1"
+    "pear/xml_xrd": "dev-main"
   }
 }

@@ -298,6 +298,12 @@ parameters:
     discovery:
       cors: true
 
+    webfinger:
+      owner: # who to contact about the site, as user@example.org. By default, the first operator
+
+    fix:
+      legacy_http: false # whether the site used http before, so others may still know it by that address
+
     feeds:
       entries_per_page: 32
       cached_replies: 8

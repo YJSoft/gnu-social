@@ -68,7 +68,7 @@ class Discovery
      */
     public function __construct()
     {
-        if (Event::handle('StartDiscoveryMethodRegistration', [$this])) {
+        if (Event::handle('StartDiscoveryMethodRegistration', [$this]) !== Event::stop) {
             Event::handle('EndDiscoveryMethodRegistration', [$this]);
         }
     }

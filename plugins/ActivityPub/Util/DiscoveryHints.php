@@ -47,7 +47,7 @@ namespace Plugin\ActivityPub\Util;
 // You should have received a copy of the GNU Affero General Public License
 // along with GNU social.  If not, see <http://www.gnu.org/licenses/>.
 use App\Core\Event;
-use XML_XRD;
+use XRD\Document as XRDDocument;
 
 /**
  * DiscoveryHints implementation for GNU social
@@ -60,11 +60,11 @@ class DiscoveryHints
     /**
      * Search the WebFinger XRD after an ActivityPub URI
      */
-    public static function fromXRD(XML_XRD $xrd): array
+    public static function fromXRD(XRDDocument $xrd): array
     {
         $hints = [];
 
-        if (Event::handle('StartDiscoveryHintsFromXRD', [$xrd, &$hints])) {
+        if (Event::handle('StartDiscoveryHintsFromXRD', [$xrd, &$hints]) !== Event::stop) {
             foreach ($xrd->links as $link) {
                 if ($link->rel === 'self' && $link->type === 'application/activity+json') {
                     $hints['activitypub'] = $link->href;

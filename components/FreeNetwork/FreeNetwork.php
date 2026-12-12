@@ -98,17 +98,17 @@ class FreeNetwork extends Component
         $m->connect('freenetwork_hostmeta', '.well-known/host-meta', [HostMeta::class, 'handle']);
         $m->connect(
             'freenetwork_hostmeta_format',
-            '.well-known/host-meta.:format',
+            '.well-known/host-meta.{format}',
             [HostMeta::class, 'handle'],
-            ['format' => '(xml|json)'],
+            param_reqs: ['format' => 'xml|json'],
         );
         // the resource GET parameter can be anywhere, so don't mention it here
         $m->connect('freenetwork_webfinger', '.well-known/webfinger', [Webfinger::class, 'handle']);
         $m->connect(
             'freenetwork_webfinger_format',
-            '.well-known/webfinger.:format',
+            '.well-known/webfinger.{format}',
             [Webfinger::class, 'handle'],
-            ['format' => '(xml|json)'],
+            param_reqs: ['format' => 'xml|json'],
         );
         $m->connect('freenetwork_ownerxrd', 'main/ownerxrd', [OwnerXrd::class, 'handle']);
         return Event::next;
@@ -164,7 +164,7 @@ class FreeNetwork extends Component
             if (\count($parts) === 2) {
                 [$nick, $domain] = $parts;
                 if ($domain !== Common::config('site', 'server')) {
-                    throw new ServerException(_m('Remote profiles not supported via WebFinger yet.'));
+                    throw new ClientException(_m('Remote profiles not supported via WebFinger yet.'), 404);
                 }
 
                 $nick              = Nickname::normalize(nickname: $nick, check_already_used: false, check_is_allowed: false);
@@ -188,7 +188,7 @@ class FreeNetwork extends Component
             return Event::stop; // We got our target, stop handler execution
         }
 
-        if (!\is_null($note = DB::findOneBy(Note::class, ['url' => $resource], return_null: true))) {
+        if (!\is_null($note = DB::findOneBy(Note::class, ['url' => $resource], return_null: true)) && $note->isVisibleTo(null)) {
             $target = new WebfingerResourceNote($note);
             return Event::stop; // We got our target, stop handler execution
         }
@@ -207,24 +207,6 @@ class FreeNetwork extends Component
             );
         }
 
-        return Event::next;
-    }
-
-    /**
-     * Add a link header for LRDD Discovery
-     *
-     * @param mixed $action
-     */
-    public function onStartShowHTML($action): EventResult
-    {
-        if ($action instanceof ShowstreamAction) {
-            $resource = $action->getTarget()->getUri();
-            $url      = common_local_url('webfinger') . '?resource=' . urlencode($resource);
-
-            foreach ([Discovery::JRD_MIMETYPE, Discovery::XRD_MIMETYPE] as $type) {
-                header('Link: <' . $url . '>; rel="' . Discovery::LRDD_REL . '"; type="' . $type . '"', false);
-            }
-        }
         return Event::next;
     }
 
@@ -262,7 +244,11 @@ class FreeNetwork extends Component
          *                                       -- RFC 7033 (WebFinger)
          *                            http://tools.ietf.org/html/rfc7033
          */
-        $mimeType = \count($mimeType) !== 0 ? array_pop($mimeType) : $vars['default_mimetype'];
+        $mimeType = match (Common::getRequest()?->attributes->get('format')) {
+            'xml'   => Discovery::XRD_MIMETYPE,
+            'json'  => Discovery::JRD_MIMETYPE,
+            default => \count($mimeType) !== 0 ? array_pop($mimeType) : $vars['default_mimetype'],
+        };
 
         $headers = [];
 

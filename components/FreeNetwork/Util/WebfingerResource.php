@@ -53,7 +53,7 @@ abstract class WebfingerResource
         // you've run HTTPS all the time!
         if (Common::config('fix', 'legacy_http')) {
             foreach ($aliases as $alias => $id) {
-                if (!mb_strtolower(parse_url($alias, \PHP_URL_SCHEME)) === 'https') {
+                if (mb_strtolower(parse_url($alias, \PHP_URL_SCHEME) ?? '') !== 'https') {
                     continue;
                 }
                 $aliases[preg_replace('/^https:/i', 'http:', $alias, 1)] = $id;

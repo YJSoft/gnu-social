@@ -61,7 +61,7 @@ class WebfingerResourceActor extends WebFingerResource
     {
         $acct = null;
 
-        if (Event::handle('StartWebFingerReconstruction', [$this->object, &$acct])) {
+        if (Event::handle('StartWebFingerReconstruction', [$this->object, &$acct]) !== Event::stop) {
             // The address of remote actors may have a different host than their URI
             $addr = $this->object->getIsLocal() ? null : FreeNetworkActorProtocol::getByPK(['actor_id' => $this->object->getId()])?->getAddr();
             if (!\is_null($addr)) {
@@ -81,7 +81,7 @@ class WebfingerResourceActor extends WebFingerResource
 
     public function updateXRD(XRDDocument $xrd)
     {
-        if (Event::handle('StartWebFingerProfileLinks', [$xrd, $this->object])) {
+        if (Event::handle('StartWebFingerProfileLinks', [$xrd, $this->object]) !== Event::stop) {
 
             // Profile page, can give more metadata from Link header or HTML parsing
             $xrd->links[] = new XRDLink(

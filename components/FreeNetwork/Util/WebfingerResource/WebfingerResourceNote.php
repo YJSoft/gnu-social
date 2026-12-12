@@ -7,9 +7,8 @@ namespace Component\FreeNetwork\Util\WebfingerResource;
 use App\Core\Event;
 use App\Entity\Note;
 use Component\FreeNetwork\Util\WebfingerResource;
-use PharIo\Manifest\InvalidUrlException;
-use XML_XRD;
-use XML_XRD_Element_Link;
+use XRD\Document as XRDDocument;
+use XRD\Element\Link as XRDLink;
 
 /**
  * WebFinger resource for Note objects
@@ -30,43 +29,19 @@ class WebfingerResourceNote extends WebfingerResource
         parent::__construct($object);
     }
 
+    public function getAliases(): array
+    {
+        return [$this->object->getUrl()];
+    }
+
     /**
      * Update given XRD with self's data
      */
     public function updateXRD(XRDDocument $xrd)
     {
-        if (Event::handle('StartWebFingerNoticeLinks', [$xrd, $this->object])) {
-            if ($this->object->isLocal()) {
-                $xrd->links[] = new XML_XRD_Element_Link(
-                    'alternate',
-                    common_local_url(
-                        'ApiStatusesShow',
-                        ['id'        => $this->object->id,
-                            'format' => 'atom', ],
-                    ),
-                    'application/atom+xml',
-                );
-
-                $xrd->links[] = new XML_XRD_Element_Link(
-                    'alternate',
-                    common_local_url(
-                        'ApiStatusesShow',
-                        ['id'        => $this->object->id,
-                            'format' => 'json', ],
-                    ),
-                    'application/json',
-                );
-            } else {
-                try {
-                    $xrd->links[] = new XML_XRD_Element_Link(
-                        'alternate',
-                        $this->object->getUrl(),
-                        'text/html',
-                    );
-                } catch (InvalidUrlException $e) {
-                    // don't do a fallback in webfinger
-                }
-            }
+        if (Event::handle('StartWebFingerNoticeLinks', [$xrd, $this->object]) !== Event::stop) {
+            $xrd->links[] = new XRDLink('alternate', $this->object->getUrl(), 'text/html');
+            $xrd->links[] = new XRDLink('self', $this->object->getUrl(), 'application/activity+json');
             Event::handle('EndWebFingerNoticeLinks', [$xrd, $this->object]);
         }
     }

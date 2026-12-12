@@ -72,7 +72,7 @@ class LrddMethodLinkHtml extends LRDDMethod
         preg_match_all('/<link\s[^>]*>/i', $head_html, $link_matches);
 
         foreach ($link_matches[0] as $link_html) {
-            $link_url  = null;
+            $link_uri  = null;
             $link_rel  = null;
             $link_type = null;
 

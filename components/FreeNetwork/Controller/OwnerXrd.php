@@ -27,37 +27,46 @@ namespace Component\FreeNetwork\Controller;
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 
-use App\Entity\LocalUser;
+use App\Core\DB;
+use function App\Core\I18n\_m;
+use App\Core\ActorLocalRoles;
+use App\Entity\Actor;
 use App\Util\Common;
+use App\Util\Exception\ClientException;
 use Component\FreeNetwork\Util\Discovery;
+use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceActor;
 use Component\FreeNetwork\Util\XrdController;
 use Symfony\Component\HttpFoundation\Request;
 
 class OwnerXrd extends XrdController
 {
     protected string $default_mimetype = Discovery::XRD_MIMETYPE;
+    private ?Actor $owner              = null;
 
+    /**
+     * Who to contact about this site: the one in the configuration, or otherwise the first operator
+     */
     public function handle(Request $request): array
     {
-        $user = LocalUser::siteOwner();
-
-        $nick           = common_canonical_nickname($user->nickname);
-        $this->resource = 'acct:' . $nick . '@' . Common::config('site', 'server');
-
-        // We have now set $args['resource'] to the configured value, since
-        // only this local site configuration knows who the owner is!
+        if (empty(Common::config('webfinger', 'owner'))) {
+            $this->owner = DB::dql(
+                'SELECT a FROM \App\Entity\Actor a WHERE a.is_local = true AND BIT_AND(a.roles, :operator) <> 0 ORDER BY a.id ASC',
+                ['operator' => ActorLocalRoles::OPERATOR],
+                options: ['limit' => 1],
+            ) ?? throw new ClientException(_m('This site has no owner'), 404);
+        }
         return parent::handle($request);
     }
 
     protected function setXRD(): void
     {
-        // Check to see if a $config['webfinger']['owner'] has been set
-        // and then make sure 'subject' is set to that primary identity.
-        if (!empty($owner = Common::config('webfinger', 'owner'))) {
-            $this->xrd->aliases[] = $this->xrd->subject;
-            $this->xrd->subject   = Discovery::normalize($owner);
-        } else {
-            $this->xrd->subject = $this->resource;
+        if (\is_null($this->owner)) {
+            $this->xrd->subject = Discovery::normalize(Common::config('webfinger', 'owner'));
+            return;
         }
+        $resource           = new WebfingerResourceActor($this->owner);
+        $this->xrd->subject = $resource->reconstructAcct();
+        $this->xrd->aliases = $resource->getAliases();
+        $resource->updateXRD($this->xrd);
     }
 }

@@ -66,6 +66,31 @@ class FederationTest extends GNUsocialTestCase
         }
     }
 
+    public function testDiscovery()
+    {
+        $client = static::createClient();
+        $server = Common::config('site', 'server');
+        $get    = function (string $url, int $status, ?string $type = null) use ($client): string {
+            $client->request('GET', $url);
+            static::assertResponseStatusCodeSame($status, $url);
+            if (!\is_null($type)) {
+                static::assertResponseHeaderSame('content-type', "application/{$type}", $url);
+            }
+            return stripslashes($client->getResponse()->getContent());
+        };
+        $get('/.well-known/webfinger', 400);
+        $get('/.well-known/webfinger?resource=acct:someone@elsewhere.example.org', 404);
+        static::assertStringContainsString('template="http', $get('/.well-known/host-meta', 200, 'xrd+xml'));
+        static::assertStringContainsString('"template":"http', $get('/.well-known/host-meta.json', 200, 'jrd+json'));
+        static::assertStringContainsString("<Subject>acct:some_user@{$server}</Subject>", $get("/.well-known/webfinger.xml?resource=acct:some_user@{$server}", 200, 'xrd+xml'));
+        static::assertStringContainsString("<Subject>acct:admin@{$server}</Subject>", $get('/main/ownerxrd', 200, 'xrd+xml'));
+
+        [, $note] = Posting::storeLocalNote(self::author(), 'discover me', 'text/plain', locale: 'en');
+        static::assertStringContainsString($note->getUrl(), $get('/.well-known/webfinger?resource=' . urlencode($note->getUrl()), 200, 'jrd+json'));
+        [, $private] = Posting::storeLocalNote(self::author(), 'not me', 'text/plain', locale: 'en', scope: VisibilityScope::MESSAGE);
+        $get('/.well-known/webfinger?resource=' . urlencode($private->getUrl()), 404);
+    }
+
     public function testMentionsOfNobody()
     {
         static::bootKernel();

@@ -44,11 +44,10 @@ class Webfinger extends XrdController
 
     public function handle(Request $request): array
     {
-        // throws exception if resource is empty
-        $this->resource = Discovery::normalize($this->string('resource'));
+        $this->resource = Discovery::normalize($this->string('resource') ?: throw new ClientException(_m('The resource parameter is required')));
 
         try {
-            if (Event::handle('StartGetWebFingerResource', [$this->resource, &$this->target, $this->params()])) {
+            if (Event::handle('StartGetWebFingerResource', [$this->resource, &$this->target, $this->params()]) !== Event::stop) {
                 Event::handle('EndGetWebFingerResource', [$this->resource, &$this->target, $this->params()]);
             }
         } catch (NoSuchActorException $e) {
