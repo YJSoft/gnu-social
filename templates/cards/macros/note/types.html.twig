@@ -80,11 +80,12 @@
 
 {# args: { 'type': { 'page_full' }, 'note': note, ?'replies': { note, ?replies }, ?'extra': { 'foo': bar } #}
 {% macro page_full(args) %}
-    TODO
+    {# Pages have no appearance of their own in the default theme #}
+    {{ _self.vanilla_full(args) }}
 {% endmacro page_full %}
 
 
 {# args: { 'type': { 'page_compact' }, 'note': note, ?'extra': { 'foo': bar } } #}
 {% macro page_compact(args) %}
-    TODO
+    {{ _self.vanilla_compact(args) }}
 {% endmacro page_compact %}
