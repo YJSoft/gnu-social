@@ -1,6 +1,14 @@
 [book]
+description = "An overview of the design motifs and the design language used. Useful for creating new plugins and as a basis for new themes."
 authors = ["Diogo Peralta Cordeiro", "Eliseu Amaro", "Hugo Sales"]
 language = "en"
-multilingual = false
 src = "src"
 title = "GNU social for Designers"
+
+[output.html]
+site-url = "/gnu-social/designer/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/designer/{path}"
+
+[build]
+create-missing = false

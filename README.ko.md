@@ -83,6 +83,7 @@ php bin/console app:user --create=admin@example.net --operator administrator
 ```
 
 다른 서버가 도메인으로 사용자를 식별하므로 도메인은 나중에 바꿀 수 없습니다. 단계별 설명은 아래 문서에 있습니다(영어).
+[yjsoft.github.io/gnu-social](https://yjsoft.github.io/gnu-social/)에서도 볼 수 있습니다.
 
 | | |
 | --- | --- |

@@ -1,14 +1,17 @@
 [book]
+description = "The Modules system and architecture, the plugin development process and the internals of GNU social, for those looking forward to make the most advanced contributions."
 authors = ["Diogo Peralta Cordeiro", "Hugo Sales"]
 language = "en"
-multilingual = false
 src = "src"
 title = "GNU social for Developers"
 
 [output.html]
+site-url = "/gnu-social/developer/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/developer/{path}"
 mathjax-support = true
 
-[output.html.playpen]
+[output.html.playground]
 copy-js = true
 
 [output.html.search]
@@ -19,3 +22,6 @@ boost-hierarchy = 2
 boost-paragraph = 1
 expand = true
 heading-split-level = 2
+
+[build]
+create-missing = false

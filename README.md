@@ -85,7 +85,8 @@ bin/install_plugins.sh
 php bin/console app:user --create=admin@example.net --operator administrator
 ```
 
-The domain can't be changed later, since other servers identify people by it. These explain each step:
+The domain can't be changed later, since other servers identify people by it. These explain each step, and are also in
+[yjsoft.github.io/gnu-social](https://yjsoft.github.io/gnu-social/):
 
 | | |
 | --- | --- |

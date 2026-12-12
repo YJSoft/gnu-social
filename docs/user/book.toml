@@ -1,6 +1,14 @@
 [book]
+description = "The various common use cases, the possibilities regarding customization and the existing functionalities."
 authors = ["Thomas Karpiniec", "Diogo Peralta Cordeiro", "Hugo Sales", "Eliseu Amaro"]
 language = "en"
-multilingual = false
 src = "src"
 title = "GNU social for Users"
+
+[output.html]
+site-url = "/gnu-social/user/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/user/{path}"
+
+[build]
+create-missing = false

@@ -1,6 +1,14 @@
 [book]
+description = "The step by step of how to install and maintain a GNU social instance, be it as a node of The Free Network or as an intranet social network in a company setting."
 authors = ["Thomas Karpiniec", "Diogo Peralta Cordeiro", "Hugo Sales"]
 language = "en"
-multilingual = false
 src = "src"
 title = "GNU social for System Administrators"
+
+[output.html]
+site-url = "/gnu-social/administrator/"
+git-repository-url = "https://github.com/YJSoft/gnu-social"
+edit-url-template = "https://github.com/YJSoft/gnu-social/edit/v3/docs/administrator/{path}"
+
+[build]
+create-missing = false
