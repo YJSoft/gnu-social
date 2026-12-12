@@ -31,7 +31,7 @@ class Tag extends Controller
             if (!\is_null($locale = $this->string('locale'))) {
                 $query_args['language_id'] = Language::getByLocale($locale)->getId();
             } else {
-                $query_args['language_id'] = Common::actor()->getTopLanguage()->getId();
+                $query_args['language_id'] = Common::currentLanguage()->getId();
             }
         }
 
