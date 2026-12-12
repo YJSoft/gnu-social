@@ -173,13 +173,16 @@ class GSFile
     public static function sendFile(string $filepath, string $mimetype, ?string $output_filename, string $disposition = 'inline'): Response
     {
         if (is_file($filepath)) {
-            $response = new BinaryFileResponse(
+            $output_filename = str_replace(['/', '\\'], '_', $output_filename ?? (_m('Untitled attachment') . '.' . MimeTypes::getDefault()->getExtensions($mimetype)[0]));
+            // For clients which don't support names in UTF-8, which are sent too
+            $ascii_filename = preg_replace('/[^\x20-\x24\x26-\x7e]+/', '_', $output_filename);
+            $response       = new BinaryFileResponse(
                 $filepath,
                 Response::HTTP_OK,
                 [
                     'Content-Description' => 'File Transfer',
                     'Content-Type'        => $mimetype,
-                    'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $output_filename ?? _m('Untitled attachment') . '.' . MimeTypes::getDefault()->getExtensions($mimetype)[0]),
+                    'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $output_filename, $ascii_filename),
                     'Cache-Control'       => 'public',
                 ],
                 public: true,
