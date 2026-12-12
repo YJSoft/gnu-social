@@ -178,6 +178,10 @@ response, body = get(thumbnail.group(1).replace('&amp;', '&'))
 check('The photo has a thumbnail, so libvips works', response.status == 200 and response.headers['Content-Type'] == 'image/webp' and len(body) > 100, f'{response.status} {response.headers}\n{body[:2000]}')
 
 if options.streaming:
+    for _ in range(30): # It may start after the rest
+        if get('/api/v1/streaming/health')[0].status == 200:
+            break
+        time.sleep(2)
     _, body = page('/api/v1/streaming/health')
     check('Streaming works', body.strip() == 'OK', body)
 

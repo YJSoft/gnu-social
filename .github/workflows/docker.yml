@@ -106,8 +106,8 @@ jobs:
           printf 'services:\n  caddy:\n    profiles: [disabled]\n  web:\n    ports: ["127.0.0.1:8080:80"]\n' > compose.override.yaml
           docker compose up -d --wait --wait-timeout 300
           if docker compose ps | grep caddy; then exit 1; fi
-          curl -sSf -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/feed/public > page.html
-          grep -q 'GNU social' page.html
+          curl -sSf -H 'Host: localhost' -H 'X-Forwarded-Proto: https' -D - http://127.0.0.1:8080/feed/public > page.html
+          grep -q '^HTTP/1.1 200' page.html && grep -q 'stylesheet' page.html || { head -c 3000 page.html; exit 1; }
       - run: docker compose --project-directory ~/social ps --all; docker compose --project-directory ~/social logs
         if: failure()
       - uses: docker/login-action@v4
