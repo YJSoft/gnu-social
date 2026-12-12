@@ -421,7 +421,7 @@ This is for configuring out-going email.
 nickname
 -------------------------------------------------------------------------------
 
-* `blacklist` (array, default ['doc', 'main', 'avatar', 'theme']): an array of strings for
+* `blacklisted` (array, default ['doc', 'main', 'avatar', 'theme']): an array of strings for
     usernames that may not be registered. You may want to add others if you have other
     software installed in a subdirectory of GNU social or if you just don't want certain
     words used as usernames.

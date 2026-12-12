@@ -38,7 +38,7 @@ class NicknameTest extends GNUsocialTestCase
     public function testNormalize()
     {
         static::bootKernel();
-        Common::setConfig('nickname', 'blacklist', ['this_nickname_is_reserved'], transient: true);
+        Common::setConfig('nickname', 'blacklisted', ['this_nickname_is_reserved'], transient: true);
 
         static::assertThrows(NicknameTooLongException::class, fn () => Nickname::normalize(str_repeat('longstring-', 128), check_already_used: false));
         static::assertThrows(NicknameInvalidException::class, fn () => Nickname::normalize('null\0', check_already_used: false));
@@ -69,12 +69,12 @@ class NicknameTest extends GNUsocialTestCase
     public function testIsReserved()
     {
         static::bootKernel();
-        Common::setConfig('nickname', 'blacklist', ['this_nickname_is_reserved'], transient: true);
+        Common::setConfig('nickname', 'blacklisted', ['this_nickname_is_reserved'], transient: true);
 
         static::assertTrue(Nickname::isBlacklisted('this_nickname_is_reserved'));
         static::assertFalse(Nickname::isBlacklisted('this_nickname_is_not_reserved'));
 
-        Common::setConfig('nickname', 'blacklist', [], transient: true);
+        Common::setConfig('nickname', 'blacklisted', [], transient: true);
         static::assertFalse(Nickname::isBlacklisted('this_nickname_is_reserved'));
     }
 }

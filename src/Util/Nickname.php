@@ -244,7 +244,7 @@ class Nickname
      */
     public static function isBlacklisted(string $nickname): bool
     {
-        $reserved = Common::config('nickname', 'blacklist');
+        $reserved = Common::config('nickname', 'blacklisted');
         if (empty($reserved)) {
             return false;
         }
