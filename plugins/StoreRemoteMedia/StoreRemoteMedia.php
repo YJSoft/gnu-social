@@ -20,6 +20,9 @@ declare(strict_types = 1);
 
 namespace Plugin\StoreRemoteMedia;
 
+use App\Util\Exception\ClientException;
+use Component\Link\Link as LinkComponent;
+
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\GSFile;
@@ -63,18 +66,6 @@ class StoreRemoteMedia extends Plugin
         return '3.0.0';
     }
 
-    /**
-     *  Settings which can be set in social.local.yaml
-     *  WARNING, these are _regexps_ (slashes added later). Always escape your dots and end ('$') your strings
-     */
-    public bool $check_whitelist   = false;
-    public bool $check_blacklist   = false;
-    public array $domain_whitelist = [
-        // hostname
-        '.*', // Default to allowing any host
-    ];
-    public array $domain_blacklist = [];
-
     // Whether to maintain a copy of the original media or only a thumbnail of it
     private function getStoreOriginal(): bool
     {
@@ -104,7 +95,7 @@ class StoreRemoteMedia extends Plugin
         }
 
         // Is this URL trusted?
-        if (!$this->allowedLink($link->getUrl())) {
+        if (!LinkComponent::isAllowedDomain($link->getUrl(), 'plugin_store_remote_media')) {
             Log::info("Blocked URL ({$link->getUrl()}) in StoreRemoteMedia->onNewLinkFromNote.");
             return Event::next;
         }
@@ -119,10 +110,7 @@ class StoreRemoteMedia extends Plugin
         // XXX: Maybe it would be interesting to have retroactive application of $this->getOriginal here
         if (!\is_null($attachment_to_link)) {
             // Relate the note with the existing attachment
-            DB::persist(AttachmentToNote::create([
-                'attachment_id' => $attachment_to_link->getAttachmentId(),
-                'note_id'       => $note->getId(),
-            ]));
+            $this->attachToNote($attachment_to_link->getAttachmentId(), $note, self::getTitle($link->getUrl(), []));
             DB::flush();
             return Event::stop;
         } else {
@@ -135,6 +123,11 @@ class StoreRemoteMedia extends Plugin
                 return Event::next;
             }
 
+            if (!$this->isAllowedMimetype($headers['content-type'][0] ?? null)) {
+                Log::debug("Not downloading {$link->getUrl()} in StoreRemoteMedia->onNewLinkFromNote, due to its type: " . ($headers['content-type'][0] ?? 'unknown'));
+                return Event::next;
+            }
+
             // Does it respect the file quota?
             $file_size = $headers['content-length'][0] ?? null;
             $max_size  = $this->getMaxFileSize();
@@ -144,19 +137,23 @@ class StoreRemoteMedia extends Plugin
             }
 
             // Retrieve media
-            $get_response = HTTPClient::get($link->getUrl());
-            $media        = $get_response->getContent();
-            $mimetype     = $get_response->getHeaders()['content-type'][0] ?? null;
-            unset($get_response);
-
-            // TODO: Add functionality to specify allowed content types to retrieve here
+            try {
+                $get_response = HTTPClient::get($link->getUrl());
+                $media        = $get_response->getContent();
+                $headers      = $get_response->getHeaders();
+                $mimetype     = isset($headers['content-type'][0]) ? GSFile::mimetypeBare($headers['content-type'][0]) : null;
+                unset($get_response);
+            } catch (ClientExceptionInterface|RedirectionExceptionInterface|ServerExceptionInterface|TransportExceptionInterface $e) {
+                Log::info("Failed to download {$link->getUrl()} in StoreRemoteMedia->onNewLinkFromNote: {$e->getMessage()}");
+                return Event::next;
+            }
 
             // Ensure we still want to handle it
             if ($mimetype != $link->getMimetype()) {
                 $link->setMimetype($mimetype);
                 DB::persist($link);
                 DB::flush();
-                if ($link->getMimetypeMajor() === 'text') {
+                if (!$this->isAllowedMimetype($mimetype)) {
                     return Event::next;
                 }
             }
@@ -166,26 +163,27 @@ class StoreRemoteMedia extends Plugin
                 // Create an attachment for this
                 $temp_file = new TemporaryFile();
                 $temp_file->write($media);
-                $attachment = GSFile::storeFileAsAttachment($temp_file);
+                try {
+                    $attachment = GSFile::storeFileAsAttachment($temp_file);
+                } catch (ClientException $e) {
+                    Log::info("Not storing {$link->getUrl()} in StoreRemoteMedia->onNewLinkFromNote: {$e->getMessage()}");
+                    return Event::next;
+                }
 
                 // Relate the link with the attachment
-                // TODO: Create a function that gets the title from content disposition or URL when such header isn't available
                 DB::persist(AttachmentToLink::create([
                     'link_id'       => $link->getId(),
                     'attachment_id' => $attachment->getId(),
                 ]));
 
                 // Relate the note with the attachment
-                DB::persist(AttachmentToNote::create([
-                    'attachment_id' => $attachment->getId(),
-                    'note_id'       => $note->getId(),
-                ]));
+                $this->attachToNote($attachment->getId(), $note, self::getTitle($link->getUrl(), $headers));
 
                 DB::flush();
 
                 // Should we create a thumb and delete the original file?
                 if (!$this->getStoreOriginal()) {
-                    $thumbnail = AttachmentThumbnail::getOrCreate(
+                    AttachmentThumbnail::getOrCreate(
                         attachment: $attachment,
                         size: 'medium',
                         crop: $this->getSmartCrop(),
@@ -198,35 +196,43 @@ class StoreRemoteMedia extends Plugin
         }
     }
 
-    /**
-     * @return bool true if allowed by the lists, false otherwise
-     */
-    private function allowedLink(string $url): bool
+    private function isAllowedMimetype(?string $mimetype): bool
     {
-        $passed_whitelist = !$this->check_whitelist;
-        $passed_blacklist = !$this->check_blacklist;
-
-        if ($this->check_whitelist) {
-            $passed_whitelist = false; // don't trust be default
-            $host             = parse_url($url, \PHP_URL_HOST);
-            foreach ($this->domain_whitelist as $regex => $provider) {
-                if (preg_match("/{$regex}/", $host)) {
-                    $passed_whitelist = true; // we trust this source
-                }
-            }
+        if (\is_null($mimetype)) {
+            return false;
         }
+        $allowed = Common::config('plugin_store_remote_media', 'allowed_mimetypes');
+        return \in_array(GSFile::mimetypeBare($mimetype), $allowed) || \in_array(GSFile::mimetypeMajor($mimetype), $allowed);
+    }
 
-        if ($this->check_blacklist) {
-            // assume it passed by default
-            $host = parse_url($url, \PHP_URL_HOST);
-            foreach ($this->domain_blacklist as $regex => $provider) {
-                if (preg_match("/{$regex}/", $host)) {
-                    $passed_blacklist = false; // we blocked this source
-                }
-            }
+    /**
+     * The name the remote server gave to the file, or otherwise the one in the URL
+     *
+     * @param array<string, string[]> $headers
+     */
+    public static function getTitle(string $url, array $headers): ?string
+    {
+        $disposition = $headers['content-disposition'][0] ?? '';
+        $title       = null;
+        if (preg_match("/;\\s*filename\\*\\s*=\\s*UTF-8'[^']*'([^;\\s]+)/i", $disposition, $matches)) {
+            $title = rawurldecode($matches[1]);
+        } elseif (preg_match('/;\s*filename\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\s]+))/i', $disposition, $matches)) {
+            $title = $matches[2] ?? stripslashes($matches[1]);
         }
+        if (\is_null($title) || !mb_check_encoding($title, 'UTF-8') || trim(basename($title)) === '') {
+            $title = rawurldecode(parse_url($url, \PHP_URL_PATH) ?: '');
+        }
+        // Never trust it to be just a name
+        $title = trim(preg_replace('/[[:cntrl:]]/u', '', basename(str_replace('\\', '/', mb_scrub($title)))));
+        return $title === '' ? null : mb_substr($title, 0, 191);
+    }
 
-        return $passed_whitelist && $passed_blacklist;
+    private function attachToNote(int $attachment_id, Note $note, ?string $title): void
+    {
+        $key = ['attachment_id' => $attachment_id, 'note_id' => $note->getId()];
+        if (DB::count(AttachmentToNote::class, $key) === 0) {
+            DB::persist(AttachmentToNote::create([...$key, 'title' => $title]));
+        }
     }
 
     /**
