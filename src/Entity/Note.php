@@ -572,7 +572,7 @@ class Note extends Entity
                 'note_is_local_created_actor_idx' => ['is_local', 'created', 'actor_id'],
                 'note_reply_to_idx'               => ['reply_to'],
             ],
-            'fulltext indexes' => ['notice_fulltext_idx' => ['content']], // TODO make this configurable
+            'fulltext indexes' => ['notice_fulltext_idx' => ['content']],
         ];
     }
 }

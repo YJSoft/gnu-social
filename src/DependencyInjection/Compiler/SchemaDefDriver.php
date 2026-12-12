@@ -36,7 +36,6 @@ namespace App\DependencyInjection\Compiler;
 use Doctrine\ORM\Mapping\ClassMetadataInfo;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\Mapping\Driver\StaticPHPDriver;
-use Exception;
 use Functional as F;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -119,95 +118,52 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
                 }
             }
 
-            // @phpstan-ignore-next-line
-            if (false && $opts['foreign key'] ?? false) {
-                // @codeCoverageIgnoreStart
-                // TODO: Get foreign keys working
-                foreach (['target', 'multiplicity'] as $f) {
-                    if (!isset($opts[$f])) {
-                        throw new Exception("{$class_name}.{$name} doesn't have the required field `{$f}`");
-                    }
-                }
+            // The `foreign key`, `target` and `multiplicity` keys only document the relations: entities hold IDs, not
+            // other entities, so there are no Doctrine associations and thus no constraints in the database
 
-                // See Doctrine\ORM\Mapping::associationMappings
+            // Convert old to new types
+            // For ints, prepend the size (smallint)
+            // The size field doesn't exist otherwise
+            $type    = self::types[($opts['size'] ?? '') . $opts['type']];
+            $default = $opts['default'] ?? null;
 
-                // TODO still need to map nullability, comment, fk name and such, but
-                // the interface doesn't seem to support it currently
-                [$target_entity, $target_field] = explode('.', $opts['target']);
-                $map                            = [
-                    'fieldName'    => $name,
-                    'targetEntity' => $target_entity,
-                    'joinColumns'  => [[
-                        'name'                 => $name,
-                        'referencedColumnName' => $target_field,
-                    ]],
-                    'id'     => \in_array($name, $schema['primary key']),
-                    'unique' => $unique,
-                ];
+            $field = [
+                // boolean, optional
+                'id' => \in_array($name, $schema['primary key']),
+                // string
+                'fieldName' => $name,
+                // string
+                'type' => $type,
+                // string, optional
+                'unique' => $unique,
+                // String length, ignored if not a string
+                // int, optional
+                'length' => $opts['length'] ?? null,
+                // boolean, optional
+                'nullable' => !($opts['not null'] ?? false),
+                // Numeric precision and scale, ignored if not a number
+                // integer, optional
+                'precision' => $opts['precision'] ?? null,
+                // integer, optional
+                'scale'   => $opts['scale'] ?? null,
+                'options' => [
+                    'comment'  => $opts['description'] ?? null,
+                    'default'  => $default,
+                    'unsigned' => $opts['unsigned'] ?? null,
+                    // bool, optional
+                    'fixed' => $opts['type'] === 'char',
+                    // 'collation' => string, unused
+                    // 'check', unused
+                ],
+                // 'columnDefinition', unused
+            ];
+            // The optional feilds from earlier were populated with null, remove them
+            $field            = array_filter($field, F\not('is_null'));
+            $field['options'] = array_filter($field['options'], F\not('is_null'));
 
-                switch ($opts['multiplicity']) {
-                    case 'one to one':
-                        $metadata->mapOneToOne($map);
-                        break;
-                    case 'many to one':
-                        $metadata->mapManyToOne($map);
-                        break;
-                    case 'one to many':
-                        $map['mappedBy'] = $target_field;
-                        $metadata->mapOneToMany($map);
-                        break;
-                    case 'many to many':
-                        $metadata->mapManyToMany($map);
-                        break;
-                    default:
-                        throw new Exception("Invalid multiplicity specified: '${opts['multiplicity']}' in class: {$class_name}");
-                }
-            // @codeCoverageIgnoreEnd
-            } else {
-                // Convert old to new types
-                // For ints, prepend the size (smallint)
-                // The size field doesn't exist otherwise
-                $type    = self::types[($opts['size'] ?? '') . $opts['type']];
-                $default = $opts['default'] ?? null;
-
-                $field = [
-                    // boolean, optional
-                    'id' => \in_array($name, $schema['primary key']),
-                    // string
-                    'fieldName' => $name,
-                    // string
-                    'type' => $type,
-                    // string, optional
-                    'unique' => $unique,
-                    // String length, ignored if not a string
-                    // int, optional
-                    'length' => $opts['length'] ?? null,
-                    // boolean, optional
-                    'nullable' => !($opts['not null'] ?? false),
-                    // Numeric precision and scale, ignored if not a number
-                    // integer, optional
-                    'precision' => $opts['precision'] ?? null,
-                    // integer, optional
-                    'scale'   => $opts['scale'] ?? null,
-                    'options' => [
-                        'comment'  => $opts['description'] ?? null,
-                        'default'  => $default,
-                        'unsigned' => $opts['unsigned'] ?? null,
-                        // bool, optional
-                        'fixed' => $opts['type'] === 'char',
-                        // 'collation' => string, unused
-                        // 'check', unused
-                    ],
-                    // 'columnDefinition', unused
-                ];
-                // The optional feilds from earlier were populated with null, remove them
-                $field            = array_filter($field, F\not('is_null'));
-                $field['options'] = array_filter($field['options'], F\not('is_null'));
-
-                $metadata->mapField($field);
-                if ($opts['type'] === 'serial') {
-                    $metadata->setIdGeneratorType($metadata::GENERATOR_TYPE_AUTO);
-                }
+            $metadata->mapField($field);
+            if ($opts['type'] === 'serial') {
+                $metadata->setIdGeneratorType($metadata::GENERATOR_TYPE_AUTO);
             }
         }
     }

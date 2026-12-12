@@ -245,7 +245,7 @@ class DB
             } else {
                 if (\in_array($op, self::$find_by_ops)) {
                     foreach ($exp as $field => $value) {
-                        $expressions[] = $eb->{$op}($field, $value);
+                        $expressions[] = $eb->{Formatting::snakeCaseToCamelCase($op)}($field, $value);
                     }
                 } else {
                     $expressions[] = $eb->eq($op, $exp);
