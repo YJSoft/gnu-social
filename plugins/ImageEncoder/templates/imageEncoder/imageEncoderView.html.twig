@@ -1,7 +1,8 @@
 <figure>
     <img class="u-photo"
          alt="{{ title }}"
-         src="{{ attachment.getThumbnailUrl(note) }}"
+         src="{{ attachment.getThumbnailUrl(note, 'big') }}"
+         loading="lazy"
          width="{{ thumbnail.getWidth() }}"
          height="{{ thumbnail.getHeight() }}">
         <figcaption>

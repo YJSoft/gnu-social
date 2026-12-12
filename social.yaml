@@ -122,7 +122,7 @@ parameters:
       minimum_height: 16
       small: 32
       medium: 256
-      big: 496
+      big: 1200
       default_size: medium
       mimetype: 'image/webp'
       extension: '.webp'

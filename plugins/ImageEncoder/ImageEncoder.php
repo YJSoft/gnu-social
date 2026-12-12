@@ -186,7 +186,7 @@ class ImageEncoder extends Plugin
             return Event::next;
         }
 
-        if (\is_null($thumbnail = $vars['attachment']->getThumbnail())) {
+        if (\is_null($thumbnail = $vars['attachment']->getThumbnail('big'))) {
             return Event::next;
         }
 

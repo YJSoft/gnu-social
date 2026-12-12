@@ -51,17 +51,4 @@ class AttachmentShowRelated extends Plugin
         }
         return Event::next;
     }
-
-    /**
-     * Output our dedicated stylesheet
-     *
-     * @param string[] $styles stylesheets path
-     */
-    public function onEndShowStyles(array &$styles, string $path): EventResult
-    {
-        if ($path === 'note_attachment_show') {
-            $styles[] = '/assets/default_theme/pages/feeds.css';
-        }
-        return Event::next;
-    }
 }
