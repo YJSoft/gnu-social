@@ -2,8 +2,8 @@
 
 GNU social is a social network platform for communities. It enables you to publish
 short notes including URLs and pictures. If you're interested in what someone has
-to say you can subscribe them. When you log in to your account you see a feed
-containing all the notes from people, groups and tags you subscribed.
+to say you can subscribe to them. When you log in to your account you see a feed
+containing all the notes from the people and groups you subscribed to.
 You can have a conversation with another person by replying to each other's notes.
 
 You may have seen this sort of thing before. GNU social is special for three main

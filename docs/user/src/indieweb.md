@@ -26,8 +26,7 @@ Each instance has its own moderation policy and that's the extent of its power.
 
 As with email, you can interact with any server running a free network compatible software.
 And as with email, that server may have blocked you or not. Your moderation (if you are a
-system administrator) is limited to your own instance and instances who all have set you as
-a remote moderation. Every server is a different community who shares a common trust in their
+system administrator) is limited to your own instance. Every server is a different community who shares a common trust in their
 administrator and supports him to main the server active. Groups are federated, and therefore,
 you can interact with the people from other communities regarding common interests.
 
