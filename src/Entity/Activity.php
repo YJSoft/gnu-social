@@ -26,9 +26,6 @@ namespace App\Entity;
 use App\Core\DB;
 use App\Core\Entity;
 use Component\Notification\Entity\Attention;
-use Component\Notification\Entity\Notification;
-use DateTimeInterface;
-use Functional as F;
 
 /**
  * Entity for all activities we know about
@@ -173,9 +170,9 @@ class Activity extends Entity
         return $answer;
     }
 
-    public static function getAllActivitiesByActor(Actor $actor): array
+    public static function getAllActivitiesByActor(Actor $actor, ?int $limit = null, ?int $offset = null): array
     {
-        return DB::findBy(self::class, ['actor_id' => $actor->getId()], order_by: ['created' => 'DESC', 'id' => 'DESC']);
+        return DB::findBy(self::class, ['actor_id' => $actor->getId()], order_by: ['created' => 'DESC', 'id' => 'DESC'], limit: $limit, offset: $offset);
     }
 
     public static function schemaDef(): array

@@ -140,13 +140,14 @@ class Notification extends Entity
     /**
      * @return int[]
      */
-    public static function getAllActivitiesTargetedAtActor(Actor $actor): array
+    public static function getAllActivitiesTargetedAtActor(Actor $actor, ?int $limit = null, ?int $offset = null): array
     {
         return DB::dql(<<<'EOF'
             SELECT act FROM \App\Entity\Activity AS act
                 WHERE act.object_type = 'note' AND act.id IN
                     (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :id)
-            EOF, ['id' => $actor->getId()]);
+                ORDER BY act.created DESC, act.id DESC
+            EOF, ['id' => $actor->getId()], ['limit' => $limit, 'offset' => $offset]);
     }
 
     public static function schemaDef(): array

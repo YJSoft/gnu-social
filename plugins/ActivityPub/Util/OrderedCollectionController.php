@@ -53,9 +53,12 @@ abstract class OrderedCollectionController extends GSOrderedCollection
     protected string $route;
     protected array $route_args = [];
     protected int $actor_id;
+    protected bool $has_more = false;
+    protected ?int $total    = null;
 
     public static function fromControllerVars(array $vars): array
     {
+        $has_more   = $vars['pagination']['has_more'] ?? false;
         $route      = $vars['request']->get('_route');
         $route_args = array_merge($vars['request']->query->all(), $vars['request']->attributes->get('_route_params'));
         unset($route_args['is_system_path'], $route_args['template'], $route_args['_format'], $route_args['accept'], $route_args['p']);
@@ -64,41 +67,53 @@ abstract class OrderedCollectionController extends GSOrderedCollection
             foreach ($vars['notes'] as $note_replies) {
                 $notes[] = Router::url('note_view', ['id' => $note_replies['note']->getId()], type: Router::ABSOLUTE_URL);
             }
-            $type = self::setupType(route: $route, route_args: $route_args, ordered_items: $notes);
+            $type = self::setupType(route: $route, route_args: $route_args, ordered_items: $notes, has_more: $has_more);
         } elseif (is_subclass_of($vars['controller'][0], CircleController::class)) {
             $actors = [];
             foreach ($vars['actors'] as $actor) {
                 $actors[] = Router::url('actor_view_id', ['id' => $actor->getId()], type: Router::ABSOLUTE_URL);
             }
-            $type = self::setupType(route: $route, route_args: $route_args, ordered_items: $actors);
+            $type = self::setupType(route: $route, route_args: $route_args, ordered_items: $actors, has_more: $has_more);
         } else {
             $type = self::setupType(route: $route, route_args: $route_args, ordered_items: []);
         }
         return ['type' => $type];
     }
 
-    protected static function setupType(string $route, array $route_args = [], array $ordered_items = []): OrderedCollectionPage|OrderedCollection
+    /**
+     * Without a page it's the whole collection, which only has the items if they all fit. Otherwise it's the given page
+     *
+     * @param bool $has_more whether there's a page after this one
+     * @param ?int $total    how many items there are in all the pages, if known
+     */
+    protected static function setupType(string $route, array $route_args = [], array $ordered_items = [], bool $has_more = false, ?int $total = null): OrderedCollectionPage|OrderedCollection
     {
-        $page = $route_args['page'] ?? 0;
+        $page = max(0, (int) ($route_args['page'] ?? 0));
+        unset($route_args['page']);
+        $url = fn (?int $page = null) => Router::url($route, \is_null($page) ? $route_args : [...$route_args, 'page' => $page], type: Router::ABSOLUTE_URL);
+
         $type = $page === 0 ? new OrderedCollection() : new OrderedCollectionPage();
         $type->set('@context', ActivityPub::$activity_streams_two_context);
-        $type->set('items', $ordered_items);
-        $type->set('orderedItems', $ordered_items);
-        $type->set('totalItems', \count($ordered_items));
+        $type->set('id', $url($page === 0 ? null : $page));
+        if ($page !== 0 || !$has_more) {
+            $type->set('items', $ordered_items);
+            $type->set('orderedItems', $ordered_items);
+        }
+        if (!$has_more && $page <= 1) {
+            $total ??= \count($ordered_items);
+        }
+        if (!\is_null($total)) {
+            $type->set('totalItems', $total);
+        }
         if ($page === 0) {
-            $route_args['page'] = 1;
-            $type->set('first', Router::url($route, $route_args, type: ROUTER::ABSOLUTE_URL));
+            $type->set('first', $url(1));
         } else {
-            $type->set('partOf', Router::url($route, $route_args, type: ROUTER::ABSOLUTE_URL));
-
-            if ($page + 1 < $total_pages = 1) { // TODO: do proper pagination
-                $route_args['page'] = ($page + 1 == 1 ? 2 : $page + 1);
-                $type->set('next', Router::url($route, $route_args, type: ROUTER::ABSOLUTE_URL));
+            $type->set('partOf', $url());
+            if ($has_more) {
+                $type->set('next', $url($page + 1));
             }
-
             if ($page > 1) {
-                $route_args['page'] = ($page - 1 <= 0 ? 1 : $page - 1);
-                $type->set('prev', Router::url($route, $route_args, type: ROUTER::ABSOLUTE_URL));
+                $type->set('prev', $url($page - 1));
             }
         }
         return $type;
@@ -106,7 +121,7 @@ abstract class OrderedCollectionController extends GSOrderedCollection
 
     public function handle(Request $request): array
     {
-        $type = self::setupType($this->route, $this->route_args, $this->ordered_items, $this->actor_id);
+        $type = self::setupType($this->route, $this->route_args, $this->ordered_items, $this->has_more, $this->total);
 
         return ['type' => $type];
     }

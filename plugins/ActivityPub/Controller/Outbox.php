@@ -32,6 +32,9 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Controller;
 
+use App\Core\DB;
+use App\Util\Common;
+
 use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Router;
@@ -66,18 +69,23 @@ class Outbox extends OrderedCollectionController
 
         Log::debug('ActivityPub Outbox: Received a GET request.');
 
+        $page     = $this->int('page') ?? 0;
+        $per_page = Common::config('feeds', 'entries_per_page');
+        $args     = [$actor, $per_page + 1, (max($page, 1) - 1) * $per_page];
         if ($actor->getType() !== Actor::GROUP) {
-            $activities = Activity::getAllActivitiesByActor($actor);
+            $activities  = Activity::getAllActivitiesByActor(...$args);
+            $this->total = DB::count(Activity::class, ['actor_id' => $actor->getId()]);
         } else {
-            $activities = Notification::getAllActivitiesTargetedAtActor($actor);
+            $activities = Notification::getAllActivitiesTargetedAtActor(...$args);
         }
+        $this->has_more = \count($activities) > $per_page;
 
-        foreach ($activities as $act) {
+        foreach (\array_slice($activities, 0, $per_page) as $act) {
             $this->ordered_items[] = Router::url('activity_view', ['id' => $act->getId()], ROUTER::ABSOLUTE_URL);
         }
 
         $this->route      = 'activitypub_actor_outbox';
-        $this->route_args = ['gsactor_id' => $actor->getId(), 'page' => $this->int('page') ?? 0];
+        $this->route_args = ['gsactor_id' => $actor->getId(), 'page' => $page];
 
         return $this->handle($request);
     }
