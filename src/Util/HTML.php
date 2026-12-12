@@ -149,6 +149,7 @@ abstract class HTML
         if (!mb_check_encoding($html, 'UTF-8')) {
             return '';
         }
-        return self::$sanitizer->sanitize($html);
+        // One that doesn't start a tag is text, but the parser used before PHP 8.4 removes it
+        return self::$sanitizer->sanitize(preg_replace('/<(?![a-z\/!?])/i', '&lt;', $html));
     }
 }

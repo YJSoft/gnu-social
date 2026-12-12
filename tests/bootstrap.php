@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Dotenv\Dotenv;
+use Symfony\Component\Filesystem\Filesystem;
 
 require \dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -39,6 +40,9 @@ if (isset($_ENV['APP_DEBUG'])) {
 
 ini_set('memory_limit', '1G');
 
+// What is cached belongs to the previous run, whose changes to the database were undone
+(new Filesystem())->remove(\dirname(__DIR__) . '/var/cache/data-test');
+
 $APP_KERNEL = new App\Kernel($env, (bool) $debug);
 $APP_KERNEL->boot();
 
@@ -50,7 +54,7 @@ $params     = $connection->getParams();
 $name       = $params['dbname'];
 // The database may not exist yet, so connect to the default one
 unset($params['dbname'], $params['path'], $params['url']);
-$tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);
+$tmpConnection = DriverManager::getConnection([...$params, 'dbname' => str_contains($params['driver'], 'mysql') ? 'mysql' : 'postgres']);
 if ($is_new = !\in_array($name, $tmpConnection->createSchemaManager()->listDatabases())) {
     // The encoding of new ones depends on the server, and with some of them the length of text would be in bytes
     $options = $tmpConnection->getDatabasePlatform() instanceof PostgreSQLPlatform ? " ENCODING 'UTF8' TEMPLATE template0" : '';

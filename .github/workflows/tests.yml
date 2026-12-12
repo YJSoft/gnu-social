@@ -46,7 +46,7 @@ jobs:
           php bin/console lint:container
       - name: Shell scripts
         if: always()
-        run: git grep -lzE '^#! ?/(usr/)?bin/(env )?(ba|da|)sh' | xargs -0 shellcheck --severity=warning
+        run: git grep -lzE '^#! ?/(usr/)?bin/(env )?(ba|da|)sh' | xargs -0 shellcheck --severity=warning --exclude=SC3043 # `local` exists in every sh we use
 
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }}, ${{ matrix.database }}, ${{ matrix.cache }})
@@ -102,6 +102,8 @@ jobs:
       - uses: ramsey/composer-install@v4
       - run: bin/install_plugins.sh
       - name: Run the tests
+        env:
+          REDIS_DSN: redis://127.0.0.1
         run: vendor/bin/phpunit --display-warnings --display-deprecations --display-errors
       - name: Compare the database with the entities
         env:

@@ -25,7 +25,6 @@ namespace App\Core;
 
 use App\Util\Common;
 use App\Util\Exception\ConfigurationException;
-use App\Util\Exception\NotImplementedException;
 use Functional as F;
 use Memcached;
 use Redis;
@@ -120,7 +119,8 @@ abstract class Cache
                         $adapters[$pool][] = new Adapter\MemcachedAdapter($memcached);
                         break;
                     case 'filesystem':
-                        $adapters[$pool][] = new Adapter\FilesystemAdapter($rest);
+                        // In the directory given, or ours, as the default one is shared with everything in this computer
+                        $adapters[$pool][] = new Adapter\FilesystemAdapter(directory: $rest ?: INSTALLDIR . '/var/cache/data-' . $_ENV['APP_ENV']);
                         break;
                     case 'apcu':
                         $adapters[$pool][] = new Adapter\ApcuAdapter();
@@ -185,6 +185,14 @@ abstract class Cache
     }
 
     /**
+     * Symfony's adapters reserve some characters that redis, and so our keys, can use
+     */
+    private static function escapeKey(string $key): string
+    {
+        return rawurlencode($key);
+    }
+
+    /**
      * Increment a counter, starting from 0
      *
      * N.B.: Counters aren't serialized, so a given key can only be used either with this or with the other methods
@@ -215,7 +223,7 @@ abstract class Cache
             return self::$redis[$pool]->set($key, $value, \is_null($ttl) ? null : ['ex' => $ttl]);
         } else {
             // there's no set method, must be done this way
-            return self::$pools[$pool]->get($key, function ($item) use ($value, $ttl) {
+            return self::$pools[$pool]->get(self::escapeKey($key), function ($item) use ($value, $ttl) {
                 $item->expiresAfter($ttl);
                 return $value;
             }, \INF);
@@ -243,7 +251,7 @@ abstract class Cache
                 beta: $beta,
             );
         } else {
-            return self::$pools[$pool]->get($key, $calculate, $beta);
+            return self::$pools[$pool]->get(self::escapeKey($key), $calculate, $beta);
         }
     }
 
@@ -252,7 +260,7 @@ abstract class Cache
         if (isset(self::$redis[$pool])) {
             return self::$redis[$pool]->del($key) === 1;
         } else {
-            return self::$pools[$pool]->delete($key);
+            return self::$pools[$pool]->delete(self::escapeKey($key));
         }
     }
 
@@ -261,8 +269,7 @@ abstract class Cache
         if (isset(self::$redis[$pool])) {
             return self::$redis[$pool]->exists($key) === 1;
         } else {
-            // there's no set method, must be done this way
-            return self::$pools[$pool]->hasItem($key);
+            return self::$pools[$pool]->hasItem(self::escapeKey($key));
         }
     }
 
@@ -312,22 +319,18 @@ abstract class Cache
                 beta: $beta,
             );
         } else {
-            return self::get(
+            $res = self::get(
                 $key,
-                /**
-                 * Fetch the list from the cache and possibly trim the length
-                 */
-                function () use ($calculate, $max_count) {
-                    $save = true;
-                    $res  = $calculate(null, $save);
-                    if ($max_count != -1) {
-                        $res = \array_slice($res, 0, $max_count);
-                    }
-                    return $res;
+                function (mixed $item, bool &$save) use ($calculate, $max_count) {
+                    $res = $calculate($item, $save);
+                    // As in redis, -1 is the last element
+                    return \is_null($max_count) || $max_count === -1 ? $res : \array_slice($res, 0, $max_count);
                 },
                 $pool,
                 $beta,
             );
+            $offset = $left ?? 0;
+            return \array_slice($res, $offset, \is_null($right) ? null : $right - $offset);
         }
     }
 
@@ -481,7 +484,7 @@ abstract class Cache
                 beta: $beta,
             );
         } else {
-            throw new NotImplementedException();
+            return self::get($map_key, $calculate, $pool, $beta);
         }
     }
 
