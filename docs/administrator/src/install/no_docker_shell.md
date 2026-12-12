@@ -159,39 +159,65 @@ especially if you've previously installed PHP packages.
     and see the "Public Feed", which will probably be empty. You can
     now register new user, post some notices, edit your profile, etc.
 
-### Fancy URLs
+### Web server
 
-By default, GNU social will use URLs that include the main PHP program's
-name in them. For example, a user's home profile might be found at either
-of these URLS depending on the webserver's configuration and capabilities:
+All the requests for files that don't exist should be handled by `public/index.php`. Only the
+`public` folder should be served, never the one above it, as it has passwords and private files.
 
-    https://social.example.net/index.php/fred
-    https://social.example.net/index.php?p=fred
+For Apache, with PHP-FPM and the `rewrite`, `proxy_fcgi` and `setenvif` modules enabled:
 
-It's possible to configure the software to use fancy URLs so it looks like
-this instead:
+```apache
+<VirtualHost *:443>
+    ServerName social.example.net
+    DocumentRoot /var/www/social/public
 
-    https://social.example.net/fred
+    SSLEngine on
+    SSLCertificateFile    /etc/letsencrypt/live/social.example.net/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/social.example.net/privkey.pem
 
-These "fancy URLs" are more readable and memorable for users. To use
-fancy URLs, you must either have Apache 2.x with .htaccess enabled and
-mod_rewrite enabled, -OR- know how to configure "url redirection" in
-your server (like lighttpd or nginx).
+    <Directory /var/www/social/public>
+        Require all granted
+        AllowOverride None
+        FallbackResource /index.php
+    </Directory>
 
-TODO Add webserver sample configs
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+    <FilesMatch "^index\.php$">
+        SetHandler "proxy:unix:/run/php/php-fpm.sock|fcgi://localhost"
+    </FilesMatch>
+</VirtualHost>
+```
 
-1. See the instructions for each respective webserver software
+For nginx:
 
- - For Apache, inspect the `docs/webserver/htaccess.sample` file and save it as
-   `.htaccess` after making any necessary modifications. Our sample
-   file is well commented.
- - For lighttpd, inspect the `docs/webserver/lighttpd.conf.example` file and apply the
-   appropriate changes in your virtualhost configuration for lighttpd.
- - For nginx, inspect the `docs/webserver/nginx.conf.sample` file and apply the appropriate
-   changes.
- - For other webservers, we gladly accept contributions of
-   server configuration examples.
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name social.example.net;
+    root /var/www/social/public;
 
-2. Ensure your webserver is properly configured and has its settings
-applied (remember to reload/restart it)
+    ssl_certificate     /etc/letsencrypt/live/social.example.net/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/social.example.net/privkey.pem;
 
+    client_max_body_size 15M;
+
+    location / {
+        try_files $uri /index.php$is_args$args;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+    }
+
+    location ~ \.php$ {
+        return 404;
+    }
+}
+```
+
+If there's a proxy in front of the web server, make sure that it keeps the `Host` header and
+that the web server knows the real address of the visitors and that they're using HTTPS.
+
+{{#include ../queue.md}}

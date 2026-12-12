@@ -18,5 +18,26 @@ before storing. Depending on the context, you should sanitize it before
 outputting. For that you can call `App\Core\Security::sanitize(string: $html)`,
 optionally you can send a second argument specifying tags to maintain `array: ['tag']`.
 
-## Generating a readable confirmation code
-TODO
+## Generating tokens and confirmation codes
+
+Anything that gives access to something, like a token, has to be impossible to guess. Use
+`random_bytes`, never `mt_rand`, `uniqid` or hashes of something known:
+
+```php
+$token = bin2hex(random_bytes(32));
+```
+
+If someone has to read or type it, use a short code with an alphabet without ambiguous characters:
+
+```php
+$alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+$code     = '';
+for ($i = 0; $i < 10; ++$i) {
+    $code .= $alphabet[random_int(0, \strlen($alphabet) - 1)];
+}
+```
+
+As these are easier to guess, make them expire and limit the attempts.
+
+Compare them with `hash_equals($known, $given)` rather than `===`, as the time that the later takes
+tells how much of it is right. If caching them, remember to check the given one against what's cached.

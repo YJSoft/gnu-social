@@ -15,19 +15,25 @@ follow the instructions of your proxy service provider, but generally
 you'll use a self signed certificate, which the configuration script
 can generate.
 
-TODO Mail server configuration (links below)
+### Mail server
 
-GNU social can be configured to send emails for various reasons. See
-[mail server configuration](). You'll need a certificate for your web
-domain and your mail domain, which may or may not be the same (if you
-use the same hostname for both, or a certificate valid for both).
+GNU social sends emails to recover passwords, verify addresses and notify, if enabled. How is defined
+by `MAILER_DSN` in `.env.local`: `sendmail://default` uses the mail server of the machine, and
+`smtp://user:password@mail.example.net:587` another one. See the [Symfony
+documentation](https://symfony.com/doc/current/mailer.html#transport-setup) for the others.
 
-TODO improve external certificate handling
+The mail server needs its own certificate if it has a different domain than the node. The
+container for it isn't ready for use, so use an external one.
+
+### Using your own certificate
 
 If you prefer to not use Let's Encrypt, or the docker container, pick
 `mixed` and uncheck the `certbot` service or pick `external`.
 
-Place your certificate in the folder
-`docker/certbot/.files/live/$HOSTNAME/`, where `$HOSTNAME` is the name
-where you want to host your node, such as `social.yourdomain`.
-Remember you also need a certificate for your mail server.
+With the `nginx` container, place the certificate and its key in the folder
+`docker/certbot/.files/live/$HOSTNAME/`, as `fullchain.pem` and `privkey.pem`, where
+`$HOSTNAME` is the name where you want to host your node, such as
+`social.yourdomain`, and restart it with `docker-compose restart nginx`. Do the same after
+renewing it.
+
+Other servers only accept certificates that are valid, so you can't federate with a self signed one.

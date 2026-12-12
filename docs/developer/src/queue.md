@@ -9,7 +9,7 @@ asynchronous daemons instead.
 Run the queue handler with:
 
 ```sh
-php bin/console messenger:consume async --limit=10 --memory-limit=128M --time-limit=3600
+php bin/console messenger:consume high low --limit=10 --memory-limit=128M --time-limit=3600
 ```
 
 GNU social uses Symfony, therefore the [documentation on
@@ -32,17 +32,29 @@ In your plugin you can call `App\Core\Queue::enqueue` and send a message to
 be handled by the queue:
 
 ```php
-Queue::enqueue($hello_world, 'MyFirstQueue');
+Queue::enqueue(payload: [$actor, $note], queue: 'MyFirstQueue', priority: false);
 ```
 
-and then receive with:
+and then receive it, in the worker, with a method called `onQueue` followed by the name of the queue. The
+elements of the payload are its arguments, followed by `$retry_args`:
 
 ```php
-public function onMyFirstQueue($data): bool
+public function onQueueMyFirstQueue(Actor $actor, Note $note, array &$retry_args): EventResult
 {
-    // Do something with $data
-    return Event::next;
+    // Do something
+    return Event::stop;
 }
 ```
 
-GNU social comes with a set of core queues with often wanted data: TODO Elaborate.
+Return `Event::stop` once it's done. With `Event::next`, meaning that no one handled it, or
+an exception, it's tried again later. `$retry_args` is kept between attempts.
+
+GNU social comes with the following queues:
+
+| Queue | Payload | Purpose |
+| --- | --- | --- |
+| `NotificationLocal` | `Actor $sender, Activity $activity, Actor $target, ?string $reason` | Notify a local actor, by each of the means they've chosen |
+| `NotificationRemote` | `Actor $sender, Activity $activity, Actor[] $targets, ?string $reason` | Tell the protocols in use, like ActivityPub, to distribute the activity |
+| `ActivitypubPostman` | `Actor $sender, Activity $activity, string $inbox, Actor[] $to_actors` | Deliver an activity to an inbox |
+| `ActivitypubInbox` | `ActivitypubActor $ap_actor, Actor $actor, AbstractObject $type` | Process an activity that was received |
+| `Webhook` | `string $type, string $hook_target, Actor $actor, array $args` | Call the webhook of an actor |
