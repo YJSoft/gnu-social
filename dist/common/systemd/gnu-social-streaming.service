@@ -1,0 +1,20 @@
+# Shows what's new without reloading
+[Unit]
+Description=GNU social streaming
+Documentation=https://yjsoft.github.io/gnu-social/administrator/
+After=network-online.target postgresql.service redis-server.service redis.service valkey.service
+Wants=network-online.target
+ConditionPathExists=/etc/gnu-social/env
+
+[Service]
+User=gnu-social
+Group=gnu-social
+ExecStart=/usr/bin/gnu-social streaming:serve
+Restart=always
+RestartSec=5
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

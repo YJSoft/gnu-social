@@ -1,0 +1,16 @@
+#!/bin/sh
+
+# bin/console, as the user that owns the files
+
+export PHP_INI_SCAN_DIR=':/etc/gnu-social/php.d'
+export HOME='/var/lib/gnu-social'
+cd /usr/share/gnu-social || exit 1
+
+if [ "$(id -un)" = 'gnu-social' ]; then
+    exec php bin/console "$@"
+elif [ "$(id -u)" -eq 0 ]; then
+    exec runuser -u gnu-social -- php bin/console "$@"
+else
+    echo 'Only root and gnu-social can use this command' >&2
+    exit 1
+fi

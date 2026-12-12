@@ -1,0 +1,79 @@
+name: Packages
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 'Debian 12', image: 'debian:12', script: debian}
+          - {name: 'Debian 13', image: 'debian:13', script: debian}
+          - {name: 'Arch Linux', image: 'archlinux:latest', script: arch}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build
+        run: |
+          mkdir output
+          docker run --rm -v "$PWD:/source:ro" -v "$PWD/output:/output" ${{ matrix.image }} /source/dist/${{ matrix.script }}/ci-build.sh
+          ls -l output
+      - name: Install
+        run: |
+          docker build -t systemd - <<'EOF'
+          FROM ${{ matrix.image }}
+          RUN if command -v apt-get; then apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv; fi
+          CMD ["/sbin/init"]
+          EOF
+          # Another container, so the dependencies are only those of the package
+          docker run --detach --name node --privileged --cgroupns host --volume /sys/fs/cgroup:/sys/fs/cgroup --tmpfs /run --tmpfs /tmp \
+              -p 80:80 -p 443:443 -v "$PWD/dist:/dist:ro" -v "$PWD/output:/output:ro" systemd
+          docker exec node sh -c 'for _ in $(seq 30); do systemctl is-system-running && break; sleep 1; done; true'
+          docker exec node /dist/${{ matrix.script }}/ci-install.sh
+      - name: Configure
+        run: |
+          docker exec node sh -e -c '
+              echo "a \"strange\" password" | gnu-social-setup --domain localhost --name "It'"'"'s a: \"test\"" --operator boss --email boss@example.org
+              mkdir -p /etc/letsencrypt/live/localhost && cd /etc/letsencrypt/live/localhost
+              openssl req -x509 -nodes -newkey rsa:2048 -days 2 -keyout privkey.pem -out fullchain.pem -subj /CN=localhost 2> /dev/null
+              if [ -d /etc/nginx/sites-enabled ]; then
+                  ln -s /etc/gnu-social/nginx.conf /etc/nginx/sites-enabled/gnu-social
+              else
+                  sed -i "s|^http {|http {\n    include /etc/gnu-social/nginx.conf;|" /etc/nginx/nginx.conf
+              fi
+              nginx -t && systemctl restart nginx'
+      - name: Use it
+        run: &use-it |
+          tests/smoke.py https://localhost --user boss --password 'a "strange" password' --wait 60 --streaming --console 'docker exec node gnu-social'
+          docker exec node systemctl is-active gnu-social gnu-social-worker gnu-social-streaming
+      - name: Upgrade it
+        run: docker exec node /dist/${{ matrix.script }}/ci-install.sh
+      - name: Use it again
+        run: *use-it
+      - name: Remove it
+        run: |
+          docker exec node sh -e -c '
+              if command -v apt-get > /dev/null; then apt-get purge -y gnu-social; else pacman -R --noconfirm gnu-social-git; fi
+              ls /usr/share/gnu-social 2> /dev/null && exit 1
+              ls /var/lib/gnu-social/file/oauth # What is of the users stays
+              ! systemctl is-active gnu-social gnu-social-worker gnu-social-streaming'
+      - name: Logs
+        if: failure()
+        run: |
+          docker exec node journalctl --no-pager -n 300
+          docker exec node sh -c 'tail -n 100 /var/lib/gnu-social/var/log/*.log /var/log/nginx/*.log'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: output

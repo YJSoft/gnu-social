@@ -1,3 +1,4 @@
-src/*
-pkg/*
-*.tar.zst
+src/
+pkg/
+gnu-social/
+*.pkg.tar.*

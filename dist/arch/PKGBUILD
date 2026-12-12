@@ -1,43 +1,41 @@
-#!/usr/bin/env bash
+# Maintainer: yjsoft <yjsoft@yjsoft.xyz>
+# Contributor: Hugo Sales <hugo@hsal.es>
 
-# Maintainer: Hugo Sales <hugo <at> hsal <dot> es>
 pkgname=gnu-social-git
-pkgver=3.0.0dev.293c6fe
+pkgver=3.0.0dev
 pkgrel=1
-pkgdesc="GNU social is a social communication software used in federated social networks. It is widely supported and has a large user base. It is already used by the Free Software Foundation"
+pkgdesc='Federated social network, compatible with Mastodon and the rest of the fediverse'
 arch=(any)
-url="https://github.com/YJSoft/gnu-social"
-license=('AGPL')
-groups=()
-depends=(php nginx)
-makedepends=(git)
-provides=("${pkgname%-git}")
-conflicts=("${pkgname%-git}")
-replaces=()
-backup=()
-options=()
+url='https://github.com/YJSoft/gnu-social'
+license=('AGPL-3.0-or-later')
+depends=(libvips openssl php php-fpm php-pgsql php-sodium)
+makedepends=(composer git)
+optdepends=('postgresql: to have the database in this machine'
+            'nginx: web server'
+            'ffmpeg: video and audio'
+            'php-redis: to use Redis or Valkey as cache')
+provides=(gnu-social)
+conflicts=(gnu-social)
+backup=(etc/gnu-social/php.d/arch.ini
+        etc/gnu-social/php.d/gnu-social.ini
+        etc/gnu-social/php-fpm.conf)
 install=gnu-social.install
-source=()
-noextract=()
-md5sums=()
-
-prepare() {
-    if [ ! -d "${srcdir}/${pkgname%-git}" ]; then
-        git clone --depth 1 -b v3 'https://github.com/YJSoft/gnu-social.git' "${srcdir}/${pkgname%-git}"
-    else
-        git pull
-    fi
-}
+# To build another version, set this to a repository and branch
+source=("gnu-social::git+${GNU_SOCIAL_SOURCE:-https://github.com/YJSoft/gnu-social.git#branch=v3}")
+sha256sums=(SKIP)
 
 pkgver() {
-    cd "$srcdir/${pkgname%-git}"
-    printf "3.0.0dev.%s" "$(git rev-parse --short HEAD)"
+    cd gnu-social
+    echo "3.0.0dev.$(git log -1 --format=%cd --date=format:%Y%m%d%H%M%S).$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd gnu-social
+    dist/common/vendor.sh
 }
 
 package() {
-    cd "$srcdir/${pkgname%-git}"
-    mkdir -p "${pkgdir}/var/www/gnu-social"
-    mkdir -p "${pkgdir}/etc/nginx/conf.d"
-    cp -r components config extlib plugins public src social.yaml templates translations "${pkgdir}/var/www/gnu-social"
-    cp docker/nginx/nginx.conf "${pkgdir}/etc/nginx/conf.d/gnu-social.conf"
+    cd gnu-social
+    dist/common/install.sh "${pkgdir}" http
+    install -Dm644 dist/arch/php.ini "${pkgdir}/etc/gnu-social/php.d/arch.ini"
 }

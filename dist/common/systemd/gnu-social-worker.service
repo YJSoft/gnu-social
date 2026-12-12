@@ -1,0 +1,20 @@
+# What is sent to other servers, notifications, and so on
+[Unit]
+Description=GNU social queue
+Documentation=https://yjsoft.github.io/gnu-social/administrator/
+After=network-online.target postgresql.service redis-server.service redis.service valkey.service
+Wants=network-online.target
+ConditionPathExists=/etc/gnu-social/env
+
+[Service]
+User=gnu-social
+Group=gnu-social
+ExecStart=/usr/bin/gnu-social messenger:consume high low --limit=200 --memory-limit=256M --time-limit=3600
+Restart=always
+RestartSec=5
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

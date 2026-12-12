@@ -1,6 +1,14 @@
 #!/usr/bin/make -f
-export DH_ALWAYS_EXCLUDE=.git
-override_dh_md5sums: ;
 
 %:
 	dh $@
+
+# These are for the source code
+override_dh_auto_configure override_dh_auto_build override_dh_auto_test override_dh_auto_clean:
+
+override_dh_auto_install:
+	dist/common/install.sh debian/gnu-social www-data
+
+# gnu-social-setup does, once it's configured
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade

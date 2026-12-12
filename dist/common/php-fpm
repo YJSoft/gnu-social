@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# The name has the version in some distributions. Use the one that has the same modules as the command line
+
+VERSION=$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')
+for name in "php-fpm${VERSION}" php-fpm; do
+    if command -v "${name}" > /dev/null 2>&1; then
+        exec "${name}" --nodaemonize --fpm-config /etc/gnu-social/php-fpm.conf
+    fi
+done
+echo "php-fpm ${VERSION} isn't installed" >&2
+exit 1

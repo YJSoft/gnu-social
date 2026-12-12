@@ -1,0 +1,12 @@
+#!/bin/sh
+
+set -e
+
+if [ "$1" = 'purge' ]; then
+    rm -rf /etc/gnu-social /var/lib/gnu-social/var
+    if [ -d /var/lib/gnu-social/file ]; then
+        echo 'What users uploaded is still in /var/lib/gnu-social/file, and the rest in the database'
+    fi
+fi
+
+#DEBHELPER#

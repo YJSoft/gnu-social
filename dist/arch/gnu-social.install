@@ -1,18 +1,15 @@
-#!/usr/bin/env bash
-
 post_install() {
-    echo <<<EOF
-Next steps:
+    echo 'To configure GNU social, run: gnu-social-setup --domain social.example.net --operator admin --email admin@example.net'
+}
 
-    - Add `include /etc/nginx/conf.d/gnu-social.conf` to your
-    `/etc/nginx/nginx.conf`
-    - Change `%hostname%` to match the desired hostname in `/etc/nginx/conf.d/gnu-social.conf`
-    - Add group write permission for `/var/www/gnu-social` to match the user nginx is using
-    - Configure a PostgreSQL or MariaDB user
-    - Run `nginx -s reload`
-    - Configure it, install the libraries and create the tables, as described in
-    https://yjsoft.github.io/gnu-social/administrator/install/no_docker_shell.html
+post_upgrade() {
+    gnu-social-setup --upgrade || true
+}
 
-    Report any problem in https://github.com/YJSoft/gnu-social/issues
-EOF
+pre_remove() {
+    systemctl disable --now gnu-social gnu-social-worker gnu-social-streaming 2> /dev/null || true
+}
+
+post_remove() {
+    echo 'The configuration is still in /etc/gnu-social and what users uploaded in /var/lib/gnu-social, and the rest in the database'
 }
