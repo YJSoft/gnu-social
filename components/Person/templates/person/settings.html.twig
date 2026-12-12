@@ -26,6 +26,12 @@
             <li>
                 {{ macros.settings_details_element('Language', 'Select and set language preferences', 'settings-language-details', language_form, _context) }}
             </li>
+            {% set timeline_tabs = handle_event('PopulateSettingsTabs', app.request, 'timeline') %}
+            {% if timeline_tabs is not empty %}
+                <li>
+                    {{ macros.settings_details_container('Timeline', 'How notes are shown', 'settings-timeline-details', timeline_tabs, _context) }}
+                </li>
+            {% endif %}
             <li>
                 {% set colour_tabs = handle_event('PopulateSettingsTabs', app.request, 'colours') %}
                 {{ macros.settings_details_container('Colours', 'Customize your interface colours', 'settings-colour-details', colour_tabs, _context) }}

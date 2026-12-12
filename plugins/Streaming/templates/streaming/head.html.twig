@@ -1,2 +1,2 @@
 <script src="/assets/js/streaming.js?v={{ version }}" defer id="streaming" data-ticket="{{ ticket }}"
-    {%- if logged_in %} data-logged-in{% endif %} data-one="{% trans %}Show 1 new note{% endtrans %}" data-many="{% trans %}Show {count} new notes{% endtrans %}"></script>
+    {%- if live %} data-live{% endif %} data-one="{% trans %}Show 1 new note{% endtrans %}" data-many="{% trans %}Show {count} new notes{% endtrans %}"></script>

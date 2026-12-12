@@ -122,6 +122,15 @@ class SettingsFormsTest extends GNUsocialTestCase
         static::assertSame([null, '#222222'], [$oomox->getColourAccentLight(), $oomox->getColourAccentDark()]);
     }
 
+    public function testNewNotes()
+    {
+        static::assertTrue($this->user->getIsFeedLive());
+        $this->press('save_timeline[save_timeline]', ['save_timeline[is_feed_live]' => '0']);
+        static::assertFalse(DB::findOneBy(LocalUser::class, ['id' => $this->user->getId()])->getIsFeedLive());
+        $this->press('save_timeline[save_timeline]', ['save_timeline[is_feed_live]' => '1']);
+        static::assertTrue(DB::findOneBy(LocalUser::class, ['id' => $this->user->getId()])->getIsFeedLive());
+    }
+
     public function testPinboard()
     {
         $this->press('regenerate[enable]');

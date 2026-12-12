@@ -79,6 +79,7 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
     private ?int $subscription_policy = 0;
     private ?bool $is_stream_private = false;
     private ?int $notifications_seen = null;
+    private ?bool $is_feed_live = true;
     private \DateTimeInterface $created;
     private \DateTimeInterface $modified;
 
@@ -223,6 +224,17 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
     public function getIsStreamPrivate(): ?bool
     {
         return $this->is_stream_private;
+    }
+
+    public function setIsFeedLive(?bool $is_feed_live): self
+    {
+        $this->is_feed_live = $is_feed_live;
+        return $this;
+    }
+
+    public function getIsFeedLive(): ?bool
+    {
+        return $this->is_feed_live;
     }
 
     public function setNotificationsSeen(?int $notifications_seen): self
@@ -460,6 +472,7 @@ class LocalUser extends Entity implements UserInterface, PasswordAuthenticatedUs
                 'subscription_policy' => ['type' => 'int',          'size' => 'tiny',      'default' => 0, 'description' => '0 = anybody can subscribe; 1 = require approval'],
                 'is_stream_private'   => ['type' => 'bool',         'default' => false,    'description' => 'whether to limit all notices to subscribers only'],
                 'notifications_seen'  => ['type' => 'int',          'description' => 'last activity when they looked at their notifications'],
+                'is_feed_live'        => ['type' => 'bool',         'default' => true,     'description' => 'whether new notes are shown right away, rather than a button to do so'],
                 'created'             => ['type' => 'datetime',     'not null' => true,    'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was created'],
                 'modified'            => ['type' => 'timestamp',    'not null' => true,    'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was modified'],
             ],

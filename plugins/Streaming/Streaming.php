@@ -23,15 +23,20 @@ namespace Plugin\Streaming;
 
 use App\Core\DB;
 use App\Core\Event;
+use App\Core\Form;
+use function App\Core\I18n\_m;
 use App\Core\Modules\Plugin;
 use App\Entity\LocalUser;
 use App\Util\Common;
+use App\Util\Exception\RedirectException;
 use App\Util\Formatting;
 use Component\Notification\Entity\Notification;
 use EventResult;
 use Plugin\MastodonApi\Controller\Notifications;
 use Plugin\Streaming\Util\Publisher;
 use Plugin\Streaming\Util\Ticket;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -62,11 +67,42 @@ class Streaming extends Plugin
         if (self::isAvailable()) {
             $user     = Common::user();
             $result[] = Formatting::twigRenderFile('streaming/head.html.twig', [
-                'ticket'    => Ticket::create($user?->getId()),
-                'logged_in' => !\is_null($user),
-                'version'   => filemtime(INSTALLDIR . '/public/assets/js/streaming.js'),
+                'ticket'  => Ticket::create($user?->getId()),
+                'live'    => $user?->getIsFeedLive() ?? true,
+                'version' => filemtime(INSTALLDIR . '/public/assets/js/streaming.js'),
             ]);
         }
+        return Event::next;
+    }
+
+    public function onPopulateSettingsTabs(Request $request, string $section, array &$tabs): EventResult
+    {
+        if ($section !== 'timeline' || !Common::config('streaming', 'enabled')) {
+            return Event::next;
+        }
+        $user = Common::ensureLoggedIn();
+        $form = Form::create([
+            ['is_feed_live', ChoiceType::class, [
+                'label'    => _m('When there are new notes'),
+                'choices'  => [_m('Show them right away') => true, _m('Show a button with how many there are') => false],
+                'data'     => $user->getIsFeedLive() ?? true,
+                'expanded' => true,
+                'help'     => _m('What you are reading stays in place in both cases'),
+            ]],
+            ['save_timeline', SubmitType::class, ['label' => _m('Save')]],
+        ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $user->setIsFeedLive($form->getData()['is_feed_live']);
+            DB::flush();
+            throw new RedirectException();
+        }
+        $tabs[] = [
+            'title' => 'New notes',
+            'desc'  => 'How they are shown without reloading',
+            'id'    => 'settings-new-notes',
+            'form'  => $form->createView(),
+        ];
         return Event::next;
     }
 
