@@ -244,7 +244,7 @@ class Oomox
 
         $oomox_table = PluginOomox::getEntity($user);
         if (\is_null($oomox_table)) {
-            throw new ClientException(_m('No custom colours defined', 404));
+            throw new ClientException(_m('No custom colours defined'), 404);
         }
 
         $content = Formatting::twigRenderFile('/oomox/root_override.css.twig', ['oomox' => $oomox_table]);

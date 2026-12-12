@@ -53,7 +53,6 @@ class Oomox extends Plugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('oomox_settings', 'settings/oomox', [Controller\Oomox::class, 'oomoxSettings']);
         $r->connect('oomox_css', 'plugins/oomox/colours', [Controller\Oomox::class, 'oomoxCSS']);
         return Event::next;
     }
