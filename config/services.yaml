@@ -15,9 +15,6 @@ services:
         resource: '../src/*'
         exclude: '../src/{DependencyInjection,Entity,Migrations,Tests,Kernel.php,Routes,Core/Event/EventResult.php}'
 
-    App\Test\Fixtures\:
-        resource: '../tests/fixtures/*'
-
     # controllers are imported separately to make sure services can be injected
     # as action arguments even if you don't extend any base controller class
     App\Controller\:
@@ -48,11 +45,20 @@ services:
 
     Plugin\:
       resource: '../plugins/*'
-      exclude: '../plugins/*/{scripts,classes,lib,actions,locale,doc,tests}'
+      exclude: '../plugins/*/{scripts,classes,lib,actions,locale,doc,tests,Test}'
       tags: ['controller.service_arguments']
 
     Component\:
       resource: '../components/*'
-      exclude: '../components/*/{scripts,classes,lib,actions,locale,doc,tests}'
+      exclude: '../components/*/{scripts,classes,lib,actions,locale,doc,tests,Test}'
       tags: ['controller.service_arguments']
 
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\Test\Fixtures\:
+            resource: '../tests/fixtures/*'
+        Plugin\ActivityPub\Test\Fixtures\:
+            resource: '../plugins/ActivityPub/Test/Fixtures/*'

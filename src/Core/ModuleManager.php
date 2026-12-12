@@ -130,7 +130,7 @@ class ModuleManager
             }
 
             // Register Test Fixtures
-            if (!\is_null($container) && file_exists($fixtures_dir = $dir . '/tests/fixtures') && is_dir($fixtures_dir)) {
+            if (!\is_null($container) && $container->hasDefinition('doctrine.fixtures.loader') && file_exists($fixtures_dir = $dir . '/tests/fixtures') && is_dir($fixtures_dir)) {
                 $fixtures_files = glob("{$fixtures_dir}/*.php");
                 self::$loader->addPsr4("{$type}\\{$module}\\Test\\Fixtures\\", $fixtures_dir);
                 $container->addResource(new GlobResource($dir, '/tests/fixtures/*', false));
@@ -149,7 +149,10 @@ class ModuleManager
             // @codeCoverageIgnoreStart
             $container->findDefinition('app.schemadef_driver')
                 ->addMethodCall('addPaths', ['$paths' => $entity_paths]);
-            $container->findDefinition('doctrine.fixtures.loader')->addMethodCall('addFixtures', [$fixtures]);
+            // Only available in dev/test, DoctrineFixturesBundle isn't registered in prod
+            if ($container->hasDefinition('doctrine.fixtures.loader')) {
+                $container->findDefinition('doctrine.fixtures.loader')->addMethodCall('addFixtures', [$fixtures]);
+            }
             // @codeCoverageIgnoreEnd
         }
 
