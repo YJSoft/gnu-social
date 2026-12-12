@@ -176,7 +176,7 @@ abstract class MetaCollectionController extends FeedController
                 $edit = Form::create([
                     ['name', TextType::class, [
                         'attr' => [
-                            'placeholder' => 'New name',
+                            'placeholder' => _m('New name'),
                             'required'    => 'required',
                         ],
                         'data' => '',
@@ -221,7 +221,7 @@ abstract class MetaCollectionController extends FeedController
 
         return [
             '_template'      => 'collection/meta_collections.html.twig',
-            'page_title'     => $this->page_title,
+            'page_title'     => _m($this->page_title),
             'list_title'     => $collections_title,
             'add_collection' => $create?->createView(),
             'fn'             => $fn,

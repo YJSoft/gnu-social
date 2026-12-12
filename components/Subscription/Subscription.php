@@ -232,10 +232,13 @@ class Subscription extends Component
         // Finally, create an array with proper keys set accordingly
         // to provide Profile Card template, the info it needs in order to render it properly
         $action_extra_class = $not_subscribed_already ? 'add-actor-button-container' : 'remove-actor-button-container';
-        $title              = $not_subscribed_already ? 'Subscribe ' . $object->getNickname() : 'Unsubscribe ' . $object->getNickname();
+        $title              = $not_subscribed_already
+            ? _m('Subscribe to {nickname}', ['{nickname}' => $object->getNickname()])
+            : _m('Unsubscribe from {nickname}', ['{nickname}' => $object->getNickname()]);
         $subscribe_action   = [
             'url'     => $subscribe_action_url,
-            'title'   => _m($title),
+            'title'   => $title,
+            'label'   => $not_subscribed_already ? _m('Subscribe') : _m('Unsubscribe'),
             'classes' => 'button-container note-actions-unset ' . $action_extra_class,
             'id'      => 'add-actor-button-container-' . $object_id,
         ];

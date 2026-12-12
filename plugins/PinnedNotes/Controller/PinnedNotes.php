@@ -73,9 +73,9 @@ class PinnedNotes extends FeedController
 
         $form = Form::create([
             ['toggle_pin', SubmitType::class, [
-                'label' => _m(($is_pinned ? 'Unpin' : 'Pin') . ' this note'),
+                'label' => $is_pinned ? _m('Unpin this note') : _m('Pin this note'),
                 'attr'  => [
-                    'title' => _m(($is_pinned ? 'Unpin' : 'Pin') . ' this note'),
+                    'title' => $is_pinned ? _m('Unpin this note') : _m('Pin this note'),
                 ],
             ]],
         ]);

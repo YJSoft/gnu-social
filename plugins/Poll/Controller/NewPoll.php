@@ -71,8 +71,7 @@ class NewPoll
         $opts[]     = ['Question', TextType::class, ['label' => _m(('Question'))]];
 
         for ($i = 1; $i <= $numOptions; ++$i) {
-            //['Option_i',   TextType::class,   ['label' => _m('Option i')]],
-            $opts[] = ['Option_' . $i, TextType::class, ['label' => _m(('Option ' . $i))]];
+            $opts[] = ['Option_' . $i, TextType::class, ['label' => _m('Option {number}', ['number' => $i])]];
         }
         $opts[] = ['post_poll',        SubmitType::class,   ['label' => _m('Post')]];
 

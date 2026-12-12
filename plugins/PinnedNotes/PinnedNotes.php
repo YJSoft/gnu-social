@@ -33,6 +33,7 @@ namespace Plugin\PinnedNotes;
 
 use App\Core\DB;
 use App\Core\Event;
+use function App\Core\I18n\_m;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
 use App\Entity\Actor;
@@ -136,7 +137,7 @@ class PinnedNotes extends Plugin
 
         $actions[] = [
             'url'     => $action_url,
-            'title'   => ($is_pinned ? 'Unpin' : 'Pin') . ' this note',
+            'title'   => $is_pinned ? _m('Unpin this note') : _m('Pin this note'),
             'classes' => 'button-container pin-button-container ' . ($is_pinned ? 'pinned' : ''),
             'id'      => 'pin-button-container-' . $note->getId(),
         ];

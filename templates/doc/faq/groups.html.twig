@@ -1,6 +1,6 @@
 {% extends 'doc/faq/faq.html.twig' %}
 
-{% block title %}Groups{% endblock %}
+{% block title %}{% trans %}Groups{% endtrans %}{% endblock %}
 {% block body %}
     {{ parent() }}
 {% endblock %}
@@ -10,6 +10,36 @@
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## 그룹
+        GNU social 사용자는 그룹을 만들고 다른 사용자가 참여하게 할 수 있습니다. 관심사나 배경이 같은 사람, 함께 일하는 팀, 특정 지식이나 기술을 가진 사람끼리 정보를 나누기에 좋습니다.
+
+        이 서버의 그룹은 그룹 페이지에서 볼 수 있습니다. 그룹 목록이나 그룹 페이지에서 "구독"을 누르면 참여합니다.
+
+        ## 새 그룹 만들기
+        친구나 동료와 쓸 새 그룹을 만들 수 있습니다. 그룹에는 누구나 자유롭게 참여할 수 있습니다.
+
+        그룹 페이지에서 "그룹 만들기"를 열고 양식을 채우세요. 다른 사람이 찾을 수 있도록 그룹을 자세히 설명해 주세요.
+
+        그룹 닉네임은 짧을수록 좋습니다. 그룹에 보내는 글에 닉네임이 들어가기도 하기 때문입니다. 단체는 약자를, 장소는 공항 코드(예: 'portland' 대신 'pdx')를 써 보세요.
+
+        ## 그룹에 글 보내기
+        글 어디에든 "!그룹이름"을 쓰면 그룹에 글을 보냅니다. 그룹을 여러 개 쓰면 모든 그룹에 전달됩니다. 그룹 구성원만 글을 보낼 수 있으며, 그룹은 쪽지(DM)에 답하지 않습니다.
+
+        글을 쓸 때 "올릴 곳"에서 그룹을 골라도 됩니다.
+
+        공개 범위에서 "그룹"을 고르면 그룹 안에서만 보이는 글이 됩니다.
+
+        ## 메시지 받기
+        그룹에 새로 올라온 글은 알림에 표시됩니다.
+
+        ## 비공개 그룹
+        관리자는 그룹을 비공개로 만들 수 있습니다. 비공개 그룹의 글은 구성원에게만 보이며, 새로 참여하려면 관리자의 승인이 필요합니다.
+
+        비공개 그룹도 그룹 목록에는 표시됩니다.
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## Groups
         Users on GNU social can create groups that other users can join. Groups can be a great way to share information and entertainment with a group of people who have a common interest or background; who work together on a team; or who have a particular knowledge or skill.
@@ -38,4 +68,5 @@
 
         Private groups are visible in the group directory.
     {% endapply %}
+    {% endif %}
 {% endblock %}

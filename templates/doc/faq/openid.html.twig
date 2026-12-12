@@ -1,6 +1,6 @@
 {% extends 'doc/faq/faq.html.twig' %}
 
-{% block title %}OpenID{% endblock %}
+{% block title %}{% trans %}OpenID{% endtrans %}{% endblock %}
 
 {% block body %}
     {{ parent() }}
@@ -11,6 +11,26 @@
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## OpenID
+        GNU social은 웹사이트끼리 로그인을 함께 쓰는 OpenID 표준을 지원합니다. OpenID를 쓰면 사이트마다 다른 비밀번호를 쓰지 않고도 여러 웹사이트에 로그인할 수 있습니다. (자세한 내용은 위키백과의 OpenID 문서를 참고하세요.)
+
+        GNU social 계정이 이미 있다면 평소처럼 닉네임과 비밀번호로 로그인하면 됩니다. 앞으로 OpenID를 쓰려면 로그인한 뒤 계정에 OpenID를 추가하세요.
+
+        공개 OpenID 제공자는 많으며, 다른 서비스에 이미 OpenID를 쓸 수 있는 계정이 있을 수도 있습니다.
+
+        - **위키:** Wikitravel, wikiHow, Vinismo, AboutUs, Keiki처럼 OpenID를 지원하는 위키에 계정이 있다면, 그 위키의 내 사용자 문서 주소 전체를 입력해 로그인할 수 있습니다. 예: http://kei.ki/en/User:Evan
+
+        - **Yahoo!:** Yahoo! 계정이 있다면 Yahoo!에서 받은 OpenID로 로그인할 수 있습니다. 주소는 https://me.yahoo.com/사용자이름 형식입니다.
+
+        - **AOL:** AIM 같은 AOL 계정이 있다면 AOL에서 받은 OpenID로 로그인할 수 있습니다. 주소는 http://openid.aol.com/사용자이름 형식이며, 사용자 이름은 공백 없이 모두 소문자로 씁니다.
+
+        - **Blogger, WordPress.com, LiveJournal, Vox:** 이 서비스에 블로그가 있다면 블로그 주소를 입력하세요. 예: http://yourusername.blogspot.com/, http://yourusername.wordpress.com/, http://yourusername.livejournal.com/, http://yourusername.vox.com/
+
+        GNU social 계정을 만든 뒤에는 프로필 주소(https://gnusocial.org/yourusername)를 다른 사이트에서 OpenID로 쓸 수도 있습니다.
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## Openid
         GNU social supports the OpenID standard for single signon between Web sites. OpenID lets you log into many different Web sites without using a different password for each. (See Wikipedia's OpenID article for more information.)
@@ -30,4 +50,5 @@
         Additionally, once you have an account on GNU social, you can use your profile's URL (https://gnusocial.org/yourusername) as an OpenID elsewhere as well.
 
     {% endapply %}
+    {% endif %}
 {% endblock %}

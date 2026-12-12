@@ -95,7 +95,7 @@ class GroupFeed extends FeedController
             'actor'            => $group,
             'nickname'         => $group->getNickname(),
             'notes'            => $notes,
-            'notes_feed_title' => (new Heading(1, [], $group->getNickname() . '\'s feed')),
+            'notes_feed_title' => (new Heading(1, [], _m('{nickname}\'s feed', ['{nickname}' => $group->getNickname()]))),
             'subscribe_form'   => $subscribe_form?->createView(),
         ];
     }

@@ -90,7 +90,7 @@ class PersonFeed extends FeedController
             'nickname'         => $person->getNickname(),
             'notes'            => $this->queryNotes('note.actor_id = :actor_id', ['actor_id' => $person->getId()]),
             'page_title'       => _m('{nickname}\'s profile', ['{nickname}' => $person->getNickname()]),
-            'notes_feed_title' => (new Heading(level: 2, classes: ['section-title'], text: 'Notes by ' . $person->getNickname())),
+            'notes_feed_title' => (new Heading(level: 2, classes: ['section-title'], text: _m('Notes by {nickname}', ['{nickname}' => $person->getNickname()]))),
         ];
     }
 }

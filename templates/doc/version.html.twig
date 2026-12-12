@@ -1,12 +1,31 @@
 {% extends 'doc/privacy.html.twig' %}
 
-{% block title %}Version{% endblock %}
+{% block title %}{% trans %}Version{% endtrans %}{% endblock %}
 
 {% block body %}
     {{ parent() }}
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## GNU social 3
+
+        이 사이트는 GNU social 버전 3으로 운영됩니다. Copyright 2010 Free Software Foundation, Inc.
+
+        ## 기여자
+
+        전체 기여자 목록은 [CREDITS.md](https://github.com/YJSoft/gnu-social/blob/v3/CREDITS.md)에서 볼 수 있습니다.
+
+        ## 라이선스
+
+        GNU social은 자유 소프트웨어입니다. 자유 소프트웨어 재단이 펴낸 GNU Affero General Public License 버전 3 또는 (원한다면) 그 이후 버전의 조건에 따라 재배포하거나 수정할 수 있습니다.
+
+        이 프로그램은 유용하게 쓰이기를 바라며 배포하지만 어떠한 보증도 하지 않습니다. 상품성이나 특정 목적에 대한 적합성도 보증하지 않습니다. 자세한 내용은 GNU Affero General Public License를 참고하세요. 법적 효력은 영어 원문에 있습니다.
+
+        GNU Affero General Public License 전문은 [https://www.gnu.org/licenses/agpl.html](https://www.gnu.org/licenses/agpl.html)에서 볼 수 있습니다.
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## GNU social 3
 
@@ -14,9 +33,9 @@
 
         ## Contributors
 
-        See https://notabug.org/diogo/gnu-social/src/nightly/CREDITS.md for a full list of contributors.
+        See [CREDITS.md](https://github.com/YJSoft/gnu-social/blob/v3/CREDITS.md) for a full list of contributors.
 
-        ##License
+        ## License
 
         GNU social is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
@@ -24,4 +43,5 @@
 
         You should have received a copy of the GNU Affero General Public License along with this program. If not, see https://www.gnu.org/licenses/agpl.html.
     {% endapply %}
+    {% endif %}
 {% endblock %}

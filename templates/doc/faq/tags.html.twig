@@ -1,6 +1,6 @@
 {% extends 'doc/faq/faq.html.twig' %}
 
-{% block title %}Tags{% endblock %}
+{% block title %}{% trans %}Tags{% endtrans %}{% endblock %}
 
 {% block body %}
     {{ parent() }}
@@ -11,6 +11,28 @@
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## 태그
+        GNU social에서는 태그로 활동을 정리할 수 있습니다. 사람과 글에 모두 태그를 붙일 수 있습니다.
+
+        ## 글에 태그 달기
+        글에 해시태그를 쓰면 태그가 붙습니다. 해시태그는 # 뒤에 문자, 숫자, '.', '-', '_'를 이어 쓴 것입니다.
+
+        글 속의 태그를 누르면 같은 태그가 붙은 글을 모두 볼 수 있습니다. 대화를 따라가기에 좋은 방법입니다.
+
+        ## 나에게 태그 달기
+        프로필 설정에서 자신에게 태그를 붙일 수 있습니다. 나, 나의 경험, 관심사를 한 단어로 표현해 보세요. 태그는 프로필에 링크로 표시되며, 누르면 같은 태그를 쓰는 사용자 목록을 볼 수 있습니다. 가까이 있거나 관심사가 같은 사람을 찾기에 좋습니다.
+
+        ## 다른 사람에게 태그 달기
+        다른 사람에게도 태그를 붙일 수 있습니다. 이런 태그를 사람 태그라고 합니다. 사람 태그를 만든 뒤에는 편집 화면에서 사용자를 넣거나 뺄 수 있습니다. 구독하는 사람을 묶어서 따로 볼 수 있고, 다른 사람이 구독할 수 있는 목록을 만들 수도 있습니다.
+
+        특정 태그를 붙인 구독자에게만 글을 보낼 수도 있습니다(스스로 그 태그를 단 사람은 해당하지 않습니다). "@#family 안녕"이라고 쓰면 내가 'family' 태그를 붙인 구독자 모두에게 전달됩니다.
+
+        ## 비공개 태그와 공개 태그
+        비공개 사람 태그는 만든 사람에게만 보입니다. 다른 사람이 구독할 수 없지만 타임라인은 볼 수 있습니다. 태그 앞에 '.'을 붙이면 비공개 태그가 됩니다. 이미 만든 태그의 공개 여부는 태그 편집 화면에서 바꿀 수 있습니다.
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## Tags
         GNU social supports tags to help you organize your activities here. You can use tags for people and for notices.
@@ -31,4 +53,5 @@
         ## Private and public people tags
         A private people tag is only visible to the creator, it cannot be subscribed to, but the feed can be viewed. To create a new private prepend a '.' to the tag in the tags editing box. To set an existing public tag as private or vice-versa, go to the tag's edit page.
     {% endapply %}
+    {% endif %}
 {% endblock %}

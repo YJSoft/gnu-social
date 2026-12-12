@@ -1,39 +1,56 @@
 {% extends 'doc/privacy.html.twig' %}
 
-{% block title %}FAQ{% endblock %}
+{% block title %}{% trans %}FAQ{% endtrans %}{% endblock %}
 
 {% block body %}
     {{ parent() }}
 {% endblock %}
 
 {% block nav %}
-    <nav class='doc-navigation'>
+    <nav class='doc-navigation' aria-label="{% trans %}FAQ{% endtrans %}">
         <ul>
             <li>
                 <a href="{{ path('doc_faq') }}"
-                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_faq' %}active{% endif %}'>FAQ</a>
+                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_faq' %}active{% endif %}'>{% trans %}FAQ{% endtrans %}</a>
             </li>
             <li>
                 <a href="{{ path('doc_contact') }}"
-                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_contact' %}active{% endif %}'>Contact</a>
+                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_contact' %}active{% endif %}'>{% trans %}Contact{% endtrans %}</a>
             </li>
             <li>
                 <a href="{{ path('doc_tags') }}"
-                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_tags' %}active{% endif %}'>Tags</a>
+                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_tags' %}active{% endif %}'>{% trans %}Tags{% endtrans %}</a>
             </li>
             <li>
                 <a href="{{ path('doc_groups') }}"
-                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_groups' %}active{% endif %}'>Groups</a>
+                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_groups' %}active{% endif %}'>{% trans %}Groups{% endtrans %}</a>
             </li>
             <li>
                 <a href="{{ path('doc_openid') }}"
-                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_openid' %}active{% endif %}'>OpenID</a>
+                   class='hover-effect {% if app.request.attributes.get('_route') starts with 'doc_openid' %}active{% endif %}'>{% trans %}OpenID{% endtrans %}</a>
             </li>
         </ul>
     </nav>
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## 이 사이트는 무엇인가요?
+        GNU social로 운영하는 소셜 네트워크입니다.
+
+        친구, 가족, 동료와 이어질 수 있습니다. 나에 대해, 어디에 있는지, 무엇을 하는지 짧은 글로 쓰면 나를 구독하는 사람들에게 전달됩니다. Mastodon처럼 ActivityPub을 지원하는 다른 서버의 사용자와도 서로 구독할 수 있습니다.
+
+        ## 도움말
+        GNU social은 **소셜 서비스**입니다. 짧은 글을 올려 친구나 동료와 나누고, 원하면 웹에 공개할 수도 있습니다.
+
+        북마크, 투표 같은 다른 종류의 내용도 공유할 수 있습니다.
+
+        시작하려면 먼저 계정을 만드세요. 그런 다음 공개 타임라인 맨 위의 입력 창에 글을 쓰고 "게시"를 누르세요. 글은 공개 타임라인에 올라가고 나를 구독하는 사람에게 전달됩니다.
+
+        다른 사람의 글을 받아 보려면 그 사람의 프로필에서 "구독"을 누르세요. 상대에게 구독했다는 알림이 갑니다.
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## What is this site?
         This is a social network, running the GNU social software.
@@ -51,4 +68,5 @@
 
         To subscribe to other people's notifications, go to their profile page and click the "subscribe" button. They'll get a notice that you're now subscribed to their notifications.
     {% endapply %}
+    {% endif %}
 {% endblock %}

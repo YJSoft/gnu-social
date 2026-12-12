@@ -168,7 +168,7 @@ class Favourite extends FeedController
 
         return [
             '_template'  => 'collection/notes.html.twig',
-            'page_title' => 'Favourites',
+            'page_title' => _m('Favourites'),
             'notes'      => $notes,
         ];
     }
@@ -195,7 +195,7 @@ class Favourite extends FeedController
 
         return [
             '_template'  => 'collection/notes.html.twig',
-            'page_title' => 'Reverse favourites feed.',
+            'page_title' => _m('Reverse favourites'),
             'notes'      => $notes,
         ];
     }
