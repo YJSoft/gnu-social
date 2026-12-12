@@ -7,10 +7,13 @@ namespace App\Controller;
 use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Form;
-use function App\Core\I18n\_m;
+use App\Core\Log;
+use App\Core\Mailer;
 use App\Entity\LocalUser;
-use App\Security\EmailVerifier;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
+use App\Util\Exception\EmailNotFoundException;
+use App\Util\Exception\NotFoundException;
 use App\Util\Exception\NotImplementedException;
 use App\Util\Exception\RedirectException;
 use App\Util\Form\FormFields;
@@ -20,38 +23,58 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
-use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
+use function App\Core\I18n\_m;
 
 /**
  * Send password reset emails to users
- * TODO: As we don't have email services setup yet, this won't be tested right now
- *
- * @codeCoverageIgnore
  */
 class ResetPassword extends Controller
 {
     use ResetPasswordControllerTrait;
+
+    private static function ensureEnabled(): void
+    {
+        if (!Mailer::isEnabled()) {
+            throw new NotImplementedException;
+        }
+    }
 
     /**
      * Display & process form to request a password reset.
      */
     public function requestPasswordReset(Request $request)
     {
-        throw new NotImplementedException;
-        // $form = Form::create([
-        //     ['email', EmailType::class,  ['label' => _m('Email'), 'constraints' => [new NotBlank(['message' => _m('Please enter an email')])]]],
-        //     ['password_reset_request', SubmitType::class, ['label' => _m('Submit request')]],
-        // ]);
+        self::ensureEnabled();
+        $form = Form::create([
+            ['email', EmailType::class, [
+                'label'       => _m('Email'),
+                'help'        => _m('Enter your email address and we will send you a link to reset your password.'),
+                'label_attr'  => ['class' => 'section-form-label'],
+                'constraints' => [new NotBlank(['message' => _m('Please enter an email')])],
+            ]],
+            ['password_reset_request', SubmitType::class, ['label' => _m('Send password reset email')]],
+        ]);
 
-        // $form->handleRequest($request);
-        // if ($form->isSubmitted() && $form->isValid()) {
-        //     return EmailVerifier::processSendingPasswordResetEmail($form->get('email')->getData(), $this);
-        // }
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $user = DB::findOneBy(LocalUser::class, ['outgoing_email' => $form->get('email')->getData()]);
+                Mailer::sendPasswordReset($user);
+            } catch (NotFoundException) {
+                // Don't tell whether someone has an account, unless configured to do so
+                if (Common::config('site', 'recovery_disclose')) {
+                    throw new EmailNotFoundException;
+                }
+            } catch (ResetPasswordExceptionInterface $e) {
+                Log::info("Not sending a password reset email: {$e->getReason()}");
+            }
+            throw new RedirectException('security_check_email');
+        }
 
-        // return [
-        //     '_template'           => 'reset_password/request.html.twig',
-        //     'password_reset_form' => $form->createView(),
-        // ];
+        return [
+            '_template'    => 'reset_password/request.html.twig',
+            'request_form' => $form->createView(),
+        ];
     }
 
     /**
@@ -59,17 +82,8 @@ class ResetPassword extends Controller
      */
     public function checkEmail()
     {
-        throw new NotImplementedException;
-
-        // // We prevent users from directly accessing this page
-        // if (null === ($resetToken = $this->getTokenObjectFromSession())) {
-        //     throw new RedirectException('request_reset_password');
-        // }
-
-        // return [
-        //     '_template'  => 'reset_password/check_email.html.twig',
-        //     'resetToken' => $resetToken,
-        // ];
+        self::ensureEnabled();
+        return ['_template' => 'reset_password/check_email.html.twig'];
     }
 
     /**
@@ -77,57 +91,49 @@ class ResetPassword extends Controller
      */
     public function reset(Request $request, ?string $token = null)
     {
-        throw new NotImplementedException;
+        self::ensureEnabled();
+        if (!empty($token)) {
+            // We store the token in session and remove it from the URL, to avoid the URL being
+            // loaded in a browser and potentially leaking the token to 3rd party JavaScript.
+            $this->storeTokenInSession($token);
+            throw new RedirectException('security_reset_password');
+        }
 
-        // if ($token) {
-        //     // We store the token in session and remove it from the URL, to avoid the URL being
-        //     // loaded in a browser and potentially leaking the token to 3rd party JavaScript.
-        //     $this->storeTokenInSession($token);
-        //     throw new RedirectException('reset_password');
-        // }
+        $token = $this->getTokenFromSession();
+        if (\is_null($token)) {
+            throw new ClientException(_m('No reset password token found in the URL or in the session'));
+        }
 
-        // $token = $this->getTokenFromSession();
-        // if (null === $token) {
-        //     throw new ClientException(_m('No reset password token found in the URL or in the session'));
-        // }
+        try {
+            $user = Mailer::validatePasswordResetToken($token);
+        } catch (ResetPasswordExceptionInterface $e) {
+            $this->cleanSessionAfterReset();
+            throw new ClientException(_m('There was a problem validating your reset request - {reason}', ['{reason}' => $e->getReason()]), previous: $e);
+        }
 
-        // try {
-        //     $user = EmailVerifier::validateTokenAndFetchUser($token);
-        // } catch (ResetPasswordExceptionInterface $e) {
-        //     $this->addFlash('reset_password_error', _m('There was a problem validating your reset request - {reason}', ['reason' => $e->getReason()]));
-        //     throw new RedirectException('request_reset_password');
-        // }
+        // The token is valid; allow the user to change their password.
+        $form = Form::create([
+            FormFields::repeated_password(['attr' => ['autocomplete' => 'new-password']]),
+            ['password_reset', SubmitType::class, ['label' => _m('Change password')]],
+        ]);
 
-        // // The token is valid; allow the user to change their password.
-        // $form = Form::create([
-        //     FormFields::repeated_password(),
-        //     ['password_reset', SubmitType::class, ['label' => _m('Change password')]],
-        // ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            // A password reset token should be used only once, remove it.
+            Mailer::removePasswordResetToken($token);
+            $user->changePassword(null, $form->get('password')->getData(), override: true);
+            // Following the link proves this is their address
+            $user->setIsEmailVerified(true);
+            DB::flush();
 
-        // $form->handleRequest($request);
-        // if ($form->isSubmitted() && $form->isValid()) {
-        //     // A password reset token should be used only once, remove it.
-        //     EmailVerifier::removeResetRequest($token);
+            // The session is cleaned up after the password has been changed.
+            $this->cleanSessionAfterReset();
+            throw new RedirectException('security_login');
+        }
 
-        //     $user->setPassword(LocalUser::hashPassword($form->get('password')->getData()));
-        //     DB::flush();
-
-        //     // The session is cleaned up after the password has been changed.
-        //     $this->cleanSessionAfterReset();
-
-        //     throw new RedirectException('root');
-        // }
-
-        // return [
-        //     '_template' => 'reset_password/reset.html.twig',
-        //     'resetForm' => $form->createView(),
-        // ];
-    }
-
-    public function setInSession(ResetPasswordToken $reset_token)
-    {
-        throw new NotImplementedException;
-
-        // $this->setTokenObjectInSession($reset_token);
+        return [
+            '_template'  => 'reset_password/reset.html.twig',
+            'reset_form' => $form->createView(),
+        ];
     }
 }

@@ -169,6 +169,7 @@ class GNUsocial implements EventSubscriberInterface
             HTML::setSanitizer($this->sanitizer);
             Router::setRouter($this->router);
             HTTPClient::setClient($this->client);
+            Mailer::setHelpers($this->mailer_helper, $this->email_verify_helper, $this->reset_password_helper);
             Formatting::setTwig($this->twig);
             Cache::setupCache();
 

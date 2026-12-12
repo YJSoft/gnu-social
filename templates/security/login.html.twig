@@ -34,6 +34,7 @@
                         <label class="section-form-label" for="inputPassword">{% trans %}Password{% endtrans %}</label>
                         <input type="password" name="_password" id="inputPassword" class="form-control" required>
                         <p class="help-text">{% trans %}Your account's password{% endtrans %}</p>
+                        {% if config('site', 'use_email') %}<a href="{{ path('security_recover_password') }}">{% trans %}Forgot your password?{% endtrans %}</a>{% endif %}
                     </div>
 
                     <span class="form-row-checkbox">

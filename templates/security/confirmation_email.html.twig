@@ -1,11 +1,7 @@
-<h1>Hi! Please confirm your email!</h1>
+<p>{{ 'Hi {nickname}!' | trans({'{nickname}': user.getNickname()}) }}</p>
 
-<p>
-    Please confirm your email address by clicking the following link: <br><br>
-    <a href="{{ signedUrl|raw }}">Confirm my Email</a>.
-    This link will expire in {{ expiresAt|date('g') }} hour(s).
-</p>
+<p>{% trans %}Please confirm your email address by visiting the following link, which will expire in one hour:{% endtrans %}</p>
 
-<p>
-    Cheers!
-</p>
+<p><a href="{{ signed_url }}">{{ signed_url }}</a></p>
+
+<p>{{ site_name }}</p>

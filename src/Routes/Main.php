@@ -51,7 +51,9 @@ abstract class Main
         $r->connect('security_register', '/main/register', [C\Security::class, 'register']);
         $r->connect('security_check_email', '/main/check-email', [C\ResetPassword::class, 'checkEmail']);
         $r->connect('security_recover_password', '/main/recover-password', [C\ResetPassword::class, 'requestPasswordReset']);
-        $r->connect('security_recover_password_token', '/main/recover-password/{token?}', [C\ResetPassword::class, 'reset']);
+        $r->connect('security_recover_password_token', '/main/recover-password/{token}', [C\ResetPassword::class, 'reset']);
+        $r->connect('security_reset_password', '/main/reset-password', [C\ResetPassword::class, 'reset']);
+        $r->connect('security_confirm_email', '/main/confirm-email/{id<\d+>}', [C\Security::class, 'confirmEmail']);
 
         $r->connect('root', '/', RedirectController::class, ['defaults' => ['route' => 'feed_public']]);
 

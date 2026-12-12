@@ -11,6 +11,7 @@ use App\Core\Event;
 use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Core\Log;
+use App\Core\Mailer;
 use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\Feed;
@@ -142,6 +143,11 @@ class Security extends Controller
             $data             = $form->getData();
             $data['password'] = $form->get('password')->getData();
 
+            $data['email'] = trim($data['email']);
+            if (filter_var($data['email'], \FILTER_VALIDATE_EMAIL) === false) {
+                throw new EmailException(_m('Invalid email entry, please use a valid email'));
+            }
+
             // Already used is checked below
             $nickname = Nickname::normalize($data['nickname'], check_already_used: false, which: Nickname::CHECK_LOCAL_USER, check_is_allowed: true);
 
@@ -155,12 +161,6 @@ class Security extends Controller
                     throw new EmailTakenException($found_user->getActor());
                 }
                 unset($found_user);
-
-                // Check if email is valid
-                $data['email'] = filter_var($data['email'], \FILTER_SANITIZE_EMAIL);
-                if (filter_var($data['email'], \FILTER_VALIDATE_EMAIL)) {
-                    throw new EmailException('Invalid email entry, please use a valid email');
-                }
             } catch (NotFoundException) {
                 // continue
             }
@@ -207,14 +207,12 @@ class Security extends Controller
             }
             // @codeCoverageIgnoreEnd
 
-            // generate a signed url and email it to the user
-            if ($_ENV['APP_ENV'] !== 'dev' && Common::config('site', 'use_email')) {
-                // @codeCoverageIgnoreStart
-                // TODO: Implement send confirmation email
-                // (new EmailVerifier())->sendEmailConfirmation($user);
-            // @codeCoverageIgnoreEnd
+            // Generate a signed url and email it to the user
+            if (Mailer::isEnabled()) {
+                Mailer::sendEmailConfirmation($user);
             } else {
                 $user->setIsEmailVerified(true);
+                DB::flush();
             }
 
             return Form::forceRedirect($form, $request);
@@ -225,5 +223,20 @@ class Security extends Controller
             '_template'         => 'security/register.html.twig',
             'registration_form' => $form->createView(),
         ];
+    }
+
+    /**
+     * Where the link sent to the email of new users leads
+     *
+     * @throws ClientException
+     */
+    public function confirmEmail(Request $request, int $id): array
+    {
+        $user = LocalUser::getByPK($id);
+        if (\is_null($user)) {
+            throw new ClientException(_m('No such user.'), 404);
+        }
+        Mailer::confirmEmail($request, $user);
+        return ['_template' => 'security/email_confirmed.html.twig'];
     }
 }

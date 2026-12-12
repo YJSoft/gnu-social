@@ -1,13 +1,19 @@
-{% extends 'base.html.twig' %}
+{% extends 'stdgrid.html.twig' %}
 
-{% block title %}Reset your password{% endblock %}
+{% block title %}{% trans %}Choose a new password{% endtrans %}{% endblock %}
 
 {% block body %}
-    <h1>Reset your password</h1>
+    <section class="frame-section">
+        {{ form_start(reset_form, {'attr': {'class': 'section-form'}}) }}
+            {{ form_errors(reset_form) }}
+            <fieldset class="container-block">
+                <legend class="section-form-legend">
+                    <h1>{% trans %}Choose a new password{% endtrans %}</h1>
+                </legend>
+                {{ form_rest(reset_form) }}
+            </fieldset>
+        {{ form_end(reset_form) }}
+    </section>
+{% endblock body %}
 
-    {{ form_start(resetForm) }}
-        {{ form_errors(resetForm) }}
-        {{ form_row(resetForm.plainPassword) }}
-        <button class="btn btn-primary">Reset password</button>
-    {{ form_end(resetForm) }}
-{% endblock %}
+{% block javascripts %}{% endblock %}

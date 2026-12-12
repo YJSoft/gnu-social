@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Entity;
 
 use App\Core\Entity;
+use DateTime;
 use DateTimeInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordRequestInterface;
 
@@ -96,6 +97,7 @@ class ResetPasswordRequest extends Entity implements ResetPasswordRequestInterfa
         $this->expires  = $expiresAt;
         $this->selector = $selector;
         $this->token    = $hashedToken;
+        $this->created  = new DateTime();
     }
 
     public function getUser(): object
@@ -133,8 +135,8 @@ class ResetPasswordRequest extends Entity implements ResetPasswordRequestInterfa
             'fields'      => [
                 'id'       => ['type' => 'serial', 'not null' => true],
                 'user_id'  => ['type' => 'int', 'foreign key' => true, 'target' => 'LocalUser.id', 'multiplicity' => 'many to many', 'not null' => true, 'description' => 'foreign key to local_user table'],
-                'selector' => ['type' => 'char', 'length' => 20],
-                'token'    => ['type' => 'char', 'length' => 100],
+                'selector' => ['type' => 'varchar', 'length' => 20],
+                'token'    => ['type' => 'varchar', 'length' => 100],
                 'expires'  => ['type' => 'datetime', 'not null' => true],
                 'created'  => ['type' => 'datetime', 'not null' => true, 'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was created'],
             ],

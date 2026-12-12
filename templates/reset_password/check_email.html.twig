@@ -1,11 +1,13 @@
-{% extends 'base.html.twig' %}
+{% extends 'stdgrid.html.twig' %}
 
-{% block title %}Password Reset Email Sent{% endblock %}
+{% block title %}{% trans %}Password reset{% endtrans %}{% endblock %}
 
 {% block body %}
-    <p>
-        An email has been sent that contains a link that you can click to reset your password.
-        This link will expire in {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.
-    </p>
-    <p>If you don't receive an email please check your spam folder or <a href="{{ path('app_forgot_password_request') }}">try again</a>.</p>
-{% endblock %}
+    <section class="frame-section frame-section-padding">
+        <h1>{% trans %}Password reset{% endtrans %}</h1>
+        <p>{% trans %}If there is an account with that email address, we have sent you a link to choose a new password. It will expire in one hour.{% endtrans %}</p>
+        <p>{% trans %}If you do not receive an email, please check your spam folder.{% endtrans %} <a href="{{ path('security_recover_password') }}">{% trans %}Try again{% endtrans %}</a></p>
+    </section>
+{% endblock body %}
+
+{% block javascripts %}{% endblock %}
