@@ -8,11 +8,6 @@
          cacheDirectory="var/phpunit"
          cacheResult="true"
          processIsolation="false">
-  <coverage>
-    <report>
-      <html outputDirectory=".test_coverage_report"/>
-    </report>
-  </coverage>
   <source ignoreSuppressionOfDeprecations="true">
     <include>
       <directory suffix=".php">src</directory>

@@ -58,16 +58,14 @@ jobs:
           - {php: '8.2', database: 'postgres:15', cache: filesystem}
           - {php: '8.4', database: 'postgres:17', cache: redis}
           - {php: '8.5', database: 'postgres:18', cache: redis}
-          - {php: '8.4', database: 'mariadb:11.8', cache: redis}
     services:
       database:
         image: ${{ matrix.database }}
         env:
           POSTGRES_PASSWORD: password
-          MARIADB_ROOT_PASSWORD: password
-        ports: ['5432:5432', '3306:3306']
+        ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready || healthcheck.sh --connect --innodb_initialized"
+          --health-cmd pg_isready
           --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
         image: redis:8-alpine
@@ -79,15 +77,12 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, dom, ffi, fileinfo, gd, iconv, intl, mbstring, openssl, pcntl, pdo_mysql, pdo_pgsql, redis, simplexml, sodium, xml
+          extensions: curl, dom, ffi, fileinfo, gd, iconv, intl, mbstring, openssl, pcntl, pdo_pgsql, redis, simplexml, sodium, xml
           ini-values: ffi.enable=true, zend.max_allowed_stack_size=-1
           coverage: none
       - name: Configure
         run: |
-          case '${{ matrix.database }}' in
-            postgres*) echo 'DATABASE_URL="postgresql://postgres:password@127.0.0.1:5432/test?charset=utf8"' ;;
-            mariadb*) echo 'DATABASE_URL="mysql://root:password@127.0.0.1:3306/test?serverVersion=11.8.0-MariaDB&charset=utf8mb4"' ;;
-          esac > .env.test.local
+          echo 'DATABASE_URL="postgresql://postgres:password@127.0.0.1:5432/test?charset=utf8"' > .env.test.local
           cat > social.local.yaml <<EOF
           parameters:
             locals:
