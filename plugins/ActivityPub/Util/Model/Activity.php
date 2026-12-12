@@ -38,6 +38,7 @@ use App\Core\DB;
 use App\Core\Event;
 use App\Core\Log;
 use App\Core\Router;
+use App\Core\VisibilityScope;
 use App\Entity\Activity as GSActivity;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -122,6 +123,11 @@ class Activity extends Model
             }
         }
 
+        // Others can guess the address of any note of ours
+        if ($type_object instanceof \App\Entity\Note && $type_object->getIsLocal() && !self::canInteract($actor, $type_object)) {
+            throw new ClientException('This note is not available to this actor.', 403);
+        }
+
         if (($type_object instanceof Type\AbstractObject)) { // It's a new object apparently
             if (Event::handle('NewActivityPubActivity', [$actor, $type_activity, $type_object, &$ap_act]) !== Event::stop) {
                 return self::handle_core_activity($actor, $type_activity, $type_object, $ap_act);
@@ -133,6 +139,18 @@ class Activity extends Model
         }
 
         return $ap_act;
+    }
+
+    private static function canInteract(\App\Entity\Actor $actor, \App\Entity\Note $note): bool
+    {
+        if ($actor->getId() === $note->getActorId()) {
+            return true;
+        }
+        return match ($note->getScope()) {
+            VisibilityScope::LOCAL => $actor->getIsLocal(),
+            VisibilityScope::GROUP => array_filter($note->getAttentionTargets(), fn ($target) => $target->isGroup() && $note->isVisibleTo($actor, in: $target)) !== [],
+            default                => $note->isVisibleTo($actor),
+        };
     }
 
     private static function handle_core_activity(\App\Entity\Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): ?ActivitypubActivity
@@ -219,7 +237,13 @@ class Activity extends Model
         try {
             $child          = $object->getObject(); // Throws NotFoundException
             $prefer_embed   = ['Create', 'Undo'];
-            $attr['object'] = \in_array($attr['type'], $prefer_embed) ? self::jsonToType(Model::toJson($child)) : ActivityPub::getUriByObject($child);
+            if (\in_array($attr['type'], $prefer_embed)) {
+                $attr['object']   = self::jsonToType(Model::toJson($child));
+                $attr['@context'] = $attr['object']->get('@context');
+                $attr['object']->set('@context', null);
+            } else {
+                $attr['object'] = ActivityPub::getUriByObject($child);
+            }
         } catch (NotFoundException) {
             // It seems this object was deleted, refer to it as a Tombstone
             $uri = match ($object->getObjectType()) {
@@ -230,10 +254,6 @@ class Activity extends Model
             $attr['object'] = Type::create('Tombstone', ['id' => $uri]);
         }
 
-        if (!\is_string($attr['object'])) {
-            $attr['@context'] = $attr['object']->get('@context');
-            $attr['object']->set('@context', null);
-        }
         $type = self::jsonToType($attr);
         Event::handle('ActivityPubAddActivityStreamsTwoData', [$type->get('type'), &$type]);
         return $type;

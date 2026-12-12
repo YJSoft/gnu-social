@@ -54,6 +54,7 @@ use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\BugFoundException;
+use App\Util\Exception\NotFoundException;
 use Component\Collection\Util\Controller\OrderedCollection;
 use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Util\Discovery;
@@ -80,7 +81,6 @@ use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
-use Symfony\Contracts\HttpClient\ResponseInterface;
 use XML_XRD;
 use XML_XRD_Element_Link;
 
@@ -393,6 +393,12 @@ class ActivityPub extends Plugin
         }
     }
 
+    /**
+     * If it can't be delivered this throws, so it's tried again later
+     *
+     * @param Actor[] $to_actors
+     * @param mixed[] $retry_args
+     */
     public function onQueueActivitypubPostman(
         Actor $sender,
         Activity $activity,
@@ -402,49 +408,37 @@ class ActivityPub extends Plugin
     ): EventResult {
         try {
             $data = Model::toType($activity);
-            if ($sender->isGroup()) { // When the sender is a group,
-                if ($activity->getVerb() === 'subscribe') {
-                    // Regular postman happens
-                } elseif ($activity->getVerb() === 'undo' && $data->get('object')->get('type') === 'Follow') {
-                    // Regular postman happens
-                } else {
-                    // For every other activity sent by a Group, we have to wrap it in a transient Announce activity
-                    $data = Type::create('Announce', [
-                        '@context' => 'https:\/\/www.w3.org\/ns\/activitystreams',
-                        'actor'    => $sender->getUri(type: Router::ABSOLUTE_URL),
-                        'object'   => $data,
-                    ]);
-                }
-            }
-            $res = self::postman($sender, $data->toJson(), $inbox);
-
-            // accumulate errors for later use, if needed
-            $status_code = $res->getStatusCode();
-            if (!($status_code === 200 || $status_code === 202 || $status_code === 409)) {
-                $res_body = json_decode($res->getContent(), true);
-                $retry_args['reason'] ??= [];
-                $retry_args['reason'][] = $res_body['error'] ?? 'An unknown error occurred.';
-                return Event::next;
-            } else {
-                foreach ($to_actors as $actor) {
-                    if ($actor->isPerson()) {
-                        FreeNetworkActorProtocol::protocolSucceeded(
-                            'activitypub',
-                            $actor,
-                            Discovery::normalize($actor->getNickname() . '@' . parse_url($inbox, \PHP_URL_HOST)),
-                        );
-                    }
-                }
-            }
-            return Event::stop;
         } catch (Exception $e) {
-            Log::error('ActivityPub @ freeNetworkDistribute: ' . $e->getMessage(), [$e]);
-            $retry_args['reason'] ??= [];
-            $retry_args['reason'][] = "Got an exception: {$e->getMessage()}";
-            $retry_args['exception'] ??= [];
-            $retry_args['exception'][] = $e;
-            return Event::next;
+            // Trying again wouldn't help. It may be something that isn't supposed to leave this server
+            Log::warning("ActivityPub: activity {$activity->getId()} can't be federated: {$e->getMessage()}", [$e]);
+            return Event::stop;
         }
+        if ($sender->isGroup()) { // When the sender is a group,
+            if ($activity->getVerb() === 'subscribe') {
+                // Regular postman happens
+            } elseif ($activity->getVerb() === 'undo' && $data->get('object')->get('type') === 'Follow') {
+                // Regular postman happens
+            } else {
+                // For every other activity sent by a Group, we have to wrap it in a transient Announce activity
+                $data = Type::create('Announce', [
+                    '@context' => 'https://www.w3.org/ns/activitystreams',
+                    'actor'    => $sender->getUri(type: Router::ABSOLUTE_URL),
+                    'object'   => $data,
+                ]);
+            }
+        }
+        if (self::postman($sender, $data->toJson(), $inbox)) {
+            foreach ($to_actors as $actor) {
+                if ($actor->isPerson()) {
+                    FreeNetworkActorProtocol::protocolSucceeded(
+                        'activitypub',
+                        $actor,
+                        Discovery::normalize($actor->getNickname() . '@' . parse_url($inbox, \PHP_URL_HOST)),
+                    );
+                }
+            }
+        }
+        return Event::stop;
     }
 
     /**
@@ -485,18 +479,29 @@ class ActivityPub extends Plugin
     /**
      * Internal tool to sign and send activities out
      *
-     * @throws Exception
+     * @throws Exception if it wasn't accepted but could be if it's sent again
+     *
+     * @return bool Whether it was accepted
      */
-    private static function postman(Actor $sender, string $json_activity, string $inbox, string $method = 'post'): ResponseInterface
+    private static function postman(Actor $sender, string $json_activity, string $inbox): bool
     {
         Log::debug('ActivityPub Postman: Delivering ' . $json_activity . ' to ' . $inbox);
 
-        $headers = HTTPSignature::sign($sender, $inbox, $json_activity);
-        Log::debug('ActivityPub Postman: Delivery headers were: ' . print_r($headers, true));
-
-        $response = HTTPClient::$method($inbox, ['headers' => $headers, 'body' => $json_activity]);
-        Log::debug('ActivityPub Postman: Delivery result with status code ' . $response->getStatusCode() . ': ' . $response->getContent());
-        return $response;
+        $headers  = HTTPSignature::sign($sender, $inbox, $json_activity);
+        $response = HTTPClient::post($inbox, ['headers' => $headers, 'body' => $json_activity]);
+        $status   = $response->getStatusCode();
+        $answer   = mb_substr($response->getContent(throw: false), 0, 500);
+        Log::debug("ActivityPub Postman: Delivery result with status code {$status}: {$answer}");
+        if (($status >= 200 && $status < 300) || $status === 409) {
+            return true;
+        }
+        $error = "ActivityPub Postman: {$inbox} answered with {$status}: {$answer}";
+        // The inbox is gone, or it doesn't want this
+        if ($status >= 400 && $status < 500 && !\in_array($status, [401, 408, 429])) {
+            Log::warning($error);
+            return false;
+        }
+        throw new Exception($error);
     }
 
     /**
@@ -648,6 +653,20 @@ class ActivityPub extends Plugin
         $known_activity = DB::findOneBy(ActivitypubActivity::class, ['activity_uri' => $resource], return_null: true);
         if (!\is_null($known_activity)) {
             return $known_activity->getActivity();
+        }
+
+        // Try a local Note. Must be before the actors, as the Explorer gives who wrote it
+        $resource_parts = parse_url($resource);
+        if (Common::isValidHttpUrl($resource) && $resource_parts['host'] === Common::config('site', 'server')) {
+            try {
+                $match = Router::match($resource_parts['path'] ?? '/');
+            } catch (\Exception) {
+                $match = []; // Not something of ours, or not with this method
+            }
+            if (($match['_route'] ?? null) === 'note_view') {
+                return DB::findOneBy(Note::class, ['id' => (int) $match['id']], return_null: true)
+                    ?? throw new NotFoundException("There's no local note {$resource}.");
+            }
         }
 
         // Try Actor

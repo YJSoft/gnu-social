@@ -398,7 +398,8 @@ class Note extends Model
             'published'      => $object->getCreated()->format(DateTimeInterface::RFC3339),
             'attributedTo'   => $object->getActor()->getUri(Router::ABSOLUTE_URL),
             'name'           => $object->getTitle(),
-            'content'        => $object->getRendered(),
+            // Links to hashtags, for instance, are relative to this site
+            'content'        => \is_null($rendered = $object->getRendered()) ? null : preg_replace('%(<[^>]*\s(?:href|src)=")/(?!/)%', '$1' . Router::url('root', type: Router::ABSOLUTE_URL), $rendered),
             'mediaType'      => 'text/html',
             'source'         => ['content' => $object->getContent(), 'mediaType' => $object->getContentType()],
             'attachment'     => [],

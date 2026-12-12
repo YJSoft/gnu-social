@@ -4,20 +4,33 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Test\Objects;
 
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\HTTPClient;
 use App\Core\Queue;
+use App\Core\VisibilityScope;
+use App\Entity\Activity;
 use App\Entity\Actor;
+use App\Entity\Note;
 use App\Util\Common;
+use App\Util\Exception\ClientException;
 use App\Util\GNUsocialTestCase;
+use Component\FreeNetwork\FreeNetwork;
 use Component\Notification\Entity\Notification;
+use Component\Posting\Posting;
 use Component\Subscription\Entity\ActorSubscription;
+use Exception;
+use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Plugin\ActivityPub\Util\Model;
+use Plugin\DeleteNote\DeleteNote;
 use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Messenger\Envelope;
@@ -49,6 +62,144 @@ class FollowTest extends GNUsocialTestCase
         return $client->getResponse()->getStatusCode();
     }
 
+    private static function recordingBus(): MessageBusInterface
+    {
+        return new class implements MessageBusInterface {
+            public array $messages = [];
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                $this->messages[] = $message;
+                return new Envelope($message);
+            }
+        };
+    }
+
+    public function testNoteDelivery()
+    {
+        static::bootKernel();
+        // This is done by the queue worker, so without any request
+        (new ReflectionProperty(FreeNetwork::class, 'protocols'))->setValue(null, []);
+        $command = new ConsoleCommandEvent(null, new ArrayInput([]), new NullOutput());
+        $GLOBALS['GNUSOCIAL']->onCommand($command);
+        $bus      = self::recordingBus();
+        $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
+        $followed = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        $ids      = ['subscriber_id' => $ap_actor->getActorId(), 'subscribed_id' => $followed->getId()];
+        DB::persist($subscription = ActorSubscription::create($ids));
+        DB::flush();
+        Cache::delete(Actor::cacheKeys($followed->getId())['subscribers']);
+        Queue::setMessageBus($bus);
+        $property = new ReflectionProperty(HTTPClient::class, 'client');
+        $old      = $property->getValue();
+
+        // Notes are sent to who follows their author, and again if that failed
+        $bus->messages = [];
+        [, $note]      = Posting::storeLocalNote($followed, 'federated #hashtag', 'text/plain', locale: 'en');
+        $remote        = array_values(array_filter($bus->messages, fn ($m) => $m->queue === 'NotificationRemote'));
+        static::assertCount(1, $remote);
+        $bus->messages = [];
+        $retry         = [];
+        Event::handle('QueueNotificationRemote', [...$remote[0]->payload, &$retry]);
+        $deliveries = array_values(array_filter($bus->messages, fn ($m) => $m->queue === 'ActivitypubPostman'));
+        static::assertCount(1, $deliveries);
+        $sent    = [];
+        $answers = [401, 503, 202, 410];
+        $property->setValue(null, new MockHttpClient(function (string $method, string $url, array $options) use (&$sent, &$answers) {
+            $sent[] = [$url, json_decode($options['body'], true)];
+            return new MockResponse('{"error":"x"}', ['http_code' => array_shift($answers)]);
+        }));
+        try {
+            foreach ([true, true, false, false] as $fails) {
+                $thrown = false;
+                try {
+                    Event::handle('QueueActivitypubPostman', [...$deliveries[0]->payload, &$retry]);
+                } catch (Exception) {
+                    $thrown = true;
+                }
+                static::assertSame($fails, $thrown);
+            }
+        } finally {
+            $property->setValue(null, $old);
+        }
+        static::assertCount(4, $sent);
+        static::assertSame($ap_actor->getInboxSharedUri(), $sent[0][0]);
+        static::assertSame(['Create', $followed->getUri(), 'Note'], [$sent[0][1]['type'], $sent[0][1]['actor'], $sent[0][1]['object']['type']]);
+        static::assertMatchesRegularExpression('%href="https?://[^/"]+/note-tag/hashtag%', $sent[0][1]['object']['content']);
+
+        // And so is that it was deleted
+        $bus->messages = [];
+        DeleteNote::deleteNote($note, $followed);
+        DB::flush();
+        $remote = array_values(array_filter($bus->messages, fn ($m) => $m->queue === 'NotificationRemote'));
+        static::assertCount(1, $remote);
+        $delete = Model::toType($remote[0]->payload[1]);
+        static::assertSame(['Delete', 'Tombstone', $note->getUrl()], [$delete->get('type'), $delete->get('object')->get('type'), $delete->get('object')->get('id')]);
+
+        // Unless they never had it
+        [, $note]      = Posting::storeLocalNote($followed, 'local', 'text/plain', locale: 'en', scope: VisibilityScope::LOCAL);
+        $bus->messages = [];
+        DeleteNote::deleteNote($note, $followed);
+        static::assertSame([], array_filter($bus->messages, fn ($m) => $m->queue === 'NotificationRemote'));
+
+        DB::remove($subscription);
+        DB::flush();
+        Cache::delete(Actor::cacheKeys($followed->getId())['subscribers']);
+    }
+
+    public function testInteractionsWithLocalNotes()
+    {
+        static::bootKernel();
+        Queue::setMessageBus(self::recordingBus());
+        $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
+        $remote   = Actor::getById($ap_actor->getActorId());
+        $author   = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        $receive  = function (string $type, int $id, string|array $object) use ($ap_actor, $remote): void {
+            $retry = [];
+            Event::handle('QueueActivitypubInbox', [$ap_actor, $remote, Model::jsonToType(json_encode([
+                '@context' => 'https://www.w3.org/ns/activitystreams',
+                'id'       => "https://instance.gnusocial.test/{$type}/{$id}",
+                'type'     => $type,
+                'actor'    => self::FOLLOWER,
+                'object'   => $object,
+                'to'       => ['https://www.w3.org/ns/activitystreams#Public'],
+                'cc'       => [],
+            ])), &$retry]);
+        };
+        $verbs = fn (Note $note) => array_map(fn ($a) => $a->getVerb(), DB::findBy(Activity::class, ['object_type' => 'note', 'object_id' => $note->getId(), 'actor_id' => $remote->getId()], order_by: ['id' => 'ASC']));
+
+        [, $note] = Posting::storeLocalNote($author, 'public', 'text/plain', locale: 'en');
+        $receive('Like', 1, $note->getUrl());
+        $receive('Announce', 1, $note->getUrl());
+        static::assertSame(['favourite', 'repeat'], $verbs($note));
+
+        $receive('Create', 1, [
+            'id'           => 'https://instance.gnusocial.test/object/note/reply',
+            'type'         => 'Note',
+            'attributedTo' => self::FOLLOWER,
+            'inReplyTo'    => $note->getUrl(),
+            'content'      => '<p>reply</p>',
+            'published'    => '2026-12-12T00:00:00Z',
+            'to'           => ['https://www.w3.org/ns/activitystreams#Public'],
+            'cc'           => [$author->getUri()],
+        ]);
+        $reply = ActivityPub::getObjectByUri('https://instance.gnusocial.test/object/note/reply', try_online: false);
+        static::assertSame([$note->getId(), $note->getConversationId()], [$reply->getReplyTo(), $reply->getConversationId()]);
+
+        // These aren't for them, even if they guess the address
+        foreach ([VisibilityScope::LOCAL, VisibilityScope::MESSAGE] as $i => $scope) {
+            [, $note] = Posting::storeLocalNote($author, 'restricted', 'text/plain', locale: 'en', scope: $scope);
+            foreach (['Like', 'Announce'] as $type) {
+                try {
+                    $receive($type, 10 + $i, $note->getUrl());
+                    static::fail("{$type} of a restricted note was accepted");
+                } catch (ClientException $e) {
+                    static::assertSame(403, $e->getCode());
+                }
+            }
+            static::assertSame([], $verbs($note));
+        }
+    }
+
     public function testFollow()
     {
         $client   = static::createClient();
@@ -78,14 +229,7 @@ class FollowTest extends GNUsocialTestCase
         }
         static::assertSame(404, self::post($client, '/actor/9999999/inbox.json', $make(1), $private));
 
-        $bus = new class implements MessageBusInterface {
-            public array $messages = [];
-            public function dispatch(object $message, array $stamps = []): Envelope
-            {
-                $this->messages[] = $message;
-                return new Envelope($message);
-            }
-        };
+        $bus = self::recordingBus();
         Queue::setMessageBus($bus);
         $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
         $follower = Actor::getById($ap_actor->getActorId());
