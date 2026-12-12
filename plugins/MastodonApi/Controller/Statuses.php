@@ -218,10 +218,7 @@ abstract class Statuses
     private static function notify(Actor $actor, Activity $activity, string $reason): void
     {
         foreach ($actor->getSubscribers() as $subscriber) {
-            $args = ['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $subscriber->getId()];
-            if (DB::count(Attention::class, $args) === 0) {
-                DB::persist(Attention::create($args));
-            }
+            Attention::ensure(Activity::schemaName(), $activity->getId(), $subscriber->getId());
         }
         DB::flush();
         Event::handle('NewNotification', [$actor, $activity, $activity->getAttentionTargets(), $reason]);

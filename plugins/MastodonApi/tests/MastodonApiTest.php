@@ -112,6 +112,14 @@ class MastodonApiTest extends GNUsocialTestCase
         $this->call('GET', "v1/notifications/{$notifications[0]['id']}", token: $mine);
         $this->call('GET', "v1/notifications/{$notifications[0]['id']}", token: $other, status: 404);
 
+        // The author of what's liked or repeated can also be subscribed to who does it
+        $this->call('POST', "v1/accounts/{$reply['account']['id']}/follow", token: $mine);
+        $other_id = $this->call('POST', 'v1/statuses', ['status' => 'Another'], $mine)['id'];
+        foreach (['favourite', 'unfavourite', 'reblog', 'unreblog'] as $action) {
+            $this->call('POST', "v1/statuses/{$other_id}/{$action}", token: $other);
+        }
+        $this->call('POST', "v1/accounts/{$reply['account']['id']}/unfollow", token: $mine);
+
         // Those that were undone
         static::assertFalse($this->call('POST', "v1/statuses/{$note['id']}/unfavourite", token: $other)['favourited']);
         static::assertSame(0, $this->call('POST', "v1/statuses/{$note['id']}/unreblog", token: $other)['reblogs_count']);

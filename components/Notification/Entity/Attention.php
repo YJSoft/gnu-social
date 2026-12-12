@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace Component\Notification\Entity;
 
+use App\Core\DB;
 use App\Core\Entity;
 
 /**
@@ -84,6 +85,18 @@ class Attention extends Entity
 
     // @codeCoverageIgnoreEnd
     // }}} Autocode
+
+    /**
+     * Someone can be concerned for many reasons, such as being both the author of a note and subscribed to who liked it
+     */
+    public static function ensure(string $object_type, int $object_id, int $target_id): void
+    {
+        $args = ['object_type' => $object_type, 'object_id' => $object_id, 'target_id' => $target_id];
+        // Also finds those that weren't sent to the database yet
+        if (\is_null(DB::find(self::class, $args))) {
+            DB::persist(self::create($args));
+        }
+    }
 
     public static function schemaDef(): array
     {

@@ -80,7 +80,7 @@ class Favourite extends NoteHandlerPlugin
                 'source'      => $source,
             ]);
             DB::persist($activity);
-            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => Note::getById($note_id)->getActorId()]));
+            Attention::ensure(Activity::schemaName(), $activity->getId(), Note::getById($note_id)->getActorId());
         }
         return $activity;
     }
@@ -113,7 +113,7 @@ class Favourite extends NoteHandlerPlugin
                 'source'      => $source,
             ]);
             DB::persist($activity);
-            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => Note::getById($note_id)->getActorId()]));
+            Attention::ensure(Activity::schemaName(), $activity->getId(), Note::getById($note_id)->getActorId());
         }
         return $activity;
     }

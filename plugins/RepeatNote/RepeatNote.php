@@ -118,11 +118,11 @@ class RepeatNote extends NoteHandlerPlugin
             'source'      => $source,
         ]);
         DB::persist($repeat_activity);
-        DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $repeat_activity->getId(), 'target_id' => $note->getActorId()]));
+        Attention::ensure(Activity::schemaName(), $repeat_activity->getId(), $note->getActorId());
 
         foreach ($actor->getSubscribers() as $subscriber) {
             $target_id = $subscriber->getId();
-            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $repeat_activity->getId(), 'target_id' => $target_id]));
+            Attention::ensure(Activity::schemaName(), $repeat_activity->getId(), $target_id);
             $effective_attentions[$target_id] = $subscriber;
         }
 
@@ -175,11 +175,11 @@ class RepeatNote extends NoteHandlerPlugin
                 'source'      => $source,
             ]);
             DB::persist($undo_repeat_activity);
-            DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $undo_repeat_activity->getId(), 'target_id' => Note::getById($note_id)->getActorId()]));
+            Attention::ensure(Activity::schemaName(), $undo_repeat_activity->getId(), Note::getById($note_id)->getActorId());
 
             foreach (Actor::getById($actor_id)->getSubscribers() as $subscriber) {
                 $target_id = $subscriber->getId();
-                DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $undo_repeat_activity->getId(), 'target_id' => $target_id]));
+                Attention::ensure(Activity::schemaName(), $undo_repeat_activity->getId(), $target_id);
                 $effective_attentions[$target_id] = $subscriber;
             }
 

@@ -84,7 +84,7 @@ class Favourite extends FeedController
                 $actor = Actor::getById($actor_id);
                 foreach ($actor->getSubscribers() as $subscriber) {
                     $target_id = $subscriber->getId();
-                    DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $target_id]));
+                    Attention::ensure(Activity::schemaName(), $activity->getId(), $target_id);
                     $effective_attentions[$target_id] = $subscriber;
                 }
                 DB::flush();
@@ -137,7 +137,7 @@ class Favourite extends FeedController
                 $actor = Actor::getById($actor_id);
                 foreach ($actor->getSubscribers() as $subscriber) {
                     $target_id = $subscriber->getId();
-                    DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $target_id]));
+                    Attention::ensure(Activity::schemaName(), $activity->getId(), $target_id);
                     $effective_attentions[$target_id] = $subscriber;
                 }
                 DB::flush();
