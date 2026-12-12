@@ -158,6 +158,7 @@ class FollowTest extends GNUsocialTestCase
     public function testInteractionsWithRemoteNotes()
     {
         $client   = static::createClient();
+        $client->disableReboot();
         $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
         $user     = DB::findOneBy(LocalUser::class, ['nickname' => 'some_user']);
         // Its author is also subscribed to who repeats it
