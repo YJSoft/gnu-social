@@ -39,6 +39,8 @@ use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -139,31 +141,10 @@ class Security extends Controller
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && !\is_null($nickname = self::validateNewUser($form))) {
             $data             = $form->getData();
+            $data['email']    = trim($data['email']);
             $data['password'] = $form->get('password')->getData();
-
-            $data['email'] = trim($data['email']);
-            if (filter_var($data['email'], \FILTER_VALIDATE_EMAIL) === false) {
-                throw new EmailException(_m('Invalid email entry, please use a valid email'));
-            }
-
-            // Already used is checked below
-            $nickname = Nickname::normalize($data['nickname'], check_already_used: false, which: Nickname::CHECK_LOCAL_USER, check_is_allowed: true);
-
-            try {
-                $found_user = DB::findOneBy('local_user', ['or' => ['nickname' => $nickname, 'outgoing_email' => $data['email']]]);
-                if ($found_user->getNickname() === $nickname) {
-                    throw new NicknameTakenException($found_user->getActor());
-                }
-
-                if ($found_user->getOutgoingEmail() === $data['email']) {
-                    throw new EmailTakenException($found_user->getActor());
-                }
-                unset($found_user);
-            } catch (NotFoundException) {
-                // continue
-            }
 
             try {
                 // This already checks if the nickname is being used
@@ -222,6 +203,36 @@ class Security extends Controller
             '_template'         => 'security/register.html.twig',
             'registration_form' => $form->createView(),
         ];
+    }
+
+    /**
+     * Check that the nickname and the email can be used, adding the errors to the form otherwise
+     *
+     * @return ?string the nickname to use, if valid
+     */
+    private static function validateNewUser(FormInterface $form): ?string
+    {
+        $nickname = null;
+        try {
+            $nickname = Nickname::normalize($form->get('nickname')->getData(), check_already_used: false, which: Nickname::CHECK_LOCAL_USER, check_is_allowed: true);
+            if (DB::count(LocalUser::class, ['nickname' => $nickname]) !== 0) {
+                throw new NicknameTakenException;
+            }
+        } catch (NicknameException $e) {
+            $form->get('nickname')->addError(new FormError($e->getMessage()));
+        }
+        try {
+            $email = trim($form->get('email')->getData());
+            if (filter_var($email, \FILTER_VALIDATE_EMAIL) === false) {
+                throw new EmailException(_m('Invalid email entry, please use a valid email'));
+            }
+            if (DB::count(LocalUser::class, ['outgoing_email' => $email]) !== 0) {
+                throw new EmailTakenException;
+            }
+        } catch (EmailException $e) {
+            $form->get('email')->addError(new FormError($e->getMessage()));
+        }
+        return $form->isValid() ? $nickname : null;
     }
 
     /**

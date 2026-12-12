@@ -1,6 +1,6 @@
 parameters:
   remember_me_httponly: true
-  remember_me_samesite: strict
+  remember_me_samesite: lax # with strict, links from other sites would open logged out
 
   gnusocial:
     site:

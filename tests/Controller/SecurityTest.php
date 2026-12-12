@@ -29,16 +29,16 @@ class SecurityTest extends GNUsocialTestCase
 {
     // --------- Login --------------
 
-    private function testLogin(string $nickname, string $password)
+    private function login(string $nickname, string $password, array $extra = [])
     {
         // This calls static::bootKernel(), and creates a "client" that is acting as the browser
         $client  = static::createClient();
         $crawler = $client->request('GET', '/main/login');
         $this->assertResponseIsSuccessful();
-        // $form = $crawler->selectButton('Sign in')->form();
-        $crawler = $client->submitForm('Sign in', [
+        $crawler = $client->submitForm('Login', [
             '_username' => $nickname,
             '_password' => $password,
+            ...$extra,
         ]);
         $this->assertResponseStatusCodeSame(302);
         $crawler = $client->followRedirect();
@@ -47,41 +47,56 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testLoginSuccess()
     {
-        [$client, $crawler] = self::testLogin($nickname = 'taken_user', 'foobar');
+        [$client, $crawler] = self::login($nickname = 'taken_user', 'foobar');
         $this->assertRouteSame('root');
-        $client->followRedirect();
+        $client->request('GET', '/feed/home');
+        $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('.alert');
-        $this->assertSelectorTextContains('.profile-info-url-nickname', $nickname);
+        $this->assertSelectorTextContains('.account', $nickname);
     }
 
     public function testLoginAttemptAlreadyLoggedIn()
     {
-        [$client] = self::testLogin('taken_user', 'foobar'); // Normal login
-        $crawler  = $client->request('GET', '/main/login'); // attempt to login again
-        $client->followRedirect();
-        $this->assertRouteSame('root');
+        [$client] = self::login('taken_user', 'foobar'); // Normal login
+        $client->request('GET', '/main/login'); // attempt to login again
+        $this->assertResponseRedirects('/');
+    }
+
+    public function testRememberMe()
+    {
+        foreach ([false, true] as $remember) {
+            [$client] = self::login('taken_user', 'foobar', $remember ? ['_remember_me' => 'on'] : []);
+            $cookies  = $client->getCookieJar();
+            static::assertSame($remember, !\is_null($cookies->get('REMEMBERME')));
+            // The session ends when closing the browser
+            $cookies->expire('MOCKSESSID');
+            $client->request('GET', '/feed/home');
+            $this->assertResponseStatusCodeSame($remember ? 200 : 302);
+            static::ensureKernelShutdown();
+        }
     }
 
     public function testLoginFailure()
     {
-        self::testLogin('taken_user', 'wrong password');
+        self::login('taken_user', 'wrong password');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.alert', 'The presented password is invalid.');
+        $this->assertSelectorTextContains('.alert', 'Invalid credentials');
         $this->assertRouteSame('security_login');
     }
 
     public function testLoginEmail()
     {
-        [$client, $crawler] = self::testLogin('taken_user@provider.any', 'foobar');
+        [$client, $crawler] = self::login('taken_user@provider.any', 'foobar');
         $this->assertRouteSame('root');
-        $client->followRedirect();
+        $client->request('GET', '/feed/home');
+        $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('.alert');
-        $this->assertSelectorTextContains('.profile-info-url-nickname', 'taken_user');
+        $this->assertSelectorTextContains('.account', 'taken_user');
     }
 
     // --------- Register --------------
 
-    private function testRegister(string $nickname, string $email, string $password)
+    private function register(string $nickname, string $email, string $password)
     {
         $client  = static::createClient();
         $crawler = $client->request('GET', '/main/register');
@@ -97,7 +112,7 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterSuccess()
     {
-        [$client] = self::testRegister('new_nickname', 'new_email@provider.any', 'foobar');
+        [$client] = self::register('new_nickname', 'new_email@provider.any', 'foobar');
         $this->assertResponseStatusCodeSame(302);
         $crawler = $client->followRedirect();
         $this->assertRouteSame('security_login');
@@ -120,9 +135,9 @@ class SecurityTest extends GNUsocialTestCase
         $this->assertRouteSame('security_register');
     }
 
-    private function testRegisterPasswordLength(string $password, string $error)
+    private function passwordLength(string $password, string $error)
     {
-        [$client] = self::testRegister('new_nickname', 'email@provider.any', $password);
+        [$client] = self::register('new_nickname', 'email@provider.any', $password);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', $error);
         $this->assertRouteSame('security_register');
@@ -130,30 +145,30 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterPasswordEmpty()
     {
-        self::testRegisterPasswordLength('', error: 'Please enter a password');
+        self::passwordLength('', error: 'Please enter a password');
     }
 
     public function testRegisterPasswordShort()
     {
-        self::testRegisterPasswordLength('f', error: 'Your password should be at least');
+        self::passwordLength('f', error: 'Your password should be at least');
     }
 
     public function testRegisterPasswordLong()
     {
-        self::testRegisterPasswordLength(str_repeat('f', 128), error: 'Your password should be at most');
+        self::passwordLength(str_repeat('f', 128), error: 'Your password should be at most');
     }
 
-    private function testRegisterNoEmail()
+    public function testRegisterNoEmail()
     {
-        [$client] = self::testRegister('new_nickname', '', 'foobar');
+        [$client] = self::register('new_nickname', '', 'foobar');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', 'Please enter an email');
         $this->assertRouteSame('security_register');
     }
 
-    private function testRegisterNicknameLength(string $nickname, string $error)
+    private function nicknameLength(string $nickname, string $error)
     {
-        [$client] = self::testRegister($nickname, 'email@provider.any', 'foobar');
+        [$client] = self::register($nickname, 'email@provider.any', 'foobar');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.form-error', $error);
         $this->assertRouteSame('security_register');
@@ -161,29 +176,30 @@ class SecurityTest extends GNUsocialTestCase
 
     public function testRegisterNicknameEmpty()
     {
-        self::testRegisterNicknameLength('', error: 'Please enter a username');
+        self::nicknameLength('', error: 'Please enter a username');
     }
 
     public function testRegisterNicknameLong()
     {
-        self::testRegisterNicknameLength(str_repeat('f', 128), error: 'Your username must be at most');
+        self::nicknameLength(str_repeat('f', 128), error: 'Your username must be at most');
     }
 
     public function testRegisterExistingNickname()
     {
-        [$client] = self::testRegister('taken_user', 'new_new_email@provider.any', 'foobar');
-        $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\NicknameTakenException');
+        [$client] = self::register('taken_user', 'new_new_email@provider.any', 'foobar');
+        $this->assertSelectorTextContains('.form-error', 'Username is already in use');
     }
 
     public function testRegisterExistingEmail()
     {
-        [$client] = self::testRegister('other_new_nickname', 'taken_user@provider.any', 'foobar');
-        $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailTakenException');
+        [$client] = self::register('other_new_nickname', 'taken_user@provider.any', 'foobar');
+        $this->assertSelectorTextContains('.form-error', 'Email is already in use');
     }
 
-    // public function testInvalidEmail()
-    // {
-    //     [$client] = self::testRegister('nicknameec1038', 'userec1038', 'foobar');
-    //     $this->assertSelectorTextContains('.stacktrace', 'App\Util\Exception\EmailException');
-    // }
+    public function testRegisterInvalidEmail()
+    {
+        [$client] = self::register('nicknameec1038', 'userec1038', 'foobar');
+        $this->assertSelectorTextContains('.form-error', 'Invalid email');
+        static::assertSame('nicknameec1038', $client->getCrawler()->filter('[name="register[nickname]"]')->attr('value'));
+    }
 }
