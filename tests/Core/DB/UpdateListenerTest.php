@@ -24,10 +24,10 @@ namespace App\Test\Core\DB;
 use App\Core\DB;
 use App\Core\DB\UpdateListener;
 use App\Entity\Actor;
-use App\Util\Common;
 use App\Util\GNUsocialTestCase;
 use DateTime;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
+use ReflectionClass;
 
 class UpdateListenerTest extends GNUsocialTestCase
 {
@@ -39,9 +39,7 @@ class UpdateListenerTest extends GNUsocialTestCase
         $actor->setModified($date);
         static::assertSame($actor->getModified(), $date);
 
-        global $GNUSOCIAL;
-        $em = Common::accessObjectPrivateProperty($GNUSOCIAL, 'entity_manager');
-        $em->persist($actor);
+        $em = (new ReflectionClass(DB::class))->getStaticPropertyValue('em'); // The one that's managing the entity
         $em->getUnitOfWork()->computeChangeSet($em->getClassMetadata(Actor::class), $actor);
         $change_set = [];
         $args       = new PreUpdateEventArgs($actor, $em, $change_set);
@@ -57,9 +55,7 @@ class UpdateListenerTest extends GNUsocialTestCase
         $attention = DB::dql('SELECT att FROM Component\Notification\Entity\Attention att JOIN local_group lg WITH att.target_id = lg.actor_id WHERE lg.nickname = :nickname', ['nickname' => 'taken_public_group'])[0];
         static::assertTrue(!method_exists($attention, 'setModified'));
 
-        global $GNUSOCIAL;
-        $em = Common::accessObjectPrivateProperty($GNUSOCIAL, 'entity_manager');
-        $em->persist($attention);
+        $em = (new ReflectionClass(DB::class))->getStaticPropertyValue('em'); // The one that's managing the entity
         $em->getUnitOfWork()->computeChangeSet($em->getClassMetadata(\Component\Notification\Entity\Attention::class), $attention);
         $change_set = [];
         $args       = new PreUpdateEventArgs($attention, $em, $change_set);

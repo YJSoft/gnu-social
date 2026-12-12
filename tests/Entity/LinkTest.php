@@ -26,6 +26,7 @@ use App\Util\GNUsocialTestCase;
 use Component\Link\Entity\Link;
 use InvalidArgumentException;
 use Jchook\AssertThrows\AssertThrows;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 class LinkTest extends GNUsocialTestCase
 {
@@ -34,9 +35,16 @@ class LinkTest extends GNUsocialTestCase
     public function testGetOrCreate()
     {
         static::assertThrows(InvalidArgumentException::class, fn () => Link::getOrCreate('not a url'));
-        $link = Link::getOrCreate('https://gnu.org');
-        static::assertNotNull($link->getUrl());
-
         static::assertThrows(InvalidArgumentException::class, fn () => Link::getOrCreate('https://' . Common::config('site', 'server')));
+        try {
+            $link = Link::getOrCreate('https://gnu.org');
+            static::assertNotNull($link->getUrl());
+        } catch (InvalidArgumentException $e) {
+            if (!$e->getPrevious() instanceof TransportExceptionInterface) {
+                throw $e;
+            }
+            static::markTestSkipped('gnu.org is not reachable from here');
+        }
+
     }
 }

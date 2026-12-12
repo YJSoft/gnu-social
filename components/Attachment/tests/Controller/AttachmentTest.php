@@ -41,11 +41,7 @@ class AttachmentTest extends GNUsocialTestCase
         $client->request('GET', '/object/note/1/attachment/asd');
         $this->assertResponseStatusCodeSame(404);
         $client->request('GET', '/object/note/1/attachment/0');
-        // In the meantime, throwing ClientException doesn't actually result in the reaching the UI, as it's intercepted
-        // by the helpful framework that displays the stack traces and such. This should be easily fixable when we have
-        // our own error pages
-        $this->assertResponseStatusCodeSame(500); // TODO (exception page) 404
-        $this->assertSelectorTextContains('.stacktrace', 'No such attachment.');
+        $this->assertResponseStatusCodeSame(404);
     }
 
     private function testAttachment(string $suffix = '')

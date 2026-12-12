@@ -20,7 +20,7 @@ class ActivityPubFixtures extends Fixture
         return self::$fixtures_path . $ontology . \DIRECTORY_SEPARATOR . $path;
     }
 
-    public function load(ObjectManager $manager)
+    public function load(ObjectManager $manager): void
     {
         /*
          * Beware that it's important to Load Actors, Objects, Activities in this sequence

@@ -23,7 +23,7 @@ use Symfony\Component\Intl\Locales;
 
 class CoreFixtures extends Fixture
 {
-    public function load(ObjectManager $manager)
+    public function load(ObjectManager $manager): void
     {
         // Populate Initial Language values
         foreach (Locales::getNames() as $key => $name) {

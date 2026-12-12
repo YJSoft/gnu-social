@@ -109,8 +109,7 @@ class PersonSettingsTest extends GNUsocialTestCase
             'save_password[password][first]'  => 'this is some test password',
             'save_password[password][second]' => 'this is some test password',
         ]);
-        $this->assertResponseStatusCodeSame(500); // 401 in future
-        $this->assertSelectorTextContains('.stacktrace', 'AuthenticationException');
+        $this->assertResponseStatusCodeSame(401);
     }
 
 // TODO: First actually implement this functionality

@@ -29,8 +29,33 @@ use App\Util\GNUsocialTestCase;
 use ReflectionClass;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 
+\define('REDIS_DSN', $_SERVER['REDIS_DSN'] ?? 'redis://redis');
+
 class CacheTest extends GNUsocialTestCase
 {
+    private static array $original_state;
+
+    private static function staticProperties(): array
+    {
+        return [[Common::class, 'config'], [Common::class, 'defaults'], [Cache::class, 'pools'], [Cache::class, 'redis']];
+    }
+
+    /**
+     * We replace the global configuration and cache, so put them back for the other tests
+     */
+    public static function setUpBeforeClass(): void
+    {
+        self::$original_state = array_map(fn ($p) => (new ReflectionClass($p[0]))->getStaticPropertyValue($p[1]), self::staticProperties());
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        foreach (self::staticProperties() as $i => [$class, $property]) {
+            (new ReflectionClass($class))->setStaticPropertyValue($property, self::$original_state[$i]);
+        }
+        parent::tearDownAfterClass();
+    }
+
     // Needs to return something to conform to the interface
     public function notCalled(mixed $i): array
     {
@@ -66,12 +91,12 @@ class CacheTest extends GNUsocialTestCase
 
     public function testConfigurationParsingSingle()
     {
-        self::doTest(['default' => 'redis://redis'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
+        self::doTest(['default' => REDIS_DSN], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
     }
 
     public function testConfigurationParsingCluster1()
     {
-        self::doTest(['default' => 'redis://redis;redis://redis'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class], \App\Util\Exception\ConfigurationException::class);
+        self::doTest(['default' => REDIS_DSN . ';redis://redis'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class], \App\Util\Exception\ConfigurationException::class);
     }
 
     // /**
@@ -80,23 +105,23 @@ class CacheTest extends GNUsocialTestCase
     // */
     // public function testConfigurationParsingCluster2()
     // {
-    //     self::doTest(['default' => 'redis://redis:6379;redis://redis:6379'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
+    //     self::doTest(['default' => REDIS_DSN . ':6379;redis://redis:6379'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
     // }
 
     public function testConfigurationParsingFallBack()
     {
-        self::doTest(['default' => 'redis://redis,filesystem'], ['default' => \Symfony\Component\Cache\Adapter\ChainAdapter::class]);
+        self::doTest(['default' => REDIS_DSN . ',filesystem'], ['default' => \Symfony\Component\Cache\Adapter\ChainAdapter::class]);
     }
 
     public function testConfigurationParsingMultiple()
     {
-        self::doTest(['default' => 'redis://redis', 'file' => 'filesystem://test'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class, 'file' => \Symfony\Component\Cache\Adapter\FilesystemAdapter::class]);
+        self::doTest(['default' => REDIS_DSN, 'file' => 'filesystem://test'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class, 'file' => \Symfony\Component\Cache\Adapter\FilesystemAdapter::class]);
     }
 
     public function testGeneralImplementation()
     {
         // Need a connection to run the tests
-        self::doTest(['default' => 'redis://redis'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
+        self::doTest(['default' => REDIS_DSN], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class]);
 
         static::assertSame('value', Cache::get('test', fn ($i) => 'value'));
         Cache::set('test', 'other_value');
@@ -106,7 +131,7 @@ class CacheTest extends GNUsocialTestCase
 
     private function _testRedis($recompute = \INF)
     {
-        self::doTest(['default' => 'redis://redis'], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class], throws: null, recompute: $recompute);
+        self::doTest(['default' => REDIS_DSN], ['default' => \Symfony\Component\Cache\Adapter\RedisAdapter::class], throws: null, recompute: $recompute);
 
         // Redis supports lists directly, uses different implementation
         $key = 'test' . time();

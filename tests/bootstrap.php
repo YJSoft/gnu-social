@@ -55,11 +55,11 @@ $doctrine      = $container->get(ManagerRegistry::class);
 $em            = $container->get(EntityManagerInterface::class);
 $connection    = $doctrine->getConnection();
 $params        = $connection->getParams();
-$tmpConnection = DriverManager::getConnection($params);
 $name          = $params['dbname'];
+// The database may not exist yet, so connect to the default one
+unset($params['dbname'], $params['path'], $params['url']);
+$tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);
 if (!\in_array($name, $tmpConnection->getSchemaManager()->listDatabases())) {
-    unset($params['dbname'], $params['path'], $params['url']);
-    $tmpConnection = DriverManager::getConnection($params);
     $tmpConnection->getSchemaManager()->createDatabase($name);
 
     $metadatas  = $em->getMetadataFactory()->getAllMetadata();
@@ -81,5 +81,7 @@ $connection->setNestTransactionsWithSavepoints(true);
 $connection->beginTransaction();
 register_shutdown_function(function ($connection) {
     echo 'Rolling back changes';
-    $connection->rollBack();
+    if ($connection->isTransactionActive()) {
+        $connection->rollBack();
+    }
 }, $connection);
