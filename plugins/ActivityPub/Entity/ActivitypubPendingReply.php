@@ -76,6 +76,7 @@ class ActivitypubPendingReply extends Entity
                 // The conversation was started by that note, as its parent wasn't known
                 foreach (DB::findBy(Note::class, ['conversation_id' => $note->getConversationId()]) as $member) {
                     $member->setConversationId($parent->getConversationId());
+                    Cache::delete(Note::cacheKeys($member->getId())['note']);
                 }
                 $note->setReplyTo($parent->getId());
             }
