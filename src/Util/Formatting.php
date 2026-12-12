@@ -467,9 +467,13 @@ abstract class Formatting
         krsort($points);
 
         foreach ($points as $position => $mention) {
-            $linkText = self::linkifyMentionArray($mention);
-
-            $text = substr_replace($text, $linkText, $position, $mention['length']);
+            $length = $mention['length'];
+            // What it starts with is also part of the link, as everyone else does
+            if (\in_array($mention['type'], ['mention', 'group']) && $position > 0 && \in_array($text[$position - 1], ['@', '!'])) {
+                $mention['prefix'] = $text[--$position];
+                ++$length;
+            }
+            $text = substr_replace($text, self::linkifyMentionArray($mention), $position, $length);
         }
 
         return [$text, $mentions];
@@ -507,18 +511,25 @@ abstract class Formatting
         $output = null;
 
         if (Event::handle('StartLinkifyMention', [$mention, &$output]) === Event::next) {
-            $attrs = [
-                'href'  => $mention['url'],
-                'class' => 'h-card u-url p-nickname ' . $mention['type'], // https://microformats.org/wiki/h-card
-            ];
-
-            if (!empty($mention['title'])) {
-                $attrs['title'] = $mention['title'];
+            $url   = $mention['url'];
+            $text  = $mention['text'];
+            $title = $mention['title'] ?? null;
+            if (\in_array($mention['type'], ['mention', 'group']) && ($actor = $mention['mentioned'][0] ?? null) instanceof Actor) {
+                // Names can be anything and aren't unique, so show the address. As in Mastodon, without the server for ours
+                $text  = $actor->getNickname() . ($actor->getIsLocal() ? '' : '@' . parse_url($actor->getUri(), \PHP_URL_HOST));
+                $title = $actor->getBestName();
+                if ($actor->getIsLocal()) {
+                    $url = $actor->getUrl();
+                } else {
+                    // The identifier isn't always something to show to people
+                    Event::handle('GetRemoteActorProfileUrl', [$actor, &$url]);
+                }
             }
-
-            $output = HTML::html(['span' => ['attrs' => ['class' => 'h-card'],
-                HTML::html(['a' => ['attrs' => $attrs, $mention['title'] ?? $mention['text']]], options: ['indent' => false]),
-            ]], options: ['indent' => false, 'raw' => true]);
+            $escape = fn (string $value) => htmlspecialchars($value, \ENT_QUOTES | \ENT_SUBSTITUTE);
+            // https://microformats.org/wiki/h-card, with the same structure as Mastodon
+            $output = '<span class="h-card" translate="no"><a href="' . $escape($url) . "\" class=\"u-url {$mention['type']}\""
+                . (empty($title) ? '' : ' title="' . $escape($title) . '"')
+                . '>' . ($mention['prefix'] ?? '') . '<span>' . $escape($text) . '</span></a></span>';
 
             Event::handle('EndLinkifyMention', [$mention, &$output]);
         }

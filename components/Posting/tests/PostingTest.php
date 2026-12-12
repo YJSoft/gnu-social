@@ -21,7 +21,8 @@ class PostingTest extends GNUsocialTestCase
         $rendered = $note->getRendered();
         static::assertStringContainsString('href="https://example.org/a"', $rendered);
         static::assertStringContainsString('/note-tag/atag', $rendered);
-        static::assertStringContainsString('h-card', $rendered);
+        // The whole mention is the link, and shows the address rather than the name
+        static::assertMatchesRegularExpression('%hi <span class="h-card" translate="no"><a href="https?://[^"]+" class="u-url mention" title="[^"]+">@<span>admin</span></a></span>, see%', $rendered);
         static::assertStringContainsString('&amp; more', $rendered);
         static::assertStringNotContainsString('href="https://example.org/c"', $rendered);
         static::assertStringNotContainsString('/note-tag/notag', $rendered);

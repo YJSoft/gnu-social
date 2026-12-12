@@ -817,6 +817,19 @@ class ActivityPub extends Plugin
     }
 
     /**
+     * Where people can see the profile of someone from another server
+     */
+    public function onGetRemoteActorProfileUrl(Actor $actor, string &$url): EventResult
+    {
+        $found = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $actor->getId()], return_null: true)?->getUrl();
+        if (!\is_null($found) && Common::isValidHttpUrl($found)) {
+            $url = $found;
+            return Event::stop;
+        }
+        return Event::next;
+    }
+
+    /**
      * @return string got from URI
      */
     public static function getUriByObject(mixed $object): string

@@ -12,9 +12,11 @@ use App\Core\Queue;
 use App\Core\VisibilityScope;
 use App\Entity\Activity;
 use App\Entity\Actor;
+use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
+use App\Util\Formatting;
 use App\Util\GNUsocialTestCase;
 use Component\FreeNetwork\FreeNetwork;
 use Component\Notification\Entity\Notification;
@@ -26,6 +28,8 @@ use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Plugin\ActivityPub\Util\Model;
 use Plugin\DeleteNote\DeleteNote;
+use Plugin\Favourite\Entity\NoteFavourite;
+use Plugin\RepeatNote\Entity\NoteRepeat;
 use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
@@ -149,6 +153,59 @@ class FollowTest extends GNUsocialTestCase
         DB::remove($subscription);
         DB::flush();
         Cache::delete(Actor::cacheKeys($followed->getId())['subscribers']);
+    }
+
+    public function testInteractionsWithRemoteNotes()
+    {
+        $client   = static::createClient();
+        $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
+        $user     = DB::findOneBy(LocalUser::class, ['nickname' => 'some_user']);
+        // Its author is also subscribed to who repeats it
+        $ids = ['subscriber_id' => $ap_actor->getActorId(), 'subscribed_id' => $user->getId()];
+        DB::persist($subscription = ActorSubscription::create($ids));
+        DB::flush();
+        Cache::delete(Actor::cacheKeys($user->getId())['subscribers']);
+        $note = Model\Note::fromJson(Model::jsonToType(json_encode([
+            '@context'     => 'https://www.w3.org/ns/activitystreams',
+            'id'           => 'https://instance.gnusocial.test/object/note/relayed',
+            'type'         => 'Note',
+            'attributedTo' => self::FOLLOWER,
+            'content'      => '<p>relayed #<span>tag</span></p>',
+            'contentMap'   => ['ko' => ['<p>relayed #<span>tag</span></p>']],
+            'tag'          => [['type' => 'Hashtag', 'name' => '#tag', 'href' => 'https://instance.gnusocial.test/tags/tag']],
+            'published'    => '2026-12-12T00:00:00Z',
+            'to'           => ['https://www.w3.org/ns/activitystreams#Public'],
+            'cc'           => [],
+        ])));
+        DB::flush();
+        $client->loginUser($user);
+        foreach (['repeat' => NoteRepeat::class, 'favour' => NoteFavourite::class] as $action => $entity) {
+            $column  = $action === 'repeat' ? 'repeat_of' : 'note_id';
+            $crawler = $client->request('GET', "/object/note/{$note->getUuid()}/{$action}");
+            static::assertResponseIsSuccessful();
+            $client->submit($crawler->filter("form[name=add_{$action}], form[name=add_{$action}ite]")->form());
+            static::assertResponseRedirects();
+            static::assertSame(1, DB::count($entity, [$column => $note->getId(), 'actor_id' => $user->getId()]));
+        }
+        $subscription = DB::findOneBy(ActorSubscription::class, $ids);
+        DB::remove($subscription);
+        DB::flush();
+        Cache::delete(Actor::cacheKeys($user->getId())['subscribers']);
+    }
+
+    public function testMentions()
+    {
+        static::bootKernel();
+        $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        $remote = Actor::getById(DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER])->getActorId());
+        $html   = Formatting::linkifyMentionArray(['mentioned' => [$remote], 'type' => 'mention', 'text' => 'Someone', 'url' => $remote->getUri(), 'prefix' => '@']);
+        static::assertStringContainsString(">@<span>{$remote->getNickname()}@instance.gnusocial.test</span></a>", $html);
+
+        // With the language only where Mastodon expects it, or it would get the content twice
+        [, $note] = Posting::storeLocalNote($author, 'in a language', 'text/plain', locale: 'en');
+        $json     = json_decode(Model\Note::toJson($note), true);
+        static::assertSame(['en' => $json['content']], $json['contentMap']);
+        static::assertStringNotContainsString('@language', json_encode($json['@context']));
     }
 
     public function testInteractionsWithLocalNotes()
