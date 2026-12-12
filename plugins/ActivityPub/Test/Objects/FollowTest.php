@@ -214,7 +214,7 @@ class FollowTest extends GNUsocialTestCase
         openssl_pkey_export($key, $private);
 
         $followed = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
-        $group    = DB::findOneBy('local_group', ['nickname' => 'taken_public_group'])->getActorId();
+        $group    = DB::findOneBy('local_group', ['nickname' => 'taken_public_group'])->getActor()->getUuid();
         $make     = fn (int $id) => [
             '@context' => 'https://www.w3.org/ns/activitystreams',
             'id'       => "https://instance.gnusocial.test/follows/{$id}",
@@ -224,7 +224,7 @@ class FollowTest extends GNUsocialTestCase
         ];
 
         // The signature includes the path, which isn't the same for each inbox
-        foreach (['/inbox.json', "/actor/{$followed->getId()}/inbox.json", "/actor/{$group}/inbox.json"] as $path) {
+        foreach (['/inbox.json', "/actor/{$followed->getUuid()}/inbox.json", "/actor/{$group}/inbox.json"] as $path) {
             static::assertSame(202, self::post($client, $path, $make(1), $private), $path . " " . $client->getResponse()->getContent());
         }
         static::assertSame(404, self::post($client, '/actor/9999999/inbox.json', $make(1), $private));

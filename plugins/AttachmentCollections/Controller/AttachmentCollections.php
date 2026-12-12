@@ -55,7 +55,7 @@ class AttachmentCollections extends MetaCollectionController
         if (\is_null($owner_nickname)) {
             return Router::url(
                 'collection_notes_view_by_actor_id',
-                ['id' => $owner_id, 'cid' => AttachmentCollection::uuidFromId($collection_id)],
+                ['actor_id' => $owner_id, 'cid' => AttachmentCollection::uuidFromId($collection_id)],
             );
         }
         return Router::url(

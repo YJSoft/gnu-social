@@ -28,14 +28,15 @@ use App\Util\Exception\NotFoundException;
 /**
  * For entities identified in URLs by a UUID, as their number can be guessed. That's only used in the database
  *
- * Their `schemaDef` needs the field and the unique key
+ * Their `schemaDef` needs the field and the unique key. The field can be null if there are some from before there were
+ * UUIDs that have to keep their URL, as other servers know them by it. Those, and only those, are identified by number
  *
  * @copyright 2026 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 trait HasUuid
 {
-    private string $uuid;
+    private ?string $uuid;
 
     public function __construct()
     {
@@ -43,15 +44,23 @@ trait HasUuid
         $this->uuid = Common::uuid();
     }
 
-    public function setUuid(string $uuid): self
+    public function setUuid(?string $uuid): self
     {
         $this->uuid = $uuid;
         return $this;
     }
 
-    public function getUuid(): string
+    public function getUuid(): ?string
     {
         return $this->uuid;
+    }
+
+    /**
+     * What identifies it in URLs
+     */
+    public function getPublicId(): string
+    {
+        return $this->uuid ?? (string) $this->getId();
     }
 
     /**
@@ -59,7 +68,7 @@ trait HasUuid
      */
     public static function idFromPublic(string $public_id): int
     {
-        return DB::findOneBy(self::class, ['uuid' => $public_id])->getId();
+        return DB::findOneBy(self::class, ctype_digit($public_id) ? ['id' => (int) $public_id, 'uuid' => null] : ['uuid' => $public_id])->getId();
     }
 
     /**
@@ -67,6 +76,6 @@ trait HasUuid
      */
     public static function uuidFromId(int $id): string
     {
-        return Cache::get(self::schemaName() . "-uuid-{$id}", fn () => DB::findOneBy(self::class, ['id' => $id])->getUuid());
+        return Cache::get(self::schemaName() . "-uuid-{$id}", fn () => DB::findOneBy(self::class, ['id' => $id])->getPublicId());
     }
 }

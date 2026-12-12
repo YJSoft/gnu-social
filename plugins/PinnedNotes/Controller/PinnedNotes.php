@@ -46,9 +46,9 @@ class PinnedNotes extends FeedController
         return $this->listPins($request, $actor->getId());
     }
 
-    public function listPinsById(Request $request, int $id)
+    public function listPinsById(Request $request, int $actor_id)
     {
-        return $this->listPins($request, $id);
+        return $this->listPins($request, $actor_id);
     }
 
     public function listPins(Request $request, int $id)

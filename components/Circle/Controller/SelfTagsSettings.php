@@ -38,7 +38,7 @@ class SelfTagsSettings extends Controller
                 $data = $form->getData();
                 $target->addSelfTags($data['new-tags']);
                 DB::flush();
-                throw new RedirectException($request->get('_route'), ['id' => $target->getId(), 'open' => $details_id, '_fragment' => $details_id]);
+                throw new RedirectException($request->get('_route'), ['actor_id' => $target->getId(), 'open' => $details_id, '_fragment' => $details_id]);
             },
             handle_existing: /**
              * Handle changes to the existing tags
@@ -55,7 +55,7 @@ class SelfTagsSettings extends Controller
                 if ($removed !== []) {
                     $target->removeSelfTags($removed);
                     DB::flush();
-                    throw new RedirectException($request->get('_route'), ['id' => $target->getId(), 'open' => $details_id, '_fragment' => $details_id]);
+                    throw new RedirectException($request->get('_route'), ['actor_id' => $target->getId(), 'open' => $details_id, '_fragment' => $details_id]);
                 }
             },
             remove_label: _m('Remove self tag'),

@@ -84,9 +84,9 @@ class Circle extends CircleController
     /**
      * @return ControllerResultType
      */
-    public function circleByTaggerIdAndTag(int $tagger_id, string $tag): array
+    public function circleByTaggerIdAndTag(int $actor_id, string $tag): array
     {
-        return $this->circleById(self::find(['tagger' => $tagger_id, 'tag' => $tag]));
+        return $this->circleById(self::find(['tagger' => $actor_id, 'tag' => $tag]));
     }
 
     /**

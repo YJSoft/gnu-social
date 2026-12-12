@@ -103,8 +103,8 @@ class WebHooks extends Plugin
                 $data                                                                                                = [
                     'type'     => 'notification',
                     'activity' => '%activity%',
-                    'actor'    => ['id' => $sender->getId(), 'nickname' => $sender->getNickname()],
-                    'targets'  => F\map(array_values($targets), fn (Actor $actor) => ['id' => $actor->getId(), 'nickname' => $actor->getNickname()]),
+                    'actor'    => ['id' => $sender->getUri(), 'nickname' => $sender->getNickname()],
+                    'targets'  => F\map(array_values($targets), fn (Actor $actor) => ['id' => $actor->getUri(), 'nickname' => $actor->getNickname()]),
                     'reason'   => $reason,
                 ];
                 break;
@@ -113,8 +113,8 @@ class WebHooks extends Plugin
                 $data                                                                                            = [
                     'type'     => 'subscription',
                     'activity' => '%activity%',
-                    'actor'    => ['id' => $subscriber->getId(), 'nickname' => $subscriber->getNickname()],
-                    'targets'  => [['id' => $target->getId(), 'nickname' => $target->getNickname()]],
+                    'actor'    => ['id' => $subscriber->getUri(), 'nickname' => $subscriber->getNickname()],
+                    'targets'  => [['id' => $target->getUri(), 'nickname' => $target->getNickname()]],
                     'reason'   => $reason,
                 ];
                 break;

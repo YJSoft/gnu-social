@@ -31,15 +31,14 @@ use Symfony\Component\HttpFoundation\Request;
 
 class ActorProfile extends Controller
 {
-    public function actorViewId(Request $request, int $id): array
+    public function actorViewId(Request $request, int $actor_id): array
     {
-        $actor    = Actor::getById($id);
+        $actor    = Actor::getById($actor_id);
         $route_id = match ($actor->getType()) {
-            Actor::PERSON => 'person_actor_view_id',
-            Actor::GROUP  => 'group_actor_view_id',
-            Actor::BOT    => 'bot_actor_view_id',
-            default       => throw new InvalidArgumentException(),
+            Actor::PERSON, Actor::BOT => 'person_actor_view_id',
+            Actor::GROUP              => 'group_actor_view_id',
+            default                   => throw new InvalidArgumentException(),
         };
-        return ['_redirect' => Router::url($route_id, ['id' => $id]), 'actor' => $actor];
+        return ['_redirect' => Router::url($route_id, ['actor_id' => $actor_id]), 'actor' => $actor];
     }
 }

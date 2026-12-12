@@ -38,6 +38,7 @@ use App\Util\Exception\NicknameException;
 use App\Util\Exception\NotFoundException;
 use App\Util\Exception\NotImplementedException;
 use App\Util\Formatting;
+use App\Util\HasUuid;
 use App\Util\Nickname;
 use Component\Avatar\Avatar;
 use Component\Circle\Entity\ActorCircle;
@@ -72,6 +73,10 @@ use Functional as F;
  */
 class Actor extends Entity
 {
+    use HasUuid;
+
+    public const PUBLIC_ID_REGEX = Router::UUID_REGEX . '|\d{1,9}';
+
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
@@ -467,12 +472,12 @@ class Actor extends Entity
 
     public function getSubscriptionsUrl(int $type = Router::ABSOLUTE_PATH): string
     {
-        return Router::url(id: 'actor_subscriptions_id', args: ['id' => $this->getId()], type: $type);
+        return Router::url(id: 'actor_subscriptions_id', args: ['actor_id' => $this->getId()], type: $type);
     }
 
     public function getSubscribersUrl(int $type = Router::ABSOLUTE_PATH): string
     {
-        return Router::url(id: 'actor_subscribers_id', args: ['id' => $this->getId()], type: $type);
+        return Router::url(id: 'actor_subscribers_id', args: ['actor_id' => $this->getId()], type: $type);
     }
 
     /**
@@ -517,8 +522,12 @@ class Actor extends Entity
         if (!str_contains($match['_route'], 'actor_view_')) {
             return null;
         }
-        if (isset($match['id'])) {
-            return DB::findOneBy(self::class, ['id' => (int) $match['id']], return_null: true);
+        if (isset($match['actor_id'])) {
+            try {
+                return self::getById(self::idFromPublic($match['actor_id']));
+            } catch (NotFoundException) {
+                return null;
+            }
         }
         $nickname = mb_strtolower($match['nickname']);
         return str_starts_with($match['_route'], 'group_')
@@ -527,7 +536,7 @@ class Actor extends Entity
     }
 
     /**
-     * Get a URI for this actor, i.e. a unique and stable identifier, using the ID
+     * Get a URI for this actor, i.e. a unique and stable identifier, using the UUID, or the ID for local ones from before there were UUIDs
      */
     public function getUri(int $type = Router::ABSOLUTE_URL): string
     {
@@ -537,7 +546,7 @@ class Actor extends Entity
             case self::PERSON:
             case self::BOT:
             case self::GROUP:
-                $uri = Router::url('actor_view_id', ['id' => $this->getId()], $type);
+                $uri = Router::url('actor_view_id', ['actor_id' => $this->getId()], $type);
                 break;
             default:
                 throw new BugFoundException('Actor type added but `Actor::getUri` was not updated');
@@ -567,7 +576,7 @@ class Actor extends Entity
                 Event::handle('EndGetActorUrl', [$this, $type, &$url]);
             }
         } else {
-            return Router::url('actor_view_id', ['id' => $this->getId()], $type);
+            return Router::url('actor_view_id', ['actor_id' => $this->getId()], $type);
         }
         return $url;
     }
@@ -696,6 +705,7 @@ class Actor extends Entity
             'description' => 'local and remote users, groups and bots are actors, for instance',
             'fields'      => [
                 'id'               => ['type' => 'serial', 'not null' => true, 'description' => 'unique identifier'],
+                'uuid'             => ['type' => 'guid', 'description' => 'what identifies it in URLs, null if it is known by its id'],
                 'nickname'         => ['type' => 'varchar', 'length' => 64, 'not null' => true, 'description' => 'nickname or username'],
                 'fullname'         => ['type' => 'text', 'description' => 'display name', 'default' => null],
                 'roles'            => ['type' => 'int', 'not null' => true, 'description' => 'Bitmap of permissions this actor has'],
@@ -712,6 +722,7 @@ class Actor extends Entity
                 'modified'         => ['type' => 'timestamp', 'not null' => true, 'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was modified'],
             ],
             'primary key' => ['id'],
+            'unique keys' => ['actor_uuid_key' => ['uuid']],
             'indexes'     => [
                 'actor_nickname_idx' => ['nickname'],
             ],

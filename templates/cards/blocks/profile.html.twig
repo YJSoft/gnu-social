@@ -10,7 +10,7 @@
     {% set mention = mention(actor) %}
     {% set is_main = profile_card_type is defined and profile_card_type starts with 'main' %}
 
-    <section id='profile-{{ actor.id }}' class='profile {{ is_main ? 'profile-main' }}'
+    <section id='profile-{{ actor.getPublicId() }}' class='profile {{ is_main ? 'profile-main' }}'
              aria-label="{% trans %}%actor_nickname%'s profile information{% endtrans %}">
         <header>
             <div class="profile-info">

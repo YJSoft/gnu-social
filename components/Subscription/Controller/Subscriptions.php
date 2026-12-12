@@ -41,9 +41,9 @@ class Subscriptions extends CircleController
      *
      * @return ControllerResultType
      */
-    public function subscriptionsByActorId(Request $request, int $id): array
+    public function subscriptionsByActorId(Request $request, int $actor_id): array
     {
-        $actor = Actor::getById($id);
+        $actor = Actor::getById($actor_id);
         if (\is_null($actor)) {
             throw new ClientException(_m('No such actor.'), 404);
         }

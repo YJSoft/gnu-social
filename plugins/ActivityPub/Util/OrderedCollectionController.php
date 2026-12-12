@@ -73,7 +73,7 @@ abstract class OrderedCollectionController extends GSOrderedCollection
         } elseif (is_subclass_of($vars['controller'][0], CircleController::class)) {
             $actors = [];
             foreach ($vars['actors'] as $actor) {
-                $actors[] = Router::url('actor_view_id', ['id' => $actor->getId()], type: Router::ABSOLUTE_URL);
+                $actors[] = Router::url('actor_view_id', ['actor_id' => $actor->getId()], type: Router::ABSOLUTE_URL);
             }
             $type = self::setupType(route: $route, route_args: $route_args, ordered_items: $actors, has_more: $has_more);
         } else {

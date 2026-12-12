@@ -27,6 +27,7 @@ use App\Core\Event;
 use App\Core\GSFile;
 use App\Core\Modules\Component;
 use App\Core\Router;
+use App\Entity\Actor;
 use App\Util\Common;
 use Component\Attachment\Entity\Attachment;
 use Component\Attachment\Entity\AttachmentThumbnail;
@@ -44,7 +45,7 @@ class Avatar extends Component
 
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('avatar_actor', '/actor/{actor_id<\d+>}/avatar/{size<full|big|medium|small>?medium}', [Controller\Avatar::class, 'avatar_view']);
+        $r->connect('avatar_actor', '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/avatar/{size<full|big|medium|small>?medium}', [Controller\Avatar::class, 'avatar_view']);
         $r->connect('avatar_default', '/avatar/default/{size<full|big|medium|small>?medium}', [Controller\Avatar::class, 'default_avatar_view']);
         $r->connect('avatar_settings', '/settings/avatar', [Controller\Avatar::class, 'settings_avatar']);
         return Event::next;

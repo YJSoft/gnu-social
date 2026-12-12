@@ -250,7 +250,7 @@ class Activity extends Model
             $uri = match ($object->getObjectType()) {
                 // The one other servers know it by
                 'note'  => DB::findOneBy(DeletedNote::class, ['note_id' => $object->getObjectId()])->getUrl() ?? throw new NotImplementedException(),
-                'actor' => Router::url('actor_view_id', ['id' => $object->getObjectId()], type: Router::ABSOLUTE_URL),
+                'actor' => Router::url('actor_view_id', ['actor_id' => $object->getObjectId()], type: Router::ABSOLUTE_URL),
                 default => throw new NotImplementedException(),
             };
             $attr['object'] = Type::create('Tombstone', ['id' => $uri]);

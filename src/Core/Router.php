@@ -35,6 +35,7 @@ namespace App\Core;
 use Component\Circle\Entity\ActorCircle;
 use Component\Conversation\Entity\Conversation;
 use App\Entity\Activity;
+use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
 use Symfony\Component\Config\Loader\Loader;
@@ -78,6 +79,7 @@ class Router extends Loader
      * with their entity and what to say if it doesn't exist
      */
     public const UUID_ARGS = [
+        'actor_id'        => [Actor::class, 'No such actor.'],
         'note_id'         => [Note::class, 'No such note.'],
         'activity_id'     => [Activity::class, 'No such activity.'],
         'conversation_id' => [Conversation::class, 'No such conversation.'],

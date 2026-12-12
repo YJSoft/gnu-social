@@ -23,8 +23,7 @@ declare(strict_types = 1);
 
 namespace App\Entity;
 
-use App\Util\Exception\NotFoundException;
-use App\Util\Common;
+use App\Util\HasUuid;
 use App\Core\DB;
 use App\Core\Entity;
 use Component\Notification\Entity\Attention;
@@ -42,10 +41,11 @@ use Component\Notification\Entity\Attention;
  */
 class Activity extends Entity
 {
+    use HasUuid;
+
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
-    private ?string $uuid;
     private int $actor_id;
     private string $verb;
     private string $object_type;
@@ -62,17 +62,6 @@ class Activity extends Entity
     public function getId(): int
     {
         return $this->id;
-    }
-
-    public function setUuid(?string $uuid): self
-    {
-        $this->uuid = $uuid;
-        return $this;
-    }
-
-    public function getUuid(): ?string
-    {
-        return $this->uuid;
     }
 
     public function setActorId(int $actor_id): self
@@ -145,37 +134,6 @@ class Activity extends Entity
     // }}} Autocode
 
     public const PUBLIC_ID_REGEX = Note::PUBLIC_ID_REGEX;
-
-    public function __construct()
-    {
-        // Not called when it comes from the database
-        $this->uuid = Common::uuid();
-    }
-
-    /**
-     * What identifies it in URLs. A number only if it's from before there were UUIDs and other servers have to know
-     * it's the same when it's undone
-     */
-    public function getPublicId(): string
-    {
-        return $this->uuid ?? (string) $this->getId();
-    }
-
-    /**
-     * @throws NotFoundException
-     */
-    public static function idFromPublic(string $public_id): int
-    {
-        return DB::findOneBy(self::class, ctype_digit($public_id) ? ['id' => (int) $public_id, 'uuid' => null] : ['uuid' => $public_id])->getId();
-    }
-
-    /**
-     * @throws NotFoundException
-     */
-    public static function uuidFromId(int $id): string
-    {
-        return DB::findOneBy(self::class, ['id' => $id])->getPublicId();
-    }
 
     public function getActor(): Actor
     {

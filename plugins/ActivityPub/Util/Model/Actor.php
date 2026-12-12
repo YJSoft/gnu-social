@@ -236,11 +236,11 @@ class Actor extends Model
             '@context'  => ActivityPub::$activity_streams_two_context,
             'type'      => ($object->getType() === GSActor::GROUP) ? (DB::findOneBy(LocalGroup::class, ['actor_id' => $object->getId()], return_null: true)?->getType() === 'organisation' ? 'Organization' : 'Group') : self::$_gs_actor_type_to_as2_actor_type[$object->getType()],
             'id'        => $uri,
-            'inbox'     => Router::url('activitypub_actor_inbox', ['gsactor_id' => $object->getId()], Router::ABSOLUTE_URL),
-            'outbox'    => Router::url('activitypub_actor_outbox', ['gsactor_id' => $object->getId()], Router::ABSOLUTE_URL),
-            'following' => Router::url('actor_subscriptions_id', ['id' => $object->getId()], Router::ABSOLUTE_URL),
-            'followers' => Router::url('actor_subscribers_id', ['id' => $object->getId()], Router::ABSOLUTE_URL),
-            'liked'     => Router::url('favourites_view_by_actor_id', ['id' => $object->getId()], Router::ABSOLUTE_URL),
+            'inbox'     => Router::url('activitypub_actor_inbox', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
+            'outbox'    => Router::url('activitypub_actor_outbox', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
+            'following' => Router::url('actor_subscriptions_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
+            'followers' => Router::url('actor_subscribers_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
+            'liked'     => Router::url('favourites_view_by_actor_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
             //'streams' =>
             'preferredUsername' => $object->getNickname(),
             'publicKey'         => [

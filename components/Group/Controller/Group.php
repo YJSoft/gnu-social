@@ -94,9 +94,9 @@ class Group extends Controller
      *
      * @return ControllerResultType
      */
-    public function groupSettings(Request $request, int $id): array
+    public function groupSettings(Request $request, int $actor_id): array
     {
-        $local_group = DB::findOneBy(LocalGroup::class, ['actor_id' => $id]);
+        $local_group = DB::findOneBy(LocalGroup::class, ['actor_id' => $actor_id]);
         $group_actor = $local_group->getActor();
         $actor       = Common::actor();
         if (!\is_null($group_actor) && $actor->canModerate($group_actor)) {
@@ -107,7 +107,7 @@ class Group extends Controller
                 'open_details_query' => $this->string('open'),
             ];
         } else {
-            throw new ClientException(_m('You do not have permission to edit settings for the group "{group}"', ['{group}' => $id]), code: 404);
+            throw new ClientException(_m('You do not have permission to edit settings for the group "{group}"', ['{group}' => $local_group->getNickname()]), code: 404);
         }
     }
 

@@ -38,7 +38,7 @@
 
 {% block profile_current_actor %}
     <nav class="profile-navigation" aria-label="{% trans %}Navigate through account related pages{% endtrans %}">
-        <a title="{% trans %}Access your account settings{% endtrans %}" href="{{ path('person_actor_settings', {id: app.user.getId()}) }}" class='{{ active('person_actor_settings') }}'>
+        <a title="{% trans %}Access your account settings{% endtrans %}" href="{{ path('person_actor_settings', {actor_id: app.user.getActor().getPublicId()}) }}" class='{{ active('person_actor_settings') }}'>
             {{ icon('settings', 'icon') | raw }}<span>{% trans %}Settings{% endtrans %}</span>
         </a>
         {% if is_granted('ROLE_OPERATOR') %}

@@ -17,6 +17,6 @@
         <p>{{ label }}</p>
         {{ form(tags_form) }}
     {% endif %}
-        <a class="button-secondary" href="{{ url('person_actor_settings', {'id': app.user.getId(), 'open': 'settings-muting-' ~ type ~ '-tags-details'}) }}">{% trans %}Go to %type% muting settings{% endtrans %}</a>
+        <a class="button-secondary" href="{{ url('person_actor_settings', {'actor_id': app.user.getActor().getPublicId(), 'open': 'settings-muting-' ~ type ~ '-tags-details'}) }}">{% trans %}Go to %type% muting settings{% endtrans %}</a>
     </section>
 {% endblock %}

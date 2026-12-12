@@ -108,9 +108,9 @@ class Circles extends MetaCollectionController
     /**
      * @return ControllerResultType
      */
-    public function feedByTaggerIdAndTag(int $tagger_id, string $tag): array
+    public function feedByTaggerIdAndTag(int $actor_id, string $tag): array
     {
-        return $this->feed(Circle::find(['tagger' => $tagger_id, 'tag' => $tag]));
+        return $this->feed(Circle::find(['tagger' => $actor_id, 'tag' => $tag]));
     }
 
     /**

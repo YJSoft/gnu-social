@@ -77,9 +77,9 @@ class WebMonetization extends Plugin
                 ], return_null: true)?->getId();
             }
         } elseif ($vars['path'] === 'actor_view_id') {
-            $is_self = $request->attributes->get('id') == $user->getId();
+            $is_self = $request->attributes->get('actor_id') == $user->getId();
             if (!$is_self) {
-                $receiver_id = $request->attributes->get('id');
+                $receiver_id = $request->attributes->get('actor_id');
             }
         } else {
             return Event::next;

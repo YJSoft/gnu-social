@@ -215,8 +215,8 @@ class Favourite extends NoteHandlerPlugin
         $r->connect(id: 'favourite_remove', uri_path: '/object/note/{note_id<' . Note::PUBLIC_ID_REGEX . '>}/unfavour', target: [Controller\Favourite::class, 'favouriteRemoveNote']);
 
         // View all favourites by actor id
-        $r->connect(id: 'favourites_view_by_actor_id', uri_path: '/actor/{id<\d+>}/favourites', target: [Controller\Favourite::class, 'favouritesViewByActorId']);
-        $r->connect(id: 'favourites_reverse_view_by_actor_id', uri_path: '/actor/{id<\d+>}/reverse_favourites', target: [Controller\Favourite::class, 'favouritesReverseViewByActorId']);
+        $r->connect(id: 'favourites_view_by_actor_id', uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/favourites', target: [Controller\Favourite::class, 'favouritesViewByActorId']);
+        $r->connect(id: 'favourites_reverse_view_by_actor_id', uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/reverse_favourites', target: [Controller\Favourite::class, 'reverseFavouritesViewByActorId']);
 
         // View all favourites by nickname
         $r->connect(id: 'favourites_view_by_nickname', uri_path: '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/favourites', target: [Controller\Favourite::class, 'favouritesViewByActorNickname']);

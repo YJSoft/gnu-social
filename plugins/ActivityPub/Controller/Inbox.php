@@ -59,7 +59,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class Inbox extends Controller
 {
-    public function onGet(Request $request, ?int $gsactor_id = null): TypeResponse
+    public function onGet(Request $request, ?int $actor_id = null): TypeResponse
     {
         return new TypeResponse(json_encode(['error' => 'No AP C2S inbox yet.']), 400);
     }
@@ -68,15 +68,15 @@ class Inbox extends Controller
      * The inbox of one of our actors. As Controller::handle doesn't pass route parameters on, and
      * the signature includes the path, we have to
      */
-    public function actorInbox(Request $request, int $gsactor_id): TypeResponse
+    public function actorInbox(Request $request, int $actor_id): TypeResponse
     {
-        return $request->isMethod('POST') ? $this->onPost($request, $gsactor_id) : $this->onGet($request, $gsactor_id);
+        return $request->isMethod('POST') ? $this->onPost($request, $actor_id) : $this->onGet($request, $actor_id);
     }
 
     /**
      * Create an Inbox Handler to receive something from someone.
      */
-    public function onPost(Request $request, ?int $gsactor_id = null): TypeResponse
+    public function onPost(Request $request, ?int $actor_id = null): TypeResponse
     {
         $error = function (string $m, ?Exception $e = null, int $status = 400): TypeResponse {
             Log::error('ActivityPub Error Answer: ' . ($json = json_encode(['error' => $m, 'exception' => var_export($e, true)])));
@@ -87,10 +87,10 @@ class Inbox extends Controller
         };
         $path = Router::url('activitypub_inbox', type: Router::ABSOLUTE_PATH);
 
-        if (!\is_null($gsactor_id)) {
+        if (!\is_null($actor_id)) {
             try {
-                $owner = DB::findOneBy(Actor::class, ['id' => $gsactor_id, 'is_local' => true]); // Either a person or a group
-                $path  = Router::url('activitypub_actor_inbox', ['gsactor_id' => $owner->getId()], type: Router::ABSOLUTE_PATH);
+                $owner = DB::findOneBy(Actor::class, ['id' => $actor_id, 'is_local' => true]); // Either a person or a group
+                $path  = Router::url('activitypub_actor_inbox', ['actor_id' => $owner->getId()], type: Router::ABSOLUTE_PATH);
             } catch (Exception $e) {
                 throw new ClientException(_m('No such actor.'), 404, previous: $e);
             }

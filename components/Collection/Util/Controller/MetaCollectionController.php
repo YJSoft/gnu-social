@@ -101,9 +101,9 @@ abstract class MetaCollectionController extends FeedController
     /**
      * @return ControllerResultType
      */
-    public function collectionsViewByActorId(Request $request, int $id): array
+    public function collectionsViewByActorId(Request $request, int $actor_id): array
     {
-        return self::collectionsView($request, $id, null);
+        return self::collectionsView($request, $actor_id, null);
     }
 
     /**
@@ -244,10 +244,10 @@ abstract class MetaCollectionController extends FeedController
     /**
      * @return ControllerResultType
      */
-    public function collectionsEntryViewNotesByActorId(Request $request, int $id, string $cid): array
+    public function collectionsEntryViewNotesByActorId(Request $request, int $actor_id, string $cid): array
     {
-        $collection = $this->getCollectionBy($id, $cid);
-        $vars       = $this->getCollectionItems($id, $collection->getId());
+        $collection = $this->getCollectionBy($actor_id, $cid);
+        $vars       = $this->getCollectionItems($actor_id, $collection->getId());
         return array_merge([
             '_template'  => 'collection/collection_entry_view.html.twig',
             'page_title' => $collection->getName(),

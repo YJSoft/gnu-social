@@ -42,7 +42,7 @@ class SettingsFormsTest extends GNUsocialTestCase
 
     private function press(string $button, array $values = [], int $status = 200): void
     {
-        $url     = "/person/{$this->user->getId()}/settings";
+        $url     = "/person/{$this->user->getActor()->getPublicId()}/settings";
         $crawler = $this->client->request('GET', $url);
         static::assertResponseIsSuccessful();
         $form = $crawler->filter("button[name$='{$button}']")->form($values);

@@ -60,13 +60,13 @@ class UnboundGroup extends Plugin
                 'title'      => 'Unbound',
                 'desc'       => 'Unbound Group state.',
                 'id'         => 'settings-group-unbound-details',
-                'controller' => GroupSettings::groupUnbound($request, Actor::getById((int) $request->get('id')), 'settings-group-unbound-details'),
+                'controller' => GroupSettings::groupUnbound($request, Actor::getById((int) $request->get('actor_id')), 'settings-group-unbound-details'),
             ];
             $tabs[] = [
                 'title'      => 'Linked',
                 'desc'       => 'Link to this Group from another Group.',
                 'id'         => 'settings-group-links-details',
-                'controller' => GroupSettings::groupLinks($request, Actor::getById((int) $request->get('id')), 'settings-group-links-details'),
+                'controller' => GroupSettings::groupLinks($request, Actor::getById((int) $request->get('actor_id')), 'settings-group-links-details'),
             ];
         }
         return Event::next;

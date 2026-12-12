@@ -44,10 +44,10 @@ class PersonFeed extends FeedController
      *
      * @return ControllerResultType
      */
-    public function personViewId(Request $request, int $id): array
+    public function personViewId(Request $request, int $actor_id): array
     {
-        $person = Actor::getById($id);
-        if (\is_null($person) || !$person->isPerson()) {
+        $person = Actor::getById($actor_id);
+        if (\is_null($person) || !($person->isPerson() || $person->isBot())) {
             throw new ClientException(_m('No such person.'), 404);
         }
         if ($person->getIsLocal()) {

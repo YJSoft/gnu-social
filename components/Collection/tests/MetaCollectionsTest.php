@@ -36,7 +36,7 @@ class MetaCollectionsTest extends GNUsocialTestCase
         $client->submit($form, [$form->getName() . '[name]' => 'pals']);
         static::assertResponseIsSuccessful();
         $circle = DB::findOneBy(ActorCircle::class, ['tagger' => $user->getId(), 'tag' => 'pals']);
-        foreach (["/circle/{$circle->getUuid()}", "/circle/actor/{$user->getId()}/pals", '/circle/@some_user/pals'] as $url) {
+        foreach (["/circle/{$circle->getUuid()}", "/circle/actor/{$user->getPublicId()}/pals", '/circle/@some_user/pals'] as $url) {
             $client->request('GET', $url);
             static::assertResponseIsSuccessful($url);
             static::assertStringContainsString('admin', $client->getResponse()->getContent());
@@ -58,7 +58,7 @@ class MetaCollectionsTest extends GNUsocialTestCase
 
         // Others can look at the public ones, but not change them
         $this->login($client, 'admin');
-        foreach (['/@some_user/circles', "/actor/{$user->getId()}/circles"] as $url) {
+        foreach (['/@some_user/circles', "/actor/{$user->getPublicId()}/circles"] as $url) {
             $client->request('GET', $url);
             static::assertResponseIsSuccessful($url);
             static::assertSelectorTextContains('.collections-list', 'pals');

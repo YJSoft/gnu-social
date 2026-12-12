@@ -157,11 +157,11 @@ class Favourite extends FeedController
         ];
     }
 
-    public function favouritesViewByActorId(Request $request, int $id)
+    public function favouritesViewByActorId(Request $request, int $actor_id)
     {
         $notes = $this->queryNotes(
             'favourite.actor_id = :id',
-            ['id' => $id],
+            ['id' => $actor_id],
             join: [NoteFavourite::class, 'favourite', 'favourite.note_id = note.id'],
             order_by: ['favourite.created' => 'DESC', 'note.id' => 'DESC'],
         );
@@ -186,11 +186,11 @@ class Favourite extends FeedController
      *
      * @return array template
      */
-    public function reverseFavouritesViewByActorId(Request $request, int $id): array
+    public function reverseFavouritesViewByActorId(Request $request, int $actor_id): array
     {
         $notes = $this->queryNotes(
             'note.actor_id = :id AND note.id IN (SELECT favourite.note_id FROM ' . NoteFavourite::class . ' favourite WHERE favourite.actor_id != :id)',
-            ['id' => $id],
+            ['id' => $actor_id],
         );
 
         return [

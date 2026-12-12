@@ -64,9 +64,9 @@ class Subscribers extends CircleController
      *
      * @return ControllerResultType
      */
-    public function subscribersByActorId(Request $request, int $id): array
+    public function subscribersByActorId(Request $request, int $actor_id): array
     {
-        $actor = Actor::getById($id);
+        $actor = Actor::getById($actor_id);
         if (\is_null($actor)) {
             throw new ClientException(_m('No such actor.'), 404);
         }
@@ -83,10 +83,10 @@ class Subscribers extends CircleController
      *
      * @return ControllerResultType
      */
-    public function subscribersAdd(Request $request, int $object_id): array
+    public function subscribersAdd(Request $request, int $actor_id): array
     {
         $subject = Common::ensureLoggedIn();
-        $object  = Actor::getById($object_id);
+        $object  = Actor::getById($actor_id);
         $form    = Form::create(
             [
                 ['subscriber_add', SubmitType::class, ['label' => _m('Subscribe!')]],
@@ -120,10 +120,10 @@ class Subscribers extends CircleController
      *
      * @return ControllerResultType
      */
-    public function subscribersRemove(Request $request, int $object_id): array
+    public function subscribersRemove(Request $request, int $actor_id): array
     {
         $subject = Common::ensureLoggedIn();
-        $object  = Actor::getById($object_id);
+        $object  = Actor::getById($actor_id);
         $form    = Form::create(
             [
                 ['subscriber_remove', SubmitType::class, ['label' => _m('Unsubscribe')]],

@@ -40,10 +40,10 @@ class Group extends Component
 {
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect(id: 'group_actor_view_id', uri_path: '/group/{id<\d+>}', target: [C\GroupFeed::class, 'groupViewId']);
+        $r->connect(id: 'group_actor_view_id', uri_path: '/group/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}', target: [C\GroupFeed::class, 'groupViewId']);
         $r->connect(id: 'group_actor_view_nickname', uri_path: '/!{nickname<' . Nickname::DISPLAY_FMT . '>}', target: [C\GroupFeed::class, 'groupViewNickname']);
         $r->connect(id: 'group_create', uri_path: '/group/new', target: [C\Group::class, 'groupCreate']);
-        $r->connect(id: 'group_actor_settings', uri_path: '/group/{id<\d+>}/settings', target: [C\Group::class, 'groupSettings']);
+        $r->connect(id: 'group_actor_settings', uri_path: '/group/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/settings', target: [C\Group::class, 'groupSettings']);
         return Event::next;
     }
 
@@ -82,7 +82,7 @@ class Group extends Component
         $group = $vars['actor'];
         if (!\is_null($actor) && $group->isGroup()) {
             if ($actor->canModerate($group)) {
-                $url   = Router::url('group_actor_settings', ['id' => $group->getId()]);
+                $url   = Router::url('group_actor_settings', ['actor_id' => $group->getId()]);
                 $res[] = HTML::html(['a' => ['attrs' => ['href' => $url, 'title' => _m('Edit group settings'), 'class' => 'profile-extra-actions'], _m('Group settings')]]);
             }
         }
@@ -98,17 +98,18 @@ class Group extends Component
             $next       = parse_url($request->get('post_note')['_next']);
             $match      = Router::match($next['path']);
             $route      = $match['_route'];
-            $identifier = $match['id'] ?? $match['nickname'] ?? null;
+            $identifier = $match['actor_id'] ?? $match['nickname'] ?? null;
         } else {
             $route      = $request->get('_route');
-            $identifier = $request->get('id') ?? $request->get('nickname');
+            $identifier = $request->get('actor_id') ?? $request->get('nickname');
         }
         if (str_starts_with($route, 'group_actor_view_')) {
             switch ($route) {
                 case 'group_actor_view_nickname':
                     return LocalGroup::getActorByNickname($identifier);
                 case 'group_actor_view_id':
-                    return Actor::getById((int) $identifier);
+                    // From a path it's still the public one
+                    return \is_int($identifier) ? Actor::getById($identifier) : Actor::getByLocalPath($next['path']);
             }
         }
         return null;

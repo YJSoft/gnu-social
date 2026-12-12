@@ -22,6 +22,7 @@ declare(strict_types = 1);
 namespace Component\Attachment\tests\Entity;
 
 use App\Entity\Note;
+use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Util\Exception\NotStoredLocallyException;
@@ -45,6 +46,11 @@ class AttachmentThumbnailTest extends GNUsocialTestCase
         $hash = null;
         Event::handle('HashFile', [$file->getPathname(), &$hash]);
         $attachment = DB::findOneBy(Attachment::class, ['filehash' => $hash]);
+
+        // Other tests may have shown it, and what they stored was rolled back, but not removed from the cache
+        foreach (['small', 'medium', 'big'] as $size) {
+            Cache::delete(AttachmentThumbnail::getCacheKey($attachment->getId(), AttachmentThumbnail::sizeStrToInt($size)));
+        }
 
         $expected = [
             AttachmentThumbnail::getOrCreate($attachment, 'small', crop: false),

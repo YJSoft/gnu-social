@@ -46,10 +46,10 @@ class Subscription extends Component
 {
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect(id: 'actor_subscribe_add', uri_path: '/actor/subscribe/{object_id<\d+>}', target: [SubscribersController::class, 'subscribersAdd']);
-        $r->connect(id: 'actor_subscribe_remove', uri_path: '/actor/unsubscribe/{object_id<\d+>}', target: [SubscribersController::class, 'subscribersRemove']);
-        $r->connect(id: 'actor_subscriptions_id', uri_path: '/actor/{id<\d+>}/subscriptions', target: [SubscriptionsController::class, 'subscriptionsByActorId']);
-        $r->connect(id: 'actor_subscribers_id', uri_path: '/actor/{id<\d+>}/subscribers', target: [SubscribersController::class, 'subscribersByActorId']);
+        $r->connect(id: 'actor_subscribe_add', uri_path: '/actor/subscribe/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}', target: [SubscribersController::class, 'subscribersAdd']);
+        $r->connect(id: 'actor_subscribe_remove', uri_path: '/actor/unsubscribe/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}', target: [SubscribersController::class, 'subscribersRemove']);
+        $r->connect(id: 'actor_subscriptions_id', uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/subscriptions', target: [SubscriptionsController::class, 'subscriptionsByActorId']);
+        $r->connect(id: 'actor_subscribers_id', uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/subscribers', target: [SubscribersController::class, 'subscribersByActorId']);
         return Event::next;
     }
 
@@ -216,15 +216,15 @@ class Subscription extends Component
         $subscribe_action_url = ($not_subscribed_already = \is_null(DB::findOneBy(table: Entity\ActorSubscription::class, criteria: $opts, return_null: true))) ? Router::url(
             'actor_subscribe_add',
             [
-                'object_id' => $object_id,
-                'from'      => $from . '#profile-' . $object_id,
+                'actor_id' => $object_id,
+                'from'     => $from . '#profile-' . $object->getPublicId(),
             ],
             Router::ABSOLUTE_PATH,
         ) : Router::url(
             'actor_subscribe_remove',
             [
-                'object_id' => $object_id,
-                'from'      => $from . '#profile-' . $object_id,
+                'actor_id' => $object_id,
+                'from'     => $from . '#profile-' . $object->getPublicId(),
             ],
             Router::ABSOLUTE_PATH,
         );

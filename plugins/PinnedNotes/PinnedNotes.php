@@ -63,7 +63,7 @@ class PinnedNotes extends Plugin
         // it's meant to be used by the ActivityPub plugin
         $r->connect(
             id: 'list_pinned_notes_by_id',
-            uri_path: '/actor/{id<\d+>}/pinned_notes',
+            uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/pinned_notes',
             target: [C\PinnedNotes::class, 'listPinsById'],
         );
         $r->connect(
@@ -83,8 +83,8 @@ class PinnedNotes extends Plugin
         $path = $request->attributes->get('_route');
         if ($path === 'person_actor_view_nickname') {
             $actor = LocalUser::getByNickname($request->attributes->get('nickname'))->getActor();
-        } elseif ($path === 'actor_view_id') {
-            $actor = DB::findOneBy(Actor::class, ['id' => $request->attributes->get('id')]);
+        } elseif ($path === 'person_actor_view_id') {
+            $actor = DB::findOneBy(Actor::class, ['id' => $request->attributes->get('actor_id')]);
         } else {
             return Event::next;
         }
@@ -169,7 +169,7 @@ class PinnedNotes extends Plugin
     {
         if ($type_name === 'Person') {
             $actor       = \Plugin\ActivityPub\Util\Explorer::getOneFromUri($type->get('id'));
-            $router_args = ['id' => $actor->getId()];
+            $router_args = ['actor_id' => $actor->getId()];
             $router_type = Router::ABSOLUTE_URL;
             $action_url  = Router::url('list_pinned_notes_by_id', $router_args, $router_type);
 

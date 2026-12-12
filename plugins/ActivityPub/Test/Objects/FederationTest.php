@@ -44,10 +44,10 @@ class FederationTest extends GNUsocialTestCase
     {
         static::bootKernel();
         $id = self::author()->getId();
-        foreach (["/actor/{$id}", '/@some_user'] as $path) {
+        foreach (['/actor/' . self::author()->getUuid(), '/@some_user'] as $path) {
             static::assertSame($id, Actor::getByLocalPath($path)?->getId(), $path);
         }
-        foreach (['/', '/@nobody_here', '/feed/public', '/nothing/here', '/actor/9999999'] as $path) {
+        foreach (['/', '/@nobody_here', '/feed/public', '/nothing/here', '/actor/9999999', "/actor/{$id}"] as $path) {
             static::assertNull(Actor::getByLocalPath($path), $path);
         }
     }
@@ -90,7 +90,7 @@ class FederationTest extends GNUsocialTestCase
             return json_decode($client->getResponse()->getContent(), true);
         };
         $total = DB::count(Activity::class, ['actor_id' => $id]);
-        $root  = $get("/actor/{$id}/outbox.json");
+        $root  = $get("/actor/" . self::author()->getUuid() . "/outbox.json");
         static::assertSame(['OrderedCollection', $total], [$root['type'], $root['totalItems']]);
         $items = [];
         for ($next = $root['first'], $prev = null; !\is_null($next); $next = $page['next'] ?? null) {

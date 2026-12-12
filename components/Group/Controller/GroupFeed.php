@@ -106,9 +106,9 @@ class GroupFeed extends FeedController
      *
      * @return ControllerResultType
      */
-    public function groupViewId(Request $request, int $id): array
+    public function groupViewId(Request $request, int $actor_id): array
     {
-        $group = Actor::getById($id);
+        $group = Actor::getById($actor_id);
         if (\is_null($group) || !$group->isGroup()) {
             throw new ClientException(_m('No such group.'), 404);
         }

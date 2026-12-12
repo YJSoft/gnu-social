@@ -223,13 +223,13 @@ class ActivityPub extends Plugin
         );
         $r->connect(
             'activitypub_actor_inbox',
-            '/actor/{gsactor_id<\d+>}/inbox.json',
+            '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/inbox.json',
             [Inbox::class, 'actorInbox'],
             options: ['format' => self::$accept_headers[0]],
         );
         $r->connect(
             'activitypub_actor_outbox',
-            '/actor/{gsactor_id<\d+>}/outbox.json',
+            '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/outbox.json',
             [Outbox::class, 'viewOutboxByActorId'],
             options: ['accept' => self::$accept_headers, 'format' => self::$accept_headers[0]],
         );
@@ -290,8 +290,6 @@ class ActivityPub extends Plugin
             case 'person_actor_view_nickname':
             case 'group_actor_view_id':
             case 'group_actor_view_nickname':
-            case 'bot_actor_view_id':
-            case 'bot_actor_view_nickname':
                 $response = ActorResponse::handle($vars['actor']);
                 break;
             case 'activity_view':
@@ -524,7 +522,7 @@ class ActivityPub extends Plugin
         if ($object->isPerson()) {
             $link = new XML_XRD_Element_Link(
                 rel: 'self',
-                href: $object->getUri(Router::ABSOLUTE_URL),//Router::url('actor_view_id', ['id' => $object->getId()], Router::ABSOLUTE_URL),
+                href: $object->getUri(Router::ABSOLUTE_URL),//Router::url('actor_view_id', ['actor_id' => $object->getId()], Router::ABSOLUTE_URL),
                 type: 'application/activity+json',
             );
             $xrd->links[] = clone $link;

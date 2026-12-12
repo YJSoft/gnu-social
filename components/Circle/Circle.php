@@ -64,13 +64,13 @@ class Circle extends Component
     {
         $r->connect('actor_circle_view_by_circle_id', '/circle/{circle_id<' . Router::UUID_REGEX . '>}', [CircleController\Circle::class, 'circleById']);
         // View circle members by (tagger id or nickname) and tag
-        $r->connect('actor_circle_view_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerIdAndTag']);
+        $r->connect('actor_circle_view_by_circle_tagger_id_tag', '/circle/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerIdAndTag']);
         $r->connect('actor_circle_view_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerNicknameAndTag']);
 
         // View all circles by actor id or nickname
         $r->connect(
             id: 'actor_circles_view_by_actor_id',
-            uri_path: '/actor/{id<\d+>}/circles',
+            uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/circles',
             target: [CircleController\Circles::class, 'collectionsViewByActorId'],
         );
         $r->connect(
@@ -81,7 +81,7 @@ class Circle extends Component
 
         $r->connect('actor_circle_view_feed_by_circle_id', '/circle/{circle_id<' . Router::UUID_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByCircleId']);
         // View circle feed by (tagger id or nickname) and tag
-        $r->connect('actor_circle_view_feed_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerIdAndTag']);
+        $r->connect('actor_circle_view_feed_by_circle_tagger_id_tag', '/circle/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerIdAndTag']);
         $r->connect('actor_circle_view_feed_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerNicknameAndTag']);
 
         return Event::next;
@@ -94,7 +94,7 @@ class Circle extends Component
                 'title'      => _m('Self tags'),
                 'desc'       => _m('Add or remove tags to this actor'),
                 'id'         => 'settings-self-tags',
-                'controller' => CircleController\SelfTagsSettings::settingsSelfTags($request, Actor::getById((int) $request->get('id')), 'settings-self-tags-details'),
+                'controller' => CircleController\SelfTagsSettings::settingsSelfTags($request, Actor::getById((int) $request->get('actor_id')), 'settings-self-tags-details'),
             ];
         }
         return Event::next;
@@ -120,7 +120,7 @@ class Circle extends Component
      */
     private function getActorIdFromVars(array $vars): int
     {
-        $id = $vars['request']->get('id', null);
+        $id = $vars['request']->get('actor_id');
         if ($id) {
             return (int) $id;
         }
@@ -207,7 +207,7 @@ class Circle extends Component
      */
     protected function shouldAddToRightPanel(Actor $user, array $vars, Request $request): bool
     {
-        return \in_array($vars['path'], ['person_actor_view_nickname', 'person_actor_view_id', 'bot_actor_view_nickname', 'bot_actor_view_id']);
+        return \in_array($vars['path'], ['person_actor_view_nickname', 'person_actor_view_id']);
     }
 
     /**

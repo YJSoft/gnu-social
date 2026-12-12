@@ -138,7 +138,7 @@ class AttachmentCollections extends Plugin
         // View all collections by actor id and nickname
         $r->connect(
             id: 'collections_view_by_actor_id',
-            uri_path: '/actor/{id<\d+>}/collections',
+            uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/collections',
             target: [AttachmentCollectionsController::class, 'collectionsViewByActorId'],
         );
         $r->connect(
@@ -149,7 +149,7 @@ class AttachmentCollections extends Plugin
         // View notes from a collection by actor id and nickname
         $r->connect(
             id: 'collection_notes_view_by_actor_id',
-            uri_path: '/actor/{id<\d+>}/collections/{cid<' . Router::UUID_REGEX . '>}',
+            uri_path: '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/collections/{cid<' . Router::UUID_REGEX . '>}',
             target: [AttachmentCollectionsController::class, 'collectionsEntryViewNotesByActorId'],
         );
         $r->connect(

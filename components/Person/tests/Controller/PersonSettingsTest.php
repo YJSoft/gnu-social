@@ -40,7 +40,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_personal_info_test_user']);
         $client->loginUser($user);
 
-        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $client->request('GET', Router::url('person_actor_settings', ['actor_id' => $user->getId()]));
         $this->assertResponseIsSuccessful();
         $crawler = $client->submitForm('Save personal info', [
             'save_personal_info[nickname]'  => 'form_test_user_new_nickname',
@@ -67,7 +67,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
         $client->loginUser($user);
 
-        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $client->request('GET', Router::url('person_actor_settings', ['actor_id' => $user->getId()]));
         $this->assertResponseIsSuccessful();
         $crawler = $client->submitForm('Save email info', [
             'save_email[outgoing_email_sanitized]' => 'outgoing@provider.any',
@@ -85,7 +85,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
         $client->loginUser($user);
 
-        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $client->request('GET', Router::url('person_actor_settings', ['actor_id' => $user->getId()]));
         $this->assertResponseIsSuccessful();
         $crawler = $client->submitForm('Save new password', [
             'save_password[old_password]'     => 'foobar',
@@ -103,7 +103,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
         $client->loginUser($user);
 
-        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $client->request('GET', Router::url('person_actor_settings', ['actor_id' => $user->getId()]));
         $this->assertResponseIsSuccessful();
         $crawler = $client->submitForm('Save new password', [
             'save_password[old_password]'     => 'some wrong password',
@@ -119,7 +119,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         $user   = DB::findOneBy(LocalUser::class, ['nickname' => 'form_account_test_user']);
         $client->loginUser($user);
 
-        $client->request('GET', Router::url('person_actor_settings', ['id' => $user->getId()]));
+        $client->request('GET', Router::url('person_actor_settings', ['actor_id' => $user->getId()]));
         $this->assertResponseIsSuccessful();
         $crawler = $client->submitForm('Save notification settings for Email', [
             'save_email_notifications[activity_by_subscribed]' => false,

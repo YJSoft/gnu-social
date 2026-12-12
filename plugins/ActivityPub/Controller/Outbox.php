@@ -56,16 +56,16 @@ class Outbox extends OrderedCollectionController
     /**
      * Create an Inbox Handler to receive something from someone.
      */
-    public function viewOutboxByActorId(Request $request, int $gsactor_id): array
+    public function viewOutboxByActorId(Request $request, int $actor_id): array
     {
-        $actor = Actor::getById($gsactor_id);
+        $actor = Actor::getById($actor_id);
         if (\is_null($actor)) {
             throw new ClientException(_m('No such actor.'), 404);
         } elseif (!$actor->getIsLocal()) {
             throw new ClientException(_m('We have no authority over a remote actor\'s outbox.'), 400);
         }
 
-        $this->actor_id = $gsactor_id;
+        $this->actor_id = $actor_id;
 
         Log::debug('ActivityPub Outbox: Received a GET request.');
 
@@ -85,7 +85,7 @@ class Outbox extends OrderedCollectionController
         }
 
         $this->route      = 'activitypub_actor_outbox';
-        $this->route_args = ['gsactor_id' => $actor->getId(), 'page' => $page];
+        $this->route_args = ['actor_id' => $actor->getId(), 'page' => $page];
 
         return $this->handle($request);
     }
