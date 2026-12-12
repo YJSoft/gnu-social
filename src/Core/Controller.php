@@ -102,8 +102,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             return $this->{$method}($request);
         }
 
-        $attributes = array_diff_key($request->attributes->get('_route_params'), array_flip(['_format', '_fragment', '_locale', 'template', 'accept', 'is_system_path']));
-        return $this->handle($request, ...$attributes);
+        throw new ClientException(_m('Method not allowed.'), 405);
     }
 
     /**
