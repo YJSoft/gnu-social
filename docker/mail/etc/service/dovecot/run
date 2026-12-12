@@ -1,6 +1,0 @@
-#!/bin/sh
-PID=$(pgrep dovecot)
-if [ -z "${PID}" ]
-then
-    exec /usr/sbin/dovecot -c /etc/mail/dovecot/dovecot.conf
-fi
