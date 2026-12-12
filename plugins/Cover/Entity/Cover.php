@@ -111,7 +111,7 @@ class Cover extends Entity
      */
     public function getAttachmentPath(): string
     {
-        return Common::config('cover', 'dir') . $this->getAttachment()->getBestTitle();
+        return Common::config('cover', 'dir') . $this->getAttachment()->getFilename();
     }
 
     /**

@@ -100,8 +100,6 @@ class AttachmentThumbnailTest extends GNUsocialTestCase
     public function testPredictScalingValues()
     {
         parent::bootKernel();
-        // TODO test with cropping
-
         $inputs = [
             [100, 100],
             [400, 200],
@@ -162,6 +160,17 @@ class AttachmentThumbnailTest extends GNUsocialTestCase
             foreach (F\zip($inputs, $outputs[$size]) as [$existing, $results]) {
                 static::assertSame($results, AttachmentThumbnail::predictScalingValues(existing_width: $existing[0], existing_height: $existing[1], requested_size: $size, crop: false));
             }
+        }
+
+        // It's only different if too much would be cropped
+        foreach ([
+            [[1600, 1600], [256, 256]],
+            [[1920, 1080], [256, 170]],
+            [[1600, 800], [256, 116]],
+            [[3000, 300], [256, 26]],
+            [[300, 3000], [26, 256]],
+        ] as [$existing, $result]) {
+            static::assertSame($result, AttachmentThumbnail::predictScalingValues(existing_width: $existing[0], existing_height: $existing[1], requested_size: 'medium', crop: true));
         }
     }
 

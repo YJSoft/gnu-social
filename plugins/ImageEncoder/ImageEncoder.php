@@ -219,12 +219,12 @@ class ImageEncoder extends Plugin
         $old_limit = ini_set('memory_limit', Common::config('attachments', 'memory_limit'));
         try {
             try {
-                if (!$smart_crop) {
-                    $image = Vips\Image::thumbnail($source, $width, ['height' => $height]);
-                } else {
-                    $image = Vips\Image::newFromFile($source, ['access' => 'sequential']);
-                    $image = $image->smartcrop($width, $height, [Vips\Interesting::ATTENTION]);
+                $options = ['height' => $height];
+                if ($smart_crop) {
+                    // Scale it first, so that only what doesn't fit is removed
+                    $options['crop'] = Vips\Interesting::ATTENTION;
                 }
+                $image = Vips\Image::thumbnail($source, $width, $options);
             } catch (Exception $e) {
                 Log::error(__METHOD__ . ' encountered exception: ' . \get_class($e));
                 // TRANS: Exception thrown when trying to resize an unknown file type.

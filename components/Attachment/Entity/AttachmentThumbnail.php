@@ -58,6 +58,9 @@ use Symfony\Component\Mime\MimeTypes;
  */
 class AttachmentThumbnail extends Entity
 {
+    // The part of an image that can be removed when cropping it
+    private const MAX_CROP = 0.25;
+
     public const SIZE_SMALL  = 0;
     public const SIZE_MEDIUM = 1;
     public const SIZE_BIG    = 2;
@@ -353,11 +356,16 @@ class AttachmentThumbnail extends Entity
         $closest_aspect_ratio = $allowed_aspect_ratios[$left];
         unset($mid, $left, $right);
 
-        // TODO: For crop, we should test a threshold and understand if the image would better be cropped
-
         // Resulting width and height
         $rw = (int) ($sizes[$requested_size]);
-        $rh = (int) ($rw / $closest_aspect_ratio);
+        // When cropping, the thumbnail will be filled, so if the ratios are too different a big part of the image
+        // would be lost, in which case it's better to keep the ratio it has
+        $lost = 1 - min($existing_aspect_ratio, $closest_aspect_ratio) / max($existing_aspect_ratio, $closest_aspect_ratio);
+        if ($crop && $lost > self::MAX_CROP) {
+            $rh = max(1, (int) round($rw / $existing_aspect_ratio));
+        } else {
+            $rh = (int) ($rw / $closest_aspect_ratio);
+        }
 
         return !$flip ? [$rw, $rh] : [$rh, $rw];
     }

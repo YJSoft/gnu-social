@@ -295,32 +295,26 @@ class Attachment extends Entity
     }
 
     /**
-     * TODO: Maybe this isn't the best way of handling titles
+     * The title this attachment has in the given note. Otherwise, whichever a
+     * plugin knows about, or the filename
      *
      * @throws DuplicateFoundException
-     * @throws NotFoundException
      * @throws ServerException
      */
     public function getBestTitle(?Note $note = null): string
     {
-        // If we have a note, then the best title is the title itself
-        if (!\is_null(($note))) {
+        if (!\is_null($note)) {
             $title = Cache::get('attachment-title-' . $this->getId() . '-' . $note->getId(), function () use ($note) {
-                try {
-                    $attachment_to_note = DB::findOneBy('attachment_to_note', [
-                        'attachment_id' => $this->getId(),
-                        'note_id'       => $note->getId(),
-                    ]);
-                    if (!\is_null($attachment_to_note->getTitle())) {
-                        return $attachment_to_note->getTitle();
-                    }
-                } catch (NotFoundException) {
-                    $title = null;
+                $title = DB::findOneBy('attachment_to_note', [
+                    'attachment_id' => $this->getId(),
+                    'note_id'       => $note->getId(),
+                ], return_null: true)?->getTitle();
+                if (\is_null($title)) {
                     Event::handle('AttachmentGetBestTitle', [$this, $note, &$title]);
-                    return $title;
                 }
+                return $title;
             });
-            if ($title != null) {
+            if (!empty($title)) {
                 return $title;
             }
         }
