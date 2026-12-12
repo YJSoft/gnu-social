@@ -141,12 +141,8 @@ class NoteTypeFeedFilter extends Plugin
      */
     public function onAddFeedActions(Request $request, bool $is_not_empty, array &$res): EventResult
     {
-        $qs           = [];
-        $query_string = $request->getQueryString();
-        if (\is_null($query_string)) {
-            return Event::next;
-        }
-        parse_str($query_string, $qs);
+        $qs = [];
+        parse_str($request->getQueryString() ?? '', $qs);
         if (\array_key_exists('p', $qs) && \is_string($qs['p'])) {
             unset($qs['p']);
         }

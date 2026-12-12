@@ -138,7 +138,12 @@ class Notification extends Component
     {
         $remote_targets = [];
         foreach ($targets as $target) {
+            // Trying to store it again would close the entity manager, so nothing else could be stored
+            $already_notified = DB::count(Entity\Notification::class, ['activity_id' => $activity->getId(), 'target_id' => $target->getId()]) > 0;
             if ($target->getIsLocal()) {
+                if ($already_notified) {
+                    continue;
+                }
                 if ($target->hasBlocked($author = $activity->getActor())) {
                     Log::info("Not saving notification to actor {$target->getId()} from sender {$sender->getId()} because receiver blocked author {$author->getId()}.");
                     continue;
@@ -160,6 +165,9 @@ class Notification extends Component
                 if ($sender->getIsLocal()) {
                     $remote_targets[] = $target;
                 }
+            }
+            if ($already_notified) {
+                continue;
             }
             // XXX: Unideal as in failures the rollback will leave behind a false notification,
             // but most notifications (all) require flushing the objects first

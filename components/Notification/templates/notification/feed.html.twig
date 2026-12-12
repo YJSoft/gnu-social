@@ -1,0 +1,26 @@
+{% extends 'collection/notes.html.twig' %}
+
+{% block before_notes %}
+    {% if new_subscriptions is not empty %}
+        <section class="new-subscriptions" aria-label="{% trans %}New subscribers{% endtrans %}">
+            <h2>{% trans %}New subscribers{% endtrans %}</h2>
+            <ul>
+                {% for activity in new_subscriptions %}
+                    {% set actor = activity.getActor() %}
+                    <li>
+                        <a href="{{ actor.getUrl() }}">
+                            <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="" width="40" height="40">
+                            <span class="new-subscriptions-names">
+                                <strong>{{ actor.getFullname() ?? actor.getNickname() }}</strong>
+                                <small>{{ mention(actor) }}</small>
+                            </span>
+                        </a>
+                        <time datetime="{{ activity.getCreated() | date('c') }}" title="{{ activity.getCreated() | date('Y-m-d H:i') }}">{{ activity.getCreated() | ago }}</time>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endblock before_notes %}
+
+{% block no_notes %}{% if new_subscriptions is empty %}{{ parent() }}{% endif %}{% endblock no_notes %}

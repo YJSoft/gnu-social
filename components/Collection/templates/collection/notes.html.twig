@@ -16,21 +16,26 @@
             {% elseif page_title is defined %}
                 <h1>{{ page_title }}</h1>
             {% endif %}
+            {% set feed_actions = handle_event('AddFeedActions', app.request, notes is not empty) %}
+            {% if feed_actions is not empty %}
             <nav class="feed-actions" aria-label="{% trans %}Actions that change how the feed behaves{% endtrans %}">
                 <details class="feed-actions-details" role="group">
                     <summary title="{% trans %}Filter notes{% endtrans %}" aria-label="{% trans %}Filter notes{% endtrans %}">
                         {{ icon('filter', 'icon icon-feed-actions') | raw }} {# button-container #}
                     </summary>
                     <menu class="feed-actions-details-dropdown" role="toolbar">
-                        {% for block in handle_event('AddFeedActions', app.request, notes is defined and notes is not empty) %}
+                        {% for block in feed_actions %}
                             {{ block | raw }}
                         {% endfor %}
                     </menu>
                 </details>
             </nav>
+            {% endif %}
         </header>
 
         {% if app.request.get('_route') != 'search' %}{% include 'cards/posting/composer.html.twig' %}{% endif %}
+
+        {% block before_notes %}{% endblock before_notes %}
 
         {% if notes is not empty %}
             {# Backwards compatibility with hAtom 0.1 #}
@@ -46,10 +51,12 @@
                 {% endfor %}
             </section>
         {% else %}
+            {% block no_notes %}
             <section class="feed feed-empty notes">
                 <strong>{% trans %}No notes here...{% endtrans %}</strong>
                 <p>{% trans %}Notes will show up here as soon as there are any.{% endtrans %}</p>
             </section>
+            {% endblock no_notes %}
         {% endif %}
 
         {% block pagination %}{% include 'collection/pagination.html.twig' %}{% endblock pagination %}

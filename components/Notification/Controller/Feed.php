@@ -35,6 +35,7 @@ declare(strict_types = 1);
 namespace Component\Notification\Controller;
 
 use function App\Core\I18n\_m;
+use App\Core\DB;
 use App\Util\Common;
 use Component\Collection\Util\Controller\FeedController;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,11 +63,29 @@ class Feed extends FeedController
                 EOF,
             ['target_id' => $user->getId()],
         );
+        // These aren't about a note, so they'd be missing from the feed
+        $new_subscriptions = ($this->int('page') ?? 1) > 1 ? [] : DB::dql(
+            <<<'EOF'
+                SELECT act FROM \App\Entity\Activity AS act
+                    WHERE act.verb = 'subscribe' AND act.object_type = 'actor' AND act.object_id = :target_id
+                        AND act.id IN (SELECT att.activity_id FROM \Component\Notification\Entity\Notification AS att WHERE att.target_id = :target_id)
+                        AND act.actor_id IN (SELECT sub.subscriber_id FROM \Component\Subscription\Entity\ActorSubscription AS sub WHERE sub.subscribed_id = :target_id)
+                        AND act.id IN (
+                            SELECT MAX(last.id) FROM \App\Entity\Activity AS last
+                                WHERE last.verb = 'subscribe' AND last.object_type = 'actor' AND last.object_id = :target_id
+                                GROUP BY last.actor_id
+                        )
+                    ORDER BY act.id DESC
+                EOF,
+            ['target_id' => $user->getId()],
+            ['limit' => 10],
+        );
         return [
-            '_template'     => 'collection/notes.html.twig',
-            'page_title'    => _m('Notifications'),
-            'should_format' => true,
-            'notes'         => $notes,
+            '_template'         => 'notification/feed.html.twig',
+            'page_title'        => _m('Notifications'),
+            'should_format'     => true,
+            'notes'             => $notes,
+            'new_subscriptions' => $new_subscriptions,
         ];
     }
 }
