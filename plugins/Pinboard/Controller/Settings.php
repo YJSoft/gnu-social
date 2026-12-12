@@ -53,29 +53,26 @@ class Settings extends Controller
             $enable_button = $form->get('enable');
             /** @var SubmitButton $regenerate_button */
             $regenerate_button = $form->get('regenerate');
-            /** @var Token $token */
-            $token = $params['token'];
+            // The one in the parameters can be from the cache, and changes to that wouldn't be stored
+            $token = DB::findOneBy(Token::class, ['actor_id' => $user->getId()], return_null: true);
             if ($enable_button->isClicked()) {
                 if ($params['was_enabled']) {
-                    if (\is_null($params['token'])) {
+                    if (\is_null($token)) {
                         throw new BugFoundException('Pinboard API can not be enabled if no token is present');
                     } else {
-                        DB::refresh($token);
                         $token->setEnabled(false);
                     }
                 } else {
-                    if (\is_null($params['token'])) {
+                    if (\is_null($token)) {
                         DB::persist($token = Token::create(['actor_id' => $user->getId(), 'token' => Token::generateTokenString(), 'enabled' => true]));
                     } else {
-                        DB::refresh($params['token']);
                         $token->setEnabled(true);
                     }
                 }
             } elseif ($regenerate_button->isClicked()) {
-                if (\is_null($params['token'])) {
+                if (\is_null($token)) {
                     throw new ClientException(_m('Can not regenerate token when no token exists. Enable Pinboard first'));
                 } else {
-                    DB::refresh($params['token']);
                     $token->setToken(Token::generateTokenString());
                 }
             } else {
