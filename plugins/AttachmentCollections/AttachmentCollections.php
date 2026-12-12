@@ -78,20 +78,14 @@ class AttachmentCollections extends Plugin
      */
     protected function removeItem(Actor $owner, array $vars, array $items, array $collections): bool
     {
-        return DB::dql(<<<'EOF'
-            DELETE FROM \Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry AS entry
-            WHERE entry.attachment_id = :attach_id AND entry.note_id = :note_id
-            AND entry.attachment_collection_id IN (
-                SELECT album.id FROM \Plugin\AttachmentCollections\Entity\AttachmentCollection AS album
-                WHERE album.actor_id = :user_id
-                  AND album.id IN (:ids)
-            )
-            EOF, [
-            'attach_id' => $vars['vars']['attachment_id'],
-            'note_id'   => $vars['vars']['note_id'],
-            'user_id'   => $owner->getId(),
-            'ids'       => $items,
-        ]);
+        foreach (DB::findBy(AttachmentCollectionEntry::class, [
+            'attachment_id'            => $vars['vars']['attachment_id'],
+            'note_id'                  => $vars['vars']['note_id'],
+            'attachment_collection_id' => array_values(array_intersect($items, $collections)), // Only the ones owned by this user
+        ]) as $entry) {
+            DB::remove($entry);
+        }
+        return true;
     }
 
     /**
@@ -128,23 +122,15 @@ class AttachmentCollections extends Plugin
      */
     protected function getCollectionsBy(Actor $owner, ?array $vars = null, bool $ids_only = false): array
     {
-        if (\is_null($vars)) {
-            $res = DB::findBy(AttachmentCollection::class, ['actor_id' => $owner->getId()]);
-        } else {
-            $res = DB::dql(
-                'select e.attachment_collection_id from attachment_collection_entry e '
-                . 'inner join attachment_collection as a '
-                . 'with a.id = e.attachment_collection_id '
-                . 'where e.attachment_id = :attachment_id '
-                . 'and e.note_id = :note_id '
-                . 'and a.actor_id = :actor_id',
-                ['actor_id' => $owner->getId(), 'note_id' => $vars['vars']['note_id'], 'attachment_id' => $vars['vars']['attachment_id']],
-            );
+        $qb = DB::createQueryBuilder()->select('c')->from(AttachmentCollection::class, 'c')
+            ->where('c.actor_id = :actor_id')->setParameter('actor_id', $owner->getId());
+        if (!\is_null($vars)) {
+            $qb->andWhere('c.id IN (SELECT e.attachment_collection_id FROM ' . AttachmentCollectionEntry::class . ' e WHERE e.attachment_id = :attachment_id AND e.note_id = :note_id)')
+                ->setParameter('attachment_id', $vars['vars']['attachment_id'])
+                ->setParameter('note_id', $vars['vars']['note_id']);
         }
-        if (!$ids_only) {
-            return $res;
-        }
-        return array_map(fn ($x) => $x['attachment_collection_id'], $res);
+        $collections = $qb->getQuery()->getResult();
+        return $ids_only ? array_map(fn (AttachmentCollection $c) => $c->getId(), $collections) : $collections;
     }
 
     public function onAddRoute(Router $r): EventResult

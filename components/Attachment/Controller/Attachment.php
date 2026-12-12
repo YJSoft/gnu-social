@@ -76,7 +76,7 @@ class Attachment extends Controller
         } else {
             if (!\array_key_exists('filepath', $res)) {
                 // @codeCoverageIgnoreStart
-                throw new ServerException('This attachment is not stored locally.');
+                throw new ClientException(_m('This attachment is not stored locally.'), 404);
             // @codeCoverageIgnoreEnd
             } else {
                 $res['attachment'] = $attachment;

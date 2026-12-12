@@ -23,6 +23,13 @@ declare(strict_types = 1);
 
 namespace Plugin\AttachmentCollections\Controller;
 
+use App\Entity\Note;
+use App\Util\Common;
+use App\Util\Exception\ClientException;
+use function App\Core\I18n\_m;
+use Component\Attachment\Entity\Attachment;
+use Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry;
+
 use App\Core\DB;
 use App\Core\Router;
 use Component\Collection\Util\Controller\MetaCollectionController;
@@ -33,7 +40,7 @@ use Plugin\AttachmentCollections\Entity\AttachmentCollection;
  */
 class AttachmentCollections extends MetaCollectionController
 {
-    public function createCollection(int $owner_id, string $name): bool
+    public function createCollection(int $owner_id, string $name, array $data = []): bool
     {
         DB::persist(AttachmentCollection::create([
             'name'     => $name,
@@ -57,25 +64,22 @@ class AttachmentCollections extends MetaCollectionController
         );
     }
 
-    /**
-     * FIXME return value not consistent with base class
-     */
-    // @phpstan-disable-next-line
     public function getCollectionItems(int $owner_id, int $collection_id): array
     {
-        [$attachs, $notes] = DB::dql(
-            <<<'EOF'
-                SELECT attach, notice FROM \Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry AS entry
-                LEFT JOIN \Component\Attachment\Entity\Attachment AS attach
-                    WITH entry.attachment_id = attach.id
-                LEFT JOIN \App\Entity\Note AS notice
-                    WITH entry.note_id = notice.id
-                WHERE entry.attachment_collection_id = :cid
-                EOF,
-            ['cid' => $collection_id],
-        );
+        $actor       = Common::actor();
+        $attachments = [];
+        $notes       = [];
+        foreach (DB::findBy(AttachmentCollectionEntry::class, ['attachment_collection_id' => $collection_id], order_by: ['id' => 'desc']) as $entry) {
+            $note       = Note::getById($entry->getNoteId());
+            $attachment = DB::findOneBy(Attachment::class, ['id' => $entry->getAttachmentId()], return_null: true);
+            // Whoever is looking at the collection might not have access to everything its owner does
+            if (!\is_null($note) && !\is_null($attachment) && $note->isVisibleTo($actor)) {
+                $attachments[] = $attachment;
+                $notes[]       = $note;
+            }
+        }
 
-        return ['_template' => 'AttachmentCollections/collection_entry_view.html.twig', 'attachments' => array_values($attachs), 'bare_notes' => array_values($notes)];
+        return ['_template' => 'AttachmentCollections/collection_entry_view.html.twig', 'attachments' => $attachments, 'bare_notes' => $notes];
     }
 
     /**
@@ -88,17 +92,21 @@ class AttachmentCollections extends MetaCollectionController
 
     public function getCollectionBy(int $owner_id, int $collection_id): AttachmentCollection
     {
-        return DB::findOneBy(AttachmentCollection::class, ['id' => $collection_id]);
+        return DB::findOneBy(AttachmentCollection::class, ['id' => $collection_id, 'actor_id' => $owner_id], return_null: true)
+            ?? throw new ClientException(_m('No such collection.'), 404);
     }
 
-    public function setCollectionName(int $actor_id, string $actor_nickname, AttachmentCollection $collection, string $name): void
+    public function setCollectionName(int $actor_id, ?string $actor_nickname, AttachmentCollection $collection, string $name): void
     {
         $collection->setName($name);
         DB::persist($collection);
     }
 
-    public function removeCollection(int $actor_id, string $actor_nickname, AttachmentCollection $collection): void
+    public function removeCollection(int $actor_id, ?string $actor_nickname, AttachmentCollection $collection): void
     {
+        foreach (DB::findBy(AttachmentCollectionEntry::class, ['attachment_collection_id' => $collection->getId()]) as $entry) {
+            DB::remove($entry);
+        }
         DB::remove($collection);
     }
 }
