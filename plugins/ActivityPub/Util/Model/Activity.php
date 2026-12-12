@@ -223,7 +223,7 @@ class Activity extends Model
                 'name' => 'GNU social ActivityPub Plugin - v' . ActivityPub::version(),
                 'url'  => GNUSOCIAL_ENGINE_URL,
             ]),
-            'id'        => Router::url('activity_view', ['id' => $object->getId()], Router::ABSOLUTE_URL),
+            'id'        => Router::url('activity_view', ['activity_id' => $object->getPublicId()], Router::ABSOLUTE_URL),
             'published' => $object->getCreated()->format(DateTimeInterface::RFC3339),
             'actor'     => $object->getActor()->getUri(Router::ABSOLUTE_URL),
         ];

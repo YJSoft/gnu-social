@@ -81,7 +81,7 @@ class Outbox extends OrderedCollectionController
         $this->has_more = \count($activities) > $per_page;
 
         foreach (\array_slice($activities, 0, $per_page) as $act) {
-            $this->ordered_items[] = Router::url('activity_view', ['id' => $act->getId()], ROUTER::ABSOLUTE_URL);
+            $this->ordered_items[] = Router::url('activity_view', ['activity_id' => $act->getPublicId()], ROUTER::ABSOLUTE_URL);
         }
 
         $this->route      = 'activitypub_actor_outbox';

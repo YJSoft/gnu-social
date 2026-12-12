@@ -109,11 +109,11 @@ class FederationTest extends GNUsocialTestCase
         $client     = static::createClient();
         [$activity] = Posting::storeLocalNote(self::author(), 'a private one', 'text/plain', locale: 'en', scope: VisibilityScope::ADDRESSEE);
         foreach ([[], self::ACCEPT] as $headers) {
-            $client->request('GET', "/activity/{$activity->getId()}", server: $headers);
+            $client->request('GET', "/activity/{$activity->getUuid()}", server: $headers);
             static::assertResponseStatusCodeSame(401);
         }
         $client->loginUser(DB::findOneBy(LocalUser::class, ['nickname' => 'some_user']));
-        $client->request('GET', "/activity/{$activity->getId()}");
+        $client->request('GET', "/activity/{$activity->getUuid()}");
         static::assertResponseIsSuccessful();
     }
 

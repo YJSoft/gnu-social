@@ -609,7 +609,7 @@ class ActivityPub extends Plugin
                 if (!\is_null($known_activity)) {
                     return $known_activity->getActivityUri();
                 } else {
-                    return Router::url('activity_view', ['id' => $object->getId()], Router::ABSOLUTE_URL);
+                    return Router::url('activity_view', ['activity_id' => $object->getPublicId()], Router::ABSOLUTE_URL);
                 }
                 break;
             default:
@@ -690,7 +690,7 @@ class ActivityPub extends Plugin
                 // Try local Activity
                 try {
                     $match          = Router::match($resource_parts['path']);
-                    $local_activity = DB::findOneBy(Activity::class, ['id' => $match['id']], return_null: true);
+                    $local_activity = DB::findOneBy(Activity::class, ['id' => Activity::idFromPublic($match['activity_id'])], return_null: true);
                     if (!\is_null($local_activity)) {
                         return $local_activity;
                     } else {

@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles\Entity;
 
+use App\Util\HasUuid;
 use App\Core\Entity;
 
 /**
@@ -37,6 +38,8 @@ use App\Core\Entity;
  */
 class BundleCollection extends Entity
 {
+    use HasUuid;
+
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
@@ -85,10 +88,12 @@ class BundleCollection extends Entity
             'name'   => 'bundle_collection',
             'fields' => [
                 'id'       => ['type' => 'serial', 'not null' => true, 'description' => 'Unique Bundle identifier'],
+                'uuid' => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
                 'name'     => ['type' => 'varchar', 'length' => 255, 'not null' => true, 'description' => 'The name of this Bundle, used to categorize notes'],
                 'actor_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'one to many', 'not null' => true, 'description' => 'Foreign key to actor table, the original author of this Collection'],
             ],
             'primary key'  => ['id'],
+            'unique keys' => ['bundle_collection_uuid_key' => ['uuid']],
             'foreign keys' => [
                 'actor_id_to_id_fkey' => ['actor', ['actor_id' => 'id']],
             ],

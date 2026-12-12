@@ -62,7 +62,7 @@ class Circle extends Component
 
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('actor_circle_view_by_circle_id', '/circle/{circle_id<\d+>}', [CircleController\Circle::class, 'circleById']);
+        $r->connect('actor_circle_view_by_circle_id', '/circle/{circle_id<' . Router::UUID_REGEX . '>}', [CircleController\Circle::class, 'circleById']);
         // View circle members by (tagger id or nickname) and tag
         $r->connect('actor_circle_view_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerIdAndTag']);
         $r->connect('actor_circle_view_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}', [CircleController\Circle::class, 'circleByTaggerNicknameAndTag']);
@@ -79,7 +79,7 @@ class Circle extends Component
             target: [CircleController\Circles::class, 'collectionsViewByActorNickname'],
         );
 
-        $r->connect('actor_circle_view_feed_by_circle_id', '/circle/{circle_id<\d+>}/feed', [CircleController\Circles::class, 'feedByCircleId']);
+        $r->connect('actor_circle_view_feed_by_circle_id', '/circle/{circle_id<' . Router::UUID_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByCircleId']);
         // View circle feed by (tagger id or nickname) and tag
         $r->connect('actor_circle_view_feed_by_circle_tagger_id_tag', '/circle/actor/{tagger_id<\d+>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerIdAndTag']);
         $r->connect('actor_circle_view_feed_by_circle_tagger_tag', '/circle/@{nickname<' . Nickname::DISPLAY_FMT . '>}/{tag<' . Tag::TAG_SLUG_REGEX . '>}/feed', [CircleController\Circles::class, 'feedByTaggerNicknameAndTag']);

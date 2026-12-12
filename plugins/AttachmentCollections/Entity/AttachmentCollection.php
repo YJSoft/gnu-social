@@ -4,11 +4,14 @@ declare(strict_types = 1);
 
 namespace Plugin\AttachmentCollections\Entity;
 
+use App\Util\HasUuid;
 use App\Core\Entity;
 use function mb_substr;
 
 class AttachmentCollection extends Entity
 {
+    use HasUuid;
+
     // These tags are meant to be literally included and will be populated with the appropriate fields, setters and getters by `bin/generate_entity_fields`
     // {{{ Autocode
     // @codeCoverageIgnoreStart
@@ -58,10 +61,12 @@ class AttachmentCollection extends Entity
             'name'   => 'attachment_collection',
             'fields' => [
                 'id'       => ['type' => 'serial', 'not null' => true, 'description' => 'unique identifier'],
+                'uuid' => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
                 'name'     => ['type' => 'varchar', 'length' => 255, 'not null' => true, 'description' => 'collection\'s name'],
                 'actor_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'one to many', 'not null' => true, 'description' => 'foreign key to actor table'],
             ],
             'primary key' => ['id'],
+            'unique keys' => ['attachment_collection_uuid_key' => ['uuid']],
         ];
     }
 }

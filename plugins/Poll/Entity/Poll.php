@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\Entity;
 
+use App\Util\HasUuid;
 use App\Core\DB;
 use App\Core\Entity;
 use DateTimeInterface;
@@ -39,6 +40,8 @@ use DateTimeInterface;
  */
 class Poll extends Entity
 {
+    use HasUuid;
+
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
@@ -153,6 +156,7 @@ class Poll extends Entity
             'description' => 'Per-notice poll data for Poll plugin',
             'fields'      => [
                 'id'       => ['type' => 'serial', 'not null' => true],
+                'uuid' => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
                 'uri'      => ['type' => 'varchar', 'length' => 191],
                 'actor_id' => ['type' => 'int'],
                 'note_id'  => ['type' => 'int', 'not null' => true],
@@ -163,6 +167,7 @@ class Poll extends Entity
             ],
             'primary key' => ['id'],
             'unique keys' => [
+                'poll_uuid_key' => ['uuid'],
                 'poll_note_id' => ['note_id'],
             ],
         ];

@@ -55,10 +55,10 @@ class AnswerPoll extends Controller
      * @throws ClientException
      * @throws NoSuchNoteException
      */
-    public function answerPoll(Request $request, int $id): RedirectResponse
+    public function answerPoll(Request $request, string $uuid): RedirectResponse
     {
         $user = Common::ensureLoggedIn();
-        $poll = DB::findOneBy(Poll::class, ['id' => $id], return_null: true);
+        $poll = DB::findOneBy(Poll::class, ['uuid' => $uuid], return_null: true);
         // Whoever can't see the note shouldn't know there is a poll
         if (\is_null($poll) || !Note::getById($poll->getNoteId())->isVisibleTo($user)) {
             throw new NoSuchNoteException;

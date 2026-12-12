@@ -54,8 +54,8 @@ class Activity extends Controller
     /**
      * The page where the note and it's info is shown
      */
-    public function ActivityShow(Request $request, int $id)
+    public function ActivityShow(Request $request, int $activity_id)
     {
-        return $this->activity($id, fn ($activity, $note) => ['_template' => 'activity/view.html.twig', 'activity' => $activity, 'actor' => Actor::getById($activity->getActorId()), 'note' => $note]);
+        return $this->activity($activity_id, fn ($activity, $note) => ['_template' => 'activity/view.html.twig', 'activity' => $activity, 'actor' => Actor::getById($activity->getActorId()), 'note' => $note]);
     }
 }

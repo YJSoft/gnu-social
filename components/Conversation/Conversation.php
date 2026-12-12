@@ -49,8 +49,8 @@ class Conversation extends Component
 {
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('conversation', '/conversation/{conversation_id<\d+>}', [Controller\Conversation::class, 'showConversation']);
-        $r->connect('conversation_mute', '/conversation/{conversation_id<\d+>}/mute', [Controller\Conversation::class, 'muteConversation']);
+        $r->connect('conversation', '/conversation/{conversation_id<' . Router::UUID_REGEX . '>}', [Controller\Conversation::class, 'showConversation']);
+        $r->connect('conversation_mute', '/conversation/{conversation_id<' . Router::UUID_REGEX . '>}/mute', [Controller\Conversation::class, 'muteConversation']);
         $r->connect('conversation_reply_to', '/conversation/reply', [Controller\Conversation::class, 'addReply']);
 
         return Event::next;

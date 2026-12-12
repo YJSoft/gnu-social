@@ -65,7 +65,7 @@ class Poll extends Plugin
     public function onAddRoute(Router $r): EventResult
     {
         $r->connect('newpoll', '/main/poll/new/{num<\d+>?5}', [Controller\NewPoll::class, 'newPoll']);
-        $r->connect('poll_vote', '/main/poll/{id<\d+>}/vote', [Controller\AnswerPoll::class, 'answerPoll'], options: ['methods' => ['POST']]);
+        $r->connect('poll_vote', '/main/poll/{uuid<' . Router::UUID_REGEX . '>}/vote', [Controller\AnswerPoll::class, 'answerPoll'], options: ['methods' => ['POST']]);
         return Event::next;
     }
 
@@ -90,8 +90,8 @@ class Poll extends Plugin
         return Form::create([
             ['selection', ChoiceType::class, ['label' => $poll->getQuestion(), 'label_attr' => ['class' => 'visually-hidden'], 'choices' => $choices, 'expanded' => true]],
             // Is the name of the form too, and there may be more than one in the page
-            ["poll_vote_{$poll->getId()}", SubmitType::class, ['label' => _m('Vote')]],
-        ], form_options: ['action' => Router::url('poll_vote', ['id' => $poll->getId()], Router::ABSOLUTE_PATH)]);
+            ["poll_vote_{$poll->getUuid()}", SubmitType::class, ['label' => _m('Vote')]],
+        ], form_options: ['action' => Router::url('poll_vote', ['uuid' => $poll->getUuid()], Router::ABSOLUTE_PATH)]);
     }
 
     public static function canVote(null|LocalUser|Actor $actor, Entity\Poll $poll): bool

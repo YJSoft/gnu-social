@@ -46,12 +46,12 @@ class BundleCollection extends MetaCollectionController
         if (\is_null($owner_nickname)) {
             return Router::url(
                 'bundle_notes_view_by_actor_id',
-                ['id' => $owner_id, 'cid' => $collection_id],
+                ['id' => $owner_id, 'cid' => BundleCollectionEntity::uuidFromId($collection_id)],
             );
         }
         return Router::url(
             'bundle_notes_view_by_nickname',
-            ['nickname' => $owner_nickname, 'cid' => $collection_id],
+            ['nickname' => $owner_nickname, 'cid' => BundleCollectionEntity::uuidFromId($collection_id)],
         );
     }
 
@@ -71,9 +71,9 @@ class BundleCollection extends MetaCollectionController
         return DB::findBy(BundleCollectionEntity::class, ['actor_id' => $owner_id], order_by: ['id' => 'desc']);
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id): BundleCollectionEntity
+    public function getCollectionBy(int $owner_id, int|string $collection_id): BundleCollectionEntity
     {
-        return DB::findOneBy(BundleCollectionEntity::class, ['id' => $collection_id, 'actor_id' => $owner_id], return_null: true)
+        return DB::findOneBy(BundleCollectionEntity::class, [\is_int($collection_id) ? 'id' : 'uuid' => $collection_id, 'actor_id' => $owner_id], return_null: true)
             ?? throw new ClientException(_m('No such bundle.'), 404);
     }
 

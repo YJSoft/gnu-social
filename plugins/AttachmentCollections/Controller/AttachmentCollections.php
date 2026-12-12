@@ -55,12 +55,12 @@ class AttachmentCollections extends MetaCollectionController
         if (\is_null($owner_nickname)) {
             return Router::url(
                 'collection_notes_view_by_actor_id',
-                ['id' => $owner_id, 'cid' => $collection_id],
+                ['id' => $owner_id, 'cid' => AttachmentCollection::uuidFromId($collection_id)],
             );
         }
         return Router::url(
             'collection_notes_view_by_nickname',
-            ['nickname' => $owner_nickname, 'cid' => $collection_id],
+            ['nickname' => $owner_nickname, 'cid' => AttachmentCollection::uuidFromId($collection_id)],
         );
     }
 
@@ -90,9 +90,9 @@ class AttachmentCollections extends MetaCollectionController
         return DB::findBy(AttachmentCollection::class, ['actor_id' => $owner_id], order_by: ['id' => 'desc']);
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id): AttachmentCollection
+    public function getCollectionBy(int $owner_id, int|string $collection_id): AttachmentCollection
     {
-        return DB::findOneBy(AttachmentCollection::class, ['id' => $collection_id, 'actor_id' => $owner_id], return_null: true)
+        return DB::findOneBy(AttachmentCollection::class, [\is_int($collection_id) ? 'id' : 'uuid' => $collection_id, 'actor_id' => $owner_id], return_null: true)
             ?? throw new ClientException(_m('No such collection.'), 404);
     }
 

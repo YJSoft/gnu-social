@@ -274,7 +274,7 @@ class Note extends Entity
     /**
      * What identifies a note in URLs. Numbers are only for the notes that got known by them, see idFromPublic
      */
-    public const PUBLIC_ID_REGEX = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{1,9}';
+    public const PUBLIC_ID_REGEX = Router::UUID_REGEX . '|\d{1,9}';
 
     public function __construct()
     {

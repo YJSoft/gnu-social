@@ -33,7 +33,7 @@ class PollTest extends GNUsocialTestCase
         static::assertSame(['this', 'that'], $poll->getOptionsArr());
 
         $client->followRedirect();
-        $name = "poll_vote_{$poll->getId()}";
+        $name = "poll_vote_{$poll->getUuid()}";
         // Each form can only be submitted once
         $other_tab = $client->getCrawler()->selectButton('Vote')->form();
         $client->request('GET', "/object/note/{$uuid}");

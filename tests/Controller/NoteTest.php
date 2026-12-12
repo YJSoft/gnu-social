@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Test\Controller;
 
 use App\Core\DB;
+use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
@@ -57,6 +58,32 @@ class NoteTest extends GNUsocialTestCase
         $get((string) $number, 410);
         static::assertSame($url, Model::toType($delete[0])->get('object')->get('id'));
         static::assertSame("https://localhost/object/note/{$number}", Model::toType($delete[1])->get('object')->get('id'));
+    }
+
+    public function testActivitiesAndConversations()
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $author            = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        [$activity, $note] = Posting::storeLocalNote($author, 'in a conversation', 'text/plain', locale: 'en');
+        $get               = function (string $path, int $status) use ($client) {
+            $client->request('GET', $path);
+            static::assertResponseStatusCodeSame($status, $path);
+        };
+        $get("/activity/{$activity->getUuid()}", 200);
+        $get("/activity/{$activity->getId()}", 404);
+        static::assertStringEndsWith("/activity/{$activity->getUuid()}", Model::toType($activity)->get('id'));
+
+        $get($note->getConversationUrl(Router::ABSOLUTE_PATH), 200);
+        static::assertSelectorTextContains('.notes', 'in a conversation');
+        $get("/conversation/{$note->getConversationId()}", 404);
+        $get('/conversation/00000000-0000-4000-8000-000000000000', 404);
+
+        // From before there were UUIDs, and may still be undone
+        DB::persist($activity->setUuid(null));
+        DB::flush();
+        $get("/activity/{$activity->getId()}", 200);
+        static::assertStringEndsWith("/activity/{$activity->getId()}", Model::toType($activity)->get('id'));
     }
 
     public function testReplyMentions()

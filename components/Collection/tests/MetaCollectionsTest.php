@@ -36,7 +36,7 @@ class MetaCollectionsTest extends GNUsocialTestCase
         $client->submit($form, [$form->getName() . '[name]' => 'pals']);
         static::assertResponseIsSuccessful();
         $circle = DB::findOneBy(ActorCircle::class, ['tagger' => $user->getId(), 'tag' => 'pals']);
-        foreach (["/circle/{$circle->getId()}", "/circle/actor/{$user->getId()}/pals", '/circle/@some_user/pals'] as $url) {
+        foreach (["/circle/{$circle->getUuid()}", "/circle/actor/{$user->getId()}/pals", '/circle/@some_user/pals'] as $url) {
             $client->request('GET', $url);
             static::assertResponseIsSuccessful($url);
             static::assertStringContainsString('admin', $client->getResponse()->getContent());
@@ -65,7 +65,7 @@ class MetaCollectionsTest extends GNUsocialTestCase
             static::assertSelectorTextNotContains('.collections-list', 'hidden');
             static::assertSelectorNotExists('.collections-list form');
         }
-        $client->request('GET', "/circle/{$hidden->getId()}");
+        $client->request('GET', "/circle/{$hidden->getUuid()}");
         static::assertResponseStatusCodeSame(404);
     }
 

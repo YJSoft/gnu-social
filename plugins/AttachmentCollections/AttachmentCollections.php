@@ -149,12 +149,12 @@ class AttachmentCollections extends Plugin
         // View notes from a collection by actor id and nickname
         $r->connect(
             id: 'collection_notes_view_by_actor_id',
-            uri_path: '/actor/{id<\d+>}/collections/{cid<\d+>}',
+            uri_path: '/actor/{id<\d+>}/collections/{cid<' . Router::UUID_REGEX . '>}',
             target: [AttachmentCollectionsController::class, 'collectionsEntryViewNotesByActorId'],
         );
         $r->connect(
             id: 'collection_notes_view_by_nickname',
-            uri_path: '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/collections/{cid<\d+>}',
+            uri_path: '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/collections/{cid<' . Router::UUID_REGEX . '>}',
             target: [AttachmentCollectionsController::class, 'collectionsEntryViewNotesByNickname'],
         );
         return Event::next;

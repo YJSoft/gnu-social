@@ -133,9 +133,9 @@ class Circles extends MetaCollectionController
         ));
     }
 
-    public function getCollectionBy(int $owner_id, int $collection_id): ActorCircle
+    public function getCollectionBy(int $owner_id, int|string $collection_id): ActorCircle
     {
-        return Circle::find(['id' => $collection_id, 'tagger' => $owner_id]);
+        return Circle::find([\is_int($collection_id) ? 'id' : 'uuid' => $collection_id, 'tagger' => $owner_id]);
     }
 
     public function setCollectionName(int $actor_id, ?string $actor_nickname, ActorCircle $collection, string $name): void

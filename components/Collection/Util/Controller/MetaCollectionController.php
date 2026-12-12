@@ -68,9 +68,11 @@ abstract class MetaCollectionController extends FeedController
     abstract public function getCollectionsByActorId(int $owner_id): array;
 
     /**
+     * @param int|string $collection_id Its id, or its UUID if it's from a URL
+     *
      * @return T A collection
      */
-    abstract public function getCollectionBy(int $owner_id, int $collection_id): object;
+    abstract public function getCollectionBy(int $owner_id, int|string $collection_id): object;
 
     /**
      * @param array<string, mixed> $data Everything that was submitted, see `getExtraFields`
@@ -181,7 +183,7 @@ abstract class MetaCollectionController extends FeedController
                         ],
                         'data' => '',
                     ]],
-                    ['update_' . $collection->getId(), SubmitType::class, [
+                    ['update_' . $collection->getUuid(), SubmitType::class, [
                         'label' => _m('Save'),
                         'attr'  => [
                             'title' => _m('Save'),
@@ -201,7 +203,7 @@ abstract class MetaCollectionController extends FeedController
             public function rmForm(object $collection): FormView
             {
                 $rm = Form::create([
-                    ['remove_' . $collection->getId(), SubmitType::class, [
+                    ['remove_' . $collection->getUuid(), SubmitType::class, [
                         'label' => _m('Delete ' . $this->slug),
                         'attr'  => [
                             'title' => _m('Delete ' . $this->slug),
@@ -233,7 +235,7 @@ abstract class MetaCollectionController extends FeedController
     /**
      * @return ControllerResultType
      */
-    public function collectionsEntryViewNotesByNickname(Request $request, string $nickname, int $cid): array
+    public function collectionsEntryViewNotesByNickname(Request $request, string $nickname, string $cid): array
     {
         $user = DB::findOneBy(LocalUser::class, ['nickname' => $nickname]);
         return self::collectionsEntryViewNotesByActorId($request, $user->getId(), $cid);
@@ -242,10 +244,10 @@ abstract class MetaCollectionController extends FeedController
     /**
      * @return ControllerResultType
      */
-    public function collectionsEntryViewNotesByActorId(Request $request, int $id, int $cid): array
+    public function collectionsEntryViewNotesByActorId(Request $request, int $id, string $cid): array
     {
         $collection = $this->getCollectionBy($id, $cid);
-        $vars       = $this->getCollectionItems($id, $cid);
+        $vars       = $this->getCollectionItems($id, $collection->getId());
         return array_merge([
             '_template'  => 'collection/collection_entry_view.html.twig',
             'page_title' => $collection->getName(),

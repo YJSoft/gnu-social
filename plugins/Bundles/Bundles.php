@@ -128,8 +128,8 @@ class Bundles extends Plugin
     {
         $r->connect('bundles_view_by_actor_id', '/actor/{id<\d+>}/bundles', [BundleCollectionController::class, 'collectionsViewByActorId']);
         $r->connect('bundles_view_by_nickname', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/bundles', [BundleCollectionController::class, 'collectionsViewByActorNickname']);
-        $r->connect('bundle_notes_view_by_actor_id', '/actor/{id<\d+>}/bundles/{cid<\d+>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByActorId']);
-        $r->connect('bundle_notes_view_by_nickname', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/bundles/{cid<\d+>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByNickname']);
+        $r->connect('bundle_notes_view_by_actor_id', '/actor/{id<\d+>}/bundles/{cid<' . Router::UUID_REGEX . '>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByActorId']);
+        $r->connect('bundle_notes_view_by_nickname', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/bundles/{cid<' . Router::UUID_REGEX . '>}', [BundleCollectionController::class, 'collectionsEntryViewNotesByNickname']);
         return Event::next;
     }
 

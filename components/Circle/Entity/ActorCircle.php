@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace Component\Circle\Entity;
 
+use App\Util\HasUuid;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
@@ -47,6 +48,8 @@ use DateTimeInterface;
  */
 class ActorCircle extends Entity
 {
+    use HasUuid;
+
     // {{{ Autocode
     // @codeCoverageIgnoreStart
     private int $id;
@@ -231,6 +234,7 @@ class ActorCircle extends Entity
             'description' => 'An actor can have lists of actors, to separate their feed or quickly mention his friend',
             'fields'      => [
                 'id'          => ['type' => 'serial',    'not null' => true, 'description' => 'unique identifier'], // An actor can be tagged by many actors
+                'uuid' => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
                 'tagger'      => ['type' => 'int',       'default' => null, 'foreign key' => true, 'target' => 'Actor.id', 'multiplicity' => 'many to one', 'name' => 'actor_list_tagger_fkey', 'description' => 'user making the tag, null if self-tag. If null, is the special global self-tag circle'],
                 'tag'         => ['type' => 'varchar',   'length' => 64, 'foreign key' => true, 'target' => 'ActorTag.tag', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'actor tag'], // Join with ActorTag // // so, Doctrine doesn't like that the target is not unique, even though the pair is  // Many Actor Circles can reference (and probably will) an Actor Tag
                 'description' => ['type' => 'text',      'description' => 'description of the people tag'],
@@ -239,6 +243,7 @@ class ActorCircle extends Entity
                 'modified'    => ['type' => 'timestamp', 'not null' => true, 'default' => 'CURRENT_TIMESTAMP', 'description' => 'date this record was modified'],
             ],
             'primary key' => ['id'], // But we will mostly refer to them with `tagger` and `tag`
+            'unique keys' => ['actor_circle_uuid_key' => ['uuid']],
             'indexes'     => [
                 'actor_list_modified_idx'   => ['modified'],
                 'actor_list_tagger_tag_idx' => ['tagger', 'tag'], // The actual identifier we will use the most

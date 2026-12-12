@@ -34,6 +34,7 @@ declare(strict_types = 1);
 
 namespace App\Routes;
 
+use App\Entity\Activity as ActivityEntity;
 use App\Controller as C;
 use App\Core\Router;
 
@@ -42,6 +43,6 @@ abstract class Activity
     public const LOAD_ORDER = 11;
     public static function load(Router $r): void
     {
-        $r->connect('activity_view', '/activity/{id<\d+>}', [C\Activity::class, 'ActivityShow']);
+        $r->connect('activity_view', '/activity/{activity_id<' . ActivityEntity::PUBLIC_ID_REGEX . '>}', [C\Activity::class, 'ActivityShow']);
     }
 }

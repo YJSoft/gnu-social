@@ -48,11 +48,10 @@ namespace App\Core;
 use function App\Core\I18n\_m;
 use App\Core\I18n\I18n;
 use App\Kernel;
-use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\ConfigurationException;
-use App\Util\Exception\NoSuchNoteException;
+use App\Util\Exception\NotFoundException;
 use App\Util\Formatting;
 use App\Util\HTML;
 use Doctrine\ORM\EntityManagerInterface;
@@ -213,11 +212,13 @@ class GNUsocial implements EventSubscriberInterface
         $this->request = $event->getRequest();
         $this->initialize();
         // The opposite of what Router::url does
-        if (!\is_null($note_id = $this->request->attributes->get('note_id'))) {
-            try {
-                $this->request->attributes->set('note_id', Note::idFromPublic((string) $note_id));
-            } catch (NoSuchNoteException $e) {
-                throw new ClientException(_m('No such note.'), 404, $e);
+        foreach (Router::UUID_ARGS as $arg => [$entity, $message]) {
+            if (!\is_null($public_id = $this->request->attributes->get($arg))) {
+                try {
+                    $this->request->attributes->set($arg, $entity::idFromPublic((string) $public_id));
+                } catch (NotFoundException $e) {
+                    throw new ClientException(_m($message), 404, $e);
+                }
             }
         }
     }
