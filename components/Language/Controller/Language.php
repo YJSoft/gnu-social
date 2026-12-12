@@ -111,10 +111,10 @@ class Language extends Controller
 
         $form_entries = [];
         foreach ($langs as $l) {
-            $form_entries[] = [$l['locale'], IntegerType::class, ['label' => _m($l['long_display']), 'data' => $l['ordering']]];
+            $form_entries[] = [$l['locale'], IntegerType::class, ['label' => LangEntity::localizedName($l['locale'], $l['long_display']), 'data' => $l['ordering']]];
         }
 
-        $form_entries[] = ['save_language_order', SubmitType::class, []];
+        $form_entries[] = ['save_language_order', SubmitType::class, ['label' => _m('Save language order')]];
         $form_entries[] = ['go_back', SubmitType::class, ['label' => _m('Return to settings page')]];
         $form           = Form::create($form_entries);
 

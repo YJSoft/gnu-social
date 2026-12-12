@@ -73,9 +73,11 @@ use Symfony\Component\Security\Core\Security as SSecurity;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 use Symfony\Component\Yaml;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\Translation\LocaleAwareInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
+use Throwable;
 use Twig\Environment;
 
 /**
@@ -196,6 +198,7 @@ class GNUsocial implements EventSubscriberInterface
         }
 
         $this->initialize();
+        $this->setLocale();
         Event::handle('InitializeModule');
         return $event;
     }
@@ -218,6 +221,25 @@ class GNUsocial implements EventSubscriberInterface
             $this->request = $event->getRequest();
             $this->initialize();
             Event::handle('InitializeModule');
+        }
+        try {
+            $this->setLocale();
+        } catch (Throwable $e) {
+            // Whatever failed may be what we need to find out the language, so show the error in the default one
+            Log::warning('Could not set the language of the error page: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Use the language of the current user, or the one their browser asks for, in everything that's translated by Symfony,
+     * such as templates, dates and validation messages. Needs the user to have been loaded
+     */
+    private function setLocale(): void
+    {
+        $locale = Common::currentLanguage()->getLocale();
+        $this->request->setLocale($locale);
+        if ($this->translator instanceof LocaleAwareInterface) {
+            $this->translator->setLocale($locale);
         }
     }
 

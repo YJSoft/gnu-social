@@ -39,10 +39,10 @@ declare(strict_types = 1);
 namespace App\Core\I18n;
 
 use App\Util\Common;
-use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use InvalidArgumentException;
+use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 // Locale category constants are usually predefined, but may not be
@@ -95,6 +95,26 @@ abstract class I18n
             $cached[$path] = Formatting::moduleFromPath($path);
         }
         return $cached[$path] ?? 'core+intl-icu';
+    }
+
+    /**
+     * Translate $msg, using the catalogue of the module $domain, or else the one shared by the whole application
+     *
+     * This way a language can be provided in a single `translations/messages.<locale>.yaml`, while
+     * any module can still override or add to it
+     *
+     * @param array<string, mixed> $params
+     */
+    public static function translate(string $msg, array $params, string $domain, ?string $locale = null): string
+    {
+        $locale ??= Common::currentLanguage()->getLocale();
+        if (self::$translator instanceof TranslatorBagInterface) {
+            $catalogue = self::$translator->getCatalogue($locale);
+            if (!$catalogue->has($msg, $domain) && $catalogue->has($msg, 'messages')) {
+                $domain = 'messages';
+            }
+        }
+        return self::$translator->trans($msg, $params, $domain, $locale);
     }
 
     /**
@@ -321,7 +341,7 @@ function _m(...$args): string
     switch (\count($args)) {
         case 1:
             // Empty parameters, simple message
-            return I18n::$translator->trans($args[0], [], $domain, Common::currentLanguage()->getLocale());
+            return I18n::translate($args[0], [], $domain);
         case 3:
             // @codeCoverageIgnoreStart
             if (\is_int($args[2])) {
@@ -339,7 +359,7 @@ function _m(...$args): string
             if (\is_string($args[0])) {
                 $msg    = $args[0];
                 $params = $args[1] ?? [];
-                return I18n::$translator->trans($msg, $params, $domain, Common::currentLanguage()->getLocale());
+                return I18n::translate($msg, $params, $domain);
             }
             // Fallthrough
             // no break
@@ -366,8 +386,8 @@ function _m(...$args): string
 function _m_list(array $elements): string
 {
     if (\count($elements) > 5) {
-        // Could be generated dinamically for english, but we can't handle all languages
-        throw new BugFoundException('Currently only lists of 5 elements supported, as ICU does not support this natively');
+        // Could be generated dinamically for english, but we can't handle all languages, as ICU does not support this natively
+        return implode(', ', $elements);
     }
 
     $icu = I18n::formatICU(
@@ -384,7 +404,7 @@ function _m_list(array $elements): string
         ['count' => (string) \count($elements)],
     );
 
-    $format = I18n::$translator->trans($icu, ['count' => \count($elements)], I18n::_mdomain(''), Common::currentLanguage()->getLocale());
+    $format = I18n::translate($icu, ['count' => \count($elements)], I18n::_mdomain(''));
 
     return sprintf($format, ...$elements);
 }

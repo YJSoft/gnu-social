@@ -26,12 +26,12 @@ namespace Component\Language\Entity;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
-use function App\Core\I18n\_m;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
 use DateTimeInterface;
 use Functional as F;
+use Symfony\Component\Intl\Locales;
 
 /**
  * Entity for languages
@@ -148,10 +148,18 @@ class Language extends Entity
     }
 
     /**
+     * The name of a language, in the language of the page
+     */
+    public static function localizedName(string $locale, string $fallback): string
+    {
+        return Locales::exists($locale) ? Locales::getName($locale) : $fallback;
+    }
+
+    /**
      * @return array<string, string> */
     public function toChoiceFormat(): array
     {
-        return [_m($this->getLongDisplay()) => $this->getLocale()];
+        return [self::localizedName($this->getLocale(), $this->getLongDisplay()) => $this->getLocale()];
     }
 
     /**
