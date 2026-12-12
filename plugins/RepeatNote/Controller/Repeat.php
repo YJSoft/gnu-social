@@ -76,6 +76,9 @@ class Repeat extends Controller
         $form_add_to_repeat->handleRequest($request);
         if ($form_add_to_repeat->isSubmitted()) {
             $activity = \Plugin\RepeatNote\RepeatNote::repeatNote(note: $note, actor_id: $actor_id);
+            if (\is_null($activity)) {
+                throw new ClientException(_m('Note already repeated!'));
+            }
             $actor    = Actor::getById($actor_id);
             foreach ($actor->getSubscribers() as $subscriber) {
                 $target_id = $subscriber->getId();
