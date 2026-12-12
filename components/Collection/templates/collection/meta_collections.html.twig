@@ -15,6 +15,7 @@
             {% for col in collections %}
                 <div class="collection-item">
                     <a class="name" href="{{ fn.getUrl(col.id) }}">{{ col.name }}</a>
+                    {% if is_owner %}
                     <details title="Expand if you want to edit the collection's name">
                         <summary>
                             <span class="collection-action">{{ icon('edit') | raw }}</span>
@@ -27,6 +28,7 @@
                         </summary>
                         {{ form(fn.rmForm(col)) }}
                     </details>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>

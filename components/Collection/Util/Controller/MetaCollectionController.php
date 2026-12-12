@@ -53,10 +53,12 @@ abstract class MetaCollectionController extends FeedController
     protected const PLURAL_SLUG  = 'collectionsList';
     protected string $page_title = 'Collections';
 
-    abstract public function getCollectionUrl(int $owner_id, string $owner_nickname, int $collection_id): string;
+    abstract public function getCollectionUrl(int $owner_id, ?string $owner_nickname, int $collection_id): string;
 
     /**
-     * @return T[]
+     * The items in the given collection, as the variables for the template that shows it
+     *
+     * @return ControllerResultType
      */
     abstract public function getCollectionItems(int $owner_id, int $collection_id): array;
 
@@ -70,7 +72,20 @@ abstract class MetaCollectionController extends FeedController
      */
     abstract public function getCollectionBy(int $owner_id, int $collection_id): object;
 
-    abstract public function createCollection(int $owner_id, string $name): bool;
+    /**
+     * @param array<string, mixed> $data Everything that was submitted, see `getExtraFields`
+     */
+    abstract public function createCollection(int $owner_id, string $name, array $data = []): bool;
+
+    /**
+     * Additional form fields for creating a collection
+     *
+     * @return array<array{string, class-string, array<string, mixed>}>
+     */
+    protected function getExtraFields(): array
+    {
+        return [];
+    }
 
     /**
      * @return ControllerResultType
@@ -105,7 +120,8 @@ abstract class MetaCollectionController extends FeedController
         $collections_title = _m('The ' . mb_strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1 $2', static::PLURAL_SLUG)));
         // create collection form
         $create = null;
-        if (Common::user()?->getId() === $id) {
+        $is_owner = Common::user()?->getId() === $id;
+        if ($is_owner) {
             $create = Form::create([
                 ['name', TextType::class, [
                     'label' => $create_title,
@@ -115,6 +131,7 @@ abstract class MetaCollectionController extends FeedController
                     ],
                     'data' => '',
                 ]],
+                ...$this->getExtraFields(),
                 ['add_collection', SubmitType::class, [
                     'label' => $create_title,
                     'attr'  => [
@@ -124,7 +141,7 @@ abstract class MetaCollectionController extends FeedController
             ]);
             $create->handleRequest($request);
             if ($create->isSubmitted() && $create->isValid()) {
-                $this->createCollection($id, $create->getData()['name']);
+                $this->createCollection($id, $create->getData()['name'], $create->getData());
                 DB::flush();
                 throw new RedirectException();
             }
@@ -138,7 +155,7 @@ abstract class MetaCollectionController extends FeedController
         // the functions and passing that class to the template.
         // This is suggested at https://web.archive.org/web/20220226132328/https://stackoverflow.com/questions/3595727/twig-pass-function-into-template/50364502
         $fn = new class($id, $nickname, $request, $this, static::SLUG) {
-            public function __construct(private int $id, private string $nickname, private Request $request, private object $parent, private string $slug)
+            public function __construct(private int $id, private ?string $nickname, private Request $request, private object $parent, private string $slug)
             {
             }
             // there's already an injected function called path,
@@ -193,7 +210,7 @@ abstract class MetaCollectionController extends FeedController
                     ]],
                 ]);
                 $rm->handleRequest($this->request);
-                if ($rm->isSubmitted()) {
+                if ($rm->isSubmitted() && $rm->isValid()) {
                     $this->parent->removeCollection($this->id, $this->nickname, $collection);
                     DB::flush();
                     throw new RedirectException();
@@ -209,6 +226,7 @@ abstract class MetaCollectionController extends FeedController
             'add_collection' => $create?->createView(),
             'fn'             => $fn,
             'collections'    => $collections,
+            'is_owner'       => $is_owner,
         ];
     }
 
@@ -229,7 +247,7 @@ abstract class MetaCollectionController extends FeedController
         $collection = $this->getCollectionBy($id, $cid);
         $vars       = $this->getCollectionItems($id, $cid);
         return array_merge([
-            '_template'  => 'collections/collection_entry_view.html.twig',
+            '_template'  => 'collection/collection_entry_view.html.twig',
             'page_title' => $collection->getName(),
         ], $vars);
     }
