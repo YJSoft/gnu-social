@@ -167,11 +167,10 @@ class DeleteNote extends NoteHandlerPlugin
             // And has permissions
             && $actor->canModerate($note->getActor())) {
             $delete_action_url = Router::url('delete_note_action', ['note_id' => $note->getId()]);
-            $query_string      = $request->getQueryString();
-            if (\is_null($query_string)) {
-                return Event::next;
+            // There's nothing to go back to when this is the page of the note itself
+            if ($request->attributes->get('_route') !== 'note_view' || (int) $request->attributes->get('id') !== $note->getId()) {
+                $delete_action_url .= '?from=' . urlencode($request->getRequestUri());
             }
-            $delete_action_url .= '?from=' . mb_substr($query_string, 2);
             $actions[] = [
                 'title'   => _m('Delete note'),
                 'classes' => '',
