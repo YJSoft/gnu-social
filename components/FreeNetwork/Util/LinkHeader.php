@@ -34,6 +34,8 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util;
 
+use InvalidArgumentException;
+
 /**
  * Class to represent Link: headers in an HTTP response
  *
@@ -52,77 +54,52 @@ namespace Component\FreeNetwork\Util;
  */
 class LinkHeader
 {
-    public $href;
-    public $rel;
-    public $type;
+    public string $href;
+    public string $rel   = '';
+    public ?string $type = null;
+    /** @var array<string, string> all the parameters, with lower case names */
+    public array $params = [];
 
     /**
-     * Initialize from a string
+     * Initialize from a string with a single link
      *
      * @param string $str Link: header value
+     *
+     * @throws InvalidArgumentException if it's not valid
      */
     public function __construct(string $str = '')
     {
-        preg_match('/^<[^>]+>/', $str, $uri_reference);
-        //if (empty($uri_reference)) return;
-
-        $this->href = trim($uri_reference[0], '<>');
-        $this->rel  = [];
-        $this->type = null;
-
-        // remove uri-reference from header
-        $str = mb_substr($str, mb_strlen($uri_reference[0]));
-
-        // parse link-params
-        $params = explode(';', $str);
-
-        foreach ($params as $param) {
-            if (empty($param)) {
-                continue;
-            }
-            [$param_name, $param_value] = explode('=', $param, 2);
-
-            $param_name  = trim($param_name);
-            $param_value = preg_replace('(^"|"$)', '', trim($param_value));
-
-            // for now we only care about 'rel' and 'type' link params
-            // TODO do something with the other links-params
-            switch ($param_name) {
-                case 'rel':
-                    $this->rel = trim($param_value);
-                    break;
-
-                case 'type':
-                    $this->type = trim($param_value);
-            }
+        if (preg_match('/^\s*<([^>]*)>/', $str, $matches) !== 1) {
+            throw new InvalidArgumentException("Invalid Link header: {$str}");
         }
+        $this->href = trim($matches[1]);
+
+        preg_match_all('/;\s*([^\s=;,"]+)\s*(?:=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^\s;,"]*)))?/', substr($str, \strlen($matches[0])), $params, \PREG_SET_ORDER);
+        foreach ($params as $param) {
+            $name = strtolower($param[1]);
+            // As per RFC 8288, only the first one counts if they're repeated
+            $this->params[$name] ??= isset($param[3]) ? $param[3] : stripslashes($param[2] ?? '');
+        }
+        $this->rel  = trim($this->params['rel'] ?? '');
+        $this->type = $this->params['type'] ?? null;
     }
 
     /**
-     * Given an HTTP response, return the requested Link: header
+     * Get all the links in the headers, each of which can have many
      *
-     * @param HTTP_Request2_Response $response response to check
-     * @param string                 $rel      relationship to look for
-     * @param string                 $type     media type to look for
+     * @param string|string[] $headers
      *
-     * @return LinkHeader discovered header, or null on failure
+     * @return self[]
      */
-    public static function getLink($response, $rel = null, $type = null)
+    public static function parse(array|string $headers): array
     {
-        $headers = $response->getHeader('Link');
-        if ($headers) {
-            // Can get an array or string, so try to simplify the path
-            if (!\is_array($headers)) {
-                $headers = [$headers];
-            }
-
-            foreach ($headers as $header) {
-                $lh = new self($header);
-
-                if ((\is_null($rel) || $lh->rel == $rel) && (\is_null($type) || $lh->type == $type)) {
-                    return $lh->href;
-                }
+        $links = [];
+        foreach ((array) $headers as $header) {
+            preg_match_all('/<[^>]*>(?:[^,"]|"(?:[^"\\\\]|\\\\.)*")*/', $header, $matches);
+            foreach ($matches[0] as $link) {
+                $links[] = new self($link);
             }
         }
+        return $links;
     }
 }

@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util\LrddMethod;
 
+use Component\FreeNetwork\Util\LrddMethod;
 use App\Core\Log;
 use Component\FreeNetwork\Util\LinkHeader;
-use Component\FreeNetwork\Util\LrddMethod;
 use Exception;
 use XML_XRD_Element_Link;
 
@@ -36,7 +36,7 @@ class LrddMethodLinkHeader extends LRDDMethod
     {
         $response = self::fetchUrl($uri, 'head');
 
-        $link_header = $response->getHeaders()['link'][0];
+        $link_header = $response->getHeaders()['link'] ?? [];
         if (empty($link_header)) {
             throw new Exception('No Link header found');
         }
@@ -46,18 +46,20 @@ class LrddMethodLinkHeader extends LRDDMethod
     }
 
     /**
-     * Given a string or array of headers, returns JRD-like assoc array
+     * Given a string or array of headers, returns the links in them, one for each relation
      *
      * @param array|string $header string or array of strings for headers
      *
-     * @return array of associative arrays in JRD-like array format
+     * @return XML_XRD_Element_Link[]
      */
     protected static function parseHeader($header)
     {
-        $lh = new LinkHeader($header);
-
-        $link = new XML_XRD_Element_Link($lh->rel, $lh->href, $lh->type);
-
-        return [$link];
+        $links = [];
+        foreach (LinkHeader::parse($header) as $link) {
+            foreach (preg_split('/\s+/', $link->rel, flags: \PREG_SPLIT_NO_EMPTY) as $rel) {
+                $links[] = new XML_XRD_Element_Link($rel, $link->href, $link->type);
+            }
+        }
+        return $links;
     }
 }

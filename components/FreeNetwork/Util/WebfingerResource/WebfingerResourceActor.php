@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util\WebfingerResource;
 
+use Component\FreeNetwork\Util\WebfingerResource;
+use App\Util\Common;
+use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
+
 use App\Core\Event;
 use App\Core\Log;
 use App\Core\Router;
 use App\Entity\Actor;
-use App\Util\Common;
 use Component\FreeNetwork\Exception\WebfingerReconstructionException;
-use Component\FreeNetwork\Util\WebfingerResource;
 use XML_XRD;
 use XML_XRD_Element_Link;
 
@@ -60,8 +62,12 @@ class WebfingerResourceActor extends WebFingerResource
         $acct = null;
 
         if (Event::handle('StartWebFingerReconstruction', [$this->object, &$acct])) {
-            // TODO: getUri may not always give us the correct host on remote users?
-            $host = parse_url($this->object->getUri(Router::ABSOLUTE_URL), \PHP_URL_HOST);
+            // The address of remote actors may have a different host than their URI
+            $addr = $this->object->getIsLocal() ? null : FreeNetworkActorProtocol::getByPK(['actor_id' => $this->object->getId()])?->getAddr();
+            if (!\is_null($addr)) {
+                return $addr;
+            }
+            $host = $this->object->getIsLocal() ? Common::config('site', 'server') : parse_url($this->object->getUri(Router::ABSOLUTE_URL), \PHP_URL_HOST);
             if (empty($this->object->getNickname()) || empty($host)) {
                 throw new WebFingerReconstructionException(print_r($this->object, true));
             }

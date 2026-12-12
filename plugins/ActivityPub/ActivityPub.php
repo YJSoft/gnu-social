@@ -32,6 +32,11 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub;
 
+use App\Util\Formatting;
+use App\Util\Nickname;
+use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
+use Throwable;
+
 use ActivityPhp\Type;
 use ActivityPhp\Type\AbstractObject;
 use App\Core\DB;
@@ -132,8 +137,7 @@ class ActivityPub extends Plugin
 
     public function onQueueActivitypubInbox(ActivitypubActor $ap_actor, Actor $actor, string|AbstractObject $type): EventResult
     {
-        // TODO: Check if Actor has authority over payload
-
+        // Whether the actor has authority over it is checked for each type
         // Store Activity
         $ap_act = Model\Activity::fromJson($type, ['source' => 'ActivityPub']);
         FreeNetworkActorProtocol::protocolSucceeded(
@@ -276,6 +280,15 @@ class ActivityPub extends Plugin
         return Event::next;
     }
 
+    public function onNoteDeleteRelated(Note &$note, Actor $actor): EventResult
+    {
+        $pending = DB::findOneBy(ActivitypubPendingReply::class, ['note_id' => $note->getId()], return_null: true);
+        if (!\is_null($pending)) {
+            DB::remove($pending);
+        }
+        return Event::next;
+    }
+
     // FreeNetworkComponent Events
 
     /**
@@ -294,28 +307,39 @@ class ActivityPub extends Plugin
      *
      * @param string $uri Query
      *
-     * @return bool true if imported, false otherwise
+     * @return null|Actor|Note what was found, or null if there's nothing supported there
      */
-    public static function freeNetworkGrabRemote(string $uri, ?Actor $on_behalf_of = null): bool
+    public static function freeNetworkGrabRemote(string $uri, ?Actor $on_behalf_of = null): null|Actor|Note
     {
-        if (Common::isValidHttpUrl($uri)) {
-            try {
-                $object = self::getObjectByUri($uri, try_online: true, on_behalf_of: $on_behalf_of);
-                if (!\is_null($object)) {
-                    if ($object instanceof Type\AbstractObject) {
-                        if (\in_array($object->get('type'), array_keys(Model\Actor::$_as2_actor_type_to_gs_actor_type))) {
-                            DB::wrapInTransaction(fn () => Model\Actor::fromJson($object));
-                        } else {
-                            DB::wrapInTransaction(fn () => Model\Activity::fromJson($object));
-                        }
-                    }
-                    return true;
-                }
-            } catch (Exception|Throwable) {
-                // May be invalid input, we can safely ignore in this case
+        try {
+            if (!Common::isValidHttpUrl($uri)) {
+                return preg_match('/^' . Nickname::WEBFINGER_FMT . '$/', Formatting::removePrefix($uri, 'acct:')) === 1
+                    ? DB::wrapInTransaction(fn () => ActivitypubActor::getByAddr($uri))
+                    : null;
             }
+            $object = self::getObjectByUri($uri, try_online: true, on_behalf_of: $on_behalf_of);
+            if ($object instanceof Type\AbstractObject) {
+                $type = $object->get('type');
+                if (\array_key_exists($type, Model\Actor::$_as2_actor_type_to_gs_actor_type)) {
+                    $object = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($object->get('id')));
+                } elseif (\in_array($type, ['Note', 'Article', 'Page'])) {
+                    $object = DB::wrapInTransaction(fn () => Model\Note::fromJson($object));
+                } else {
+                    $object = DB::wrapInTransaction(fn () => Model\Activity::fromJson($object));
+                }
+            }
+            if ($object instanceof ActivitypubActivity) {
+                $object = $object->getActivity();
+            }
+            if ($object instanceof Activity) {
+                $object = $object->getObject();
+            }
+            return $object instanceof Note || $object instanceof Actor ? $object : null;
+        } catch (Throwable $e) {
+            // May be invalid input, we can safely ignore in this case
+            Log::info("ActivityPub: Couldn't get {$uri}: {$e->getMessage()}");
+            return null;
         }
-        return false;
     }
 
     public function onQueueActivitypubPostman(
@@ -461,8 +485,7 @@ class ActivityPub extends Plugin
             }
         }
         try {
-            $ap_actor = ActivitypubActor::fromXrd($addr, $xrd);
-            $actor    = Actor::getById($ap_actor->getActorId());
+            $actor = ActivitypubActor::fromXrd($addr, $xrd);
             FreeNetworkActorProtocol::protocolSucceeded('activitypub', $actor, $addr);
             return Event::stop;
         } catch (Exception $e) {
@@ -480,8 +503,7 @@ class ActivityPub extends Plugin
     {
         try {
             if (FreeNetworkActorProtocol::canIAddr('activitypub', $addr = Discovery::normalize($target))) {
-                $ap_actor = DB::wrapInTransaction(fn () => ActivitypubActor::getByAddr($addr));
-                $actor    = Actor::getById($ap_actor->getActorId());
+                $actor = DB::wrapInTransaction(fn () => ActivitypubActor::getByAddr($addr));
                 FreeNetworkActorProtocol::protocolSucceeded('activitypub', $actor->getId(), $addr);
                 return Event::stop;
             } else {

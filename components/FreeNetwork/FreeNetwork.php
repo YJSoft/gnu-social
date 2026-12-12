@@ -21,6 +21,9 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork;
 
+use Component\Group\Entity\LocalGroup;
+use Exception;
+
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\GSFile;
@@ -55,7 +58,6 @@ use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceActor;
 use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceNote;
 use Doctrine\Common\Collections\ExpressionBuilder;
 use EventResult;
-use Exception;
 use const PREG_SET_ORDER;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -166,48 +168,18 @@ class FreeNetwork extends Component
                 }
 
                 $nick              = Nickname::normalize(nickname: $nick, check_already_used: false, check_is_allowed: false);
-                $freenetwork_actor = LocalUser::getByPK(['nickname' => $nick]);
-                if (!($freenetwork_actor instanceof LocalUser)) {
-                    throw new NoSuchActorException($nick);
-                }
-                $profile = $freenetwork_actor->getActor();
+                $profile           = LocalUser::getByPK(['nickname' => $nick])?->getActor()
+                    ?? LocalGroup::getActorByNickname($nick)
+                    ?? throw new NoSuchActorException($nick);
             }
         } else {
-            try {
-                if (Common::isValidHttpUrl($resource)) {
-                    // This means $resource is a valid url
-                    $resource_parts = parse_url($resource);
-                    // TODO: Use URLMatcher
-                    if ($resource_parts['host'] === Common::config('site', 'server')) {
-                        $str = $resource_parts['path'];
-                        // actor_view_nickname
-                        $renick = '/\/@(' . Nickname::DISPLAY_FMT . ')\/?/m';
-                        // actor_view_id
-                        $reuri = '/\/actor\/(\d+)\/?/m';
-                        if (preg_match_all($renick, $str, $matches, PREG_SET_ORDER, 0) === 1) {
-                            $profile = LocalUser::getByPK(['nickname' => $matches[0][1]])->getActor();
-                        } elseif (preg_match_all($reuri, $str, $matches, PREG_SET_ORDER, 0) === 1) {
-                            $profile = Actor::getById((int) $matches[0][1]);
-                        }
-                    }
+            if (Common::isValidHttpUrl($resource)) {
+                $resource_parts = parse_url($resource);
+                if ($resource_parts['host'] === Common::config('site', 'server')) {
+                    $profile = Actor::getByLocalPath($resource_parts['path'] ?? '/');
                 }
-            } catch (NoSuchActorException $e) {
-                // not a User, maybe a Note? we'll try that further down...
-
-//            try {
-//                Log::debug(__METHOD__ . ': Finding User_group URI for WebFinger lookup on resource==' . $resource);
-//                $group = new User_group();
-//                $group->whereAddIn('uri', array_keys($alt_urls), $group->columnType('uri'));
-//                $group->limit(1);
-//                if ($group->find(true)) {
-//                    $profile = $group->getProfile();
-//                }
-//                unset($group);
-//            } catch (Exception $e) {
-//                Log::error(get_class($e) . ': ' . $e->getMessage());
-//                throw $e;
-//            }
             }
+            // If it's not an actor, maybe it's a Note? We'll try that further down...
         }
 
         if ($profile instanceof Actor) {
@@ -235,10 +207,6 @@ class FreeNetwork extends Component
             );
         }
 
-        // TODO OAuth connections
-        //$links[] = new XML_XRD_Element_link(self::OAUTH_ACCESS_TOKEN_REL, common_local_url('ApiOAuthAccessToken'));
-        //$links[] = new XML_XRD_Element_link(self::OAUTH_REQUEST_TOKEN_REL, common_local_url('ApiOAuthRequestToken'));
-        //$links[] = new XML_XRD_Element_link(self::OAUTH_AUTHORIZE_REL, common_local_url('ApiOAuthAuthorize'));
         return Event::next;
     }
 
@@ -370,6 +338,48 @@ class FreeNetwork extends Component
     }
 
     /**
+     * Get the description of the resource at $url from its host, or null if it has none
+     */
+    private static function fetchXrd(string $url): ?XML_XRD
+    {
+        try {
+            $link = new XML_XRD_Element_Link(
+                Discovery::LRDD_REL,
+                'https://' . parse_url($url, \PHP_URL_HOST) . '/.well-known/webfinger?resource={uri}',
+                Discovery::JRD_MIMETYPE,
+                true, // isTemplate
+            );
+            $xrd_uri  = Discovery::applyTemplate($link->template, $url);
+            $response = HTTPClient::get($xrd_uri, ['headers' => ['Accept' => $link->type]]);
+            if ($response->getStatusCode() !== 200) {
+                return null;
+            }
+
+            $xrd = new XML_XRD();
+
+            switch (GSFile::mimetypeBare($response->getHeaders()['content-type'][0])) {
+                case Discovery::JRD_MIMETYPE_OLD:
+                case Discovery::JRD_MIMETYPE:
+                    $type = 'json';
+                    break;
+                case Discovery::XRD_MIMETYPE:
+                    $type = 'xml';
+                    break;
+                default:
+                    // fall back to letting XML_XRD auto-detect
+                    Log::debug('No recognized content-type header for resource descriptor body on ' . $xrd_uri);
+                    $type = null;
+            }
+            $xrd->loadString($response->getContent(), $type);
+            return $xrd;
+        } catch (Exception $e) {
+            // Whatever it might be, there's no one to mention there
+            Log::info("Failed getting the resource descriptor of '{$url}': {$e->getMessage()}");
+            return null;
+        }
+    }
+
+    /**
      * Find any explicit remote mentions. Accepted forms:
      *   Webfinger: @user@example.com
      *   Profile link: @param Actor $sender
@@ -393,14 +403,13 @@ class FreeNetwork extends Component
 
             $resource_parts = explode($preMention, $target);
             if ($resource_parts[1] === Common::config('site', 'server')) {
-                $actor = LocalUser::getByPK(['nickname' => $resource_parts[0]])->getActor();
+                $actor = LocalUser::getByPK(['nickname' => mb_strtolower($resource_parts[0])])?->getActor();
             } else {
                 Event::handle('FreeNetworkFindMentions', [$target, &$actor]);
-                if (\is_null($actor)) {
-                    continue;
-                }
             }
-            \assert($actor instanceof Actor);
+            if (\is_null($actor)) {
+                continue;
+            }
 
             $displayName = $actor->getBestName();
 
@@ -420,58 +429,18 @@ class FreeNetwork extends Component
             if (Common::isValidHttpUrl($url)) {
                 // This means $resource is a valid url
                 $resource_parts = parse_url($url);
-                // TODO: Use URLMatcher
+                $actor = null;
                 if ($resource_parts['host'] === Common::config('site', 'server')) {
-                    $str = $resource_parts['path'];
-                    // actor_view_nickname
-                    $renick = '/\/@(' . Nickname::DISPLAY_FMT . ')\/?/m';
-                    // actor_view_id
-                    $reuri = '/\/actor\/(\d+)\/?/m';
-                    if (preg_match_all($renick, $str, $matches, PREG_SET_ORDER, 0) === 1) {
-                        $actor = LocalUser::getByPK(['nickname' => $matches[0][1]])->getActor();
-                    } elseif (preg_match_all($reuri, $str, $matches, PREG_SET_ORDER, 0) === 1) {
-                        $actor = Actor::getById((int) $matches[0][1]);
-                    } else {
-                        Log::error('Unexpected behaviour onEndFindMentions at FreeNetwork');
-                        throw new ServerException('Unexpected behaviour onEndFindMentions at FreeNetwork');
-                    }
+                    $actor = Actor::getByLocalPath($resource_parts['path'] ?? '/');
                 } else {
                     Log::info("Checking actor address '{$url}'");
-
-                    $link = new XML_XRD_Element_Link(
-                        Discovery::LRDD_REL,
-                        'https://' . parse_url($url, \PHP_URL_HOST) . '/.well-known/webfinger?resource={uri}',
-                        Discovery::JRD_MIMETYPE,
-                        true, // isTemplate
-                    );
-                    $xrd_uri  = Discovery::applyTemplate($link->template, $url);
-                    $response = HTTPClient::get($xrd_uri, ['headers' => ['Accept' => $link->type]]);
-                    if ($response->getStatusCode() !== 200) {
-                        continue;
+                    $xrd = self::fetchXrd($url);
+                    if (!\is_null($xrd)) {
+                        Event::handle('FreeNetworkFoundXrd', [$xrd, &$actor]);
                     }
-
-                    $xrd = new XML_XRD();
-
-                    switch (GSFile::mimetypeBare($response->getHeaders()['content-type'][0])) {
-                        case Discovery::JRD_MIMETYPE_OLD:
-                        case Discovery::JRD_MIMETYPE:
-                            $type = 'json';
-                            break;
-                        case Discovery::XRD_MIMETYPE:
-                            $type = 'xml';
-                            break;
-                        default:
-                            // fall back to letting XML_XRD auto-detect
-                            Log::debug('No recognized content-type header for resource descriptor body on ' . $xrd_uri);
-                            $type = null;
-                    }
-                    $xrd->loadString($response->getContent(), $type);
-
-                    $actor = null;
-                    Event::handle('FreeNetworkFoundXrd', [$xrd, &$actor]);
-                    if (\is_null($actor)) {
-                        continue;
-                    }
+                }
+                if (\is_null($actor)) {
+                    continue;
                 }
                 $displayName   = $actor->getBestName();
                 $matches[$pos] = [
@@ -522,23 +491,35 @@ class FreeNetwork extends Component
     }
 
     /**
-     * Add fediverse: query expression
-     * // TODO: adding WebFinger would probably be nice
+     * Add fediverse: query expression, which finds a remote note or actor given its URI or
+     * WebFinger address (`fediverse:user@example.com`), fetching it if necessary
      *
      * @param mixed $note_expr
      * @param mixed $actor_expr
      */
     public function onCollectionQueryCreateExpression(ExpressionBuilder $eb, string $term, ?string $locale, ?Actor $actor, &$note_expr, &$actor_expr): EventResult
     {
-        if (Formatting::startsWith($term, ['fediverse:'])) {
+        if (!Formatting::startsWith($term, ['fediverse:'])) {
+            return Event::next;
+        }
+        $note_expr = $actor_expr = null;
+        // Don't let just anyone make us fetch things
+        if (!\is_null($actor)) {
+            $resource = ltrim(Formatting::removePrefix($term, 'fediverse:'), '@');
             foreach (self::$protocols as $protocol) {
-                // 10 is strlen of `fediverse:`
-                if ($protocol::freeNetworkGrabRemote(mb_substr($term, 10))) {
-                    break;
+                $found = $protocol::freeNetworkGrabRemote($resource, on_behalf_of: $actor);
+                if ($found instanceof Note) {
+                    $note_expr = $eb->eq('note.id', $found->getId());
+                } elseif ($found instanceof Actor) {
+                    $actor_expr = $eb->eq('actor.id', $found->getId());
+                    $note_expr  = $eb->eq('note.actor_id', $found->getId());
+                } else {
+                    continue;
                 }
+                break;
             }
         }
-        return Event::next;
+        return Event::stop;
     }
 
     public function onPluginVersion(array &$versions): EventResult

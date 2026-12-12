@@ -23,6 +23,8 @@ declare(strict_types = 1);
 
 namespace App\Entity;
 
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
+
 use App\Core\ActorLocalRoles;
 use App\Core\Cache;
 use App\Core\DB;
@@ -500,6 +502,28 @@ class Actor extends Entity
                 ['limit' => 1],
             ),
         );
+    }
+
+    /**
+     * The actor whose profile is in the given path of this instance, like `/actor/1` or `/@nickname`, if any
+     */
+    public static function getByLocalPath(string $path): ?self
+    {
+        try {
+            $match = Router::match($path);
+        } catch (RoutingException) {
+            return null;
+        }
+        if (!str_contains($match['_route'], 'actor_view_')) {
+            return null;
+        }
+        if (isset($match['id'])) {
+            return DB::findOneBy(self::class, ['id' => (int) $match['id']], return_null: true);
+        }
+        $nickname = mb_strtolower($match['nickname']);
+        return str_starts_with($match['_route'], 'group_')
+            ? LocalGroup::getActorByNickname($nickname)
+            : DB::findOneBy(LocalUser::class, ['nickname' => $nickname], return_null: true)?->getActor();
     }
 
     /**

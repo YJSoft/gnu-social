@@ -32,15 +32,16 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util;
 
+use App\Core\Router;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
+
 use App\Core\DB;
 use App\Core\HTTPClient;
 use App\Core\Log;
 use App\Entity\Actor;
-use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\NoSuchActorException;
-use App\Util\Nickname;
 use Exception;
 use InvalidArgumentException;
 use const JSON_UNESCAPED_SLASHES;
@@ -174,7 +175,7 @@ class Explorer
         // Check if uri corresponds to local actor
         $resource_parts = parse_url($uri);
         if ($resource_parts['host'] === Common::config('site', 'server')) {
-            $actor = $this::getLocalActorForPath($resource_parts['path']);
+            $actor = $this::getLocalActorForPath($resource_parts['path'] ?? '/');
             if (!\is_null($actor)) {
                 Log::debug('ActivityPub Explorer: Found local ActivityPub Actor for ' . $uri);
                 $this->discovered_actors[] = $actor;
@@ -279,7 +280,7 @@ class Explorer
      * @throws ServerExceptionInterface
      * @throws TransportExceptionInterface
      */
-    private function travelCollection(string $uri, ?Actor $on_behalf_of = null): bool
+    private function travelCollection(string $uri, ?Actor $on_behalf_of = null, int $max_pages = 10): bool
     {
         $response = $this->get($uri, $on_behalf_of);
         $res      = json_decode($response->getContent(), true);
@@ -294,8 +295,8 @@ class Explorer
         }
 
         // Go through entire collection
-        if (!\is_null($res['next'])) {
-            $this->travelCollection($res['next'], $on_behalf_of);
+        if (\is_string($res['next'] ?? null) && $max_pages > 1) {
+            $this->travelCollection($res['next'], $on_behalf_of, $max_pages - 1);
         }
 
         return true;
@@ -356,33 +357,20 @@ class Explorer
     /**
      * Parse the given path and return the actor it corresponds to.
      *
-     * @param String $path Path on *this instance*. Will be parsed with regular expressions.
-     *                     Something like `/actor/1` or `/object/note/1`.
+     * @param string $path Path on *this instance*. Something like `/actor/1` or `/object/note/1`
      *
      * @return Actor|null The actor corresponding to/owning the given uri, null if not found.
      */
     public static function getLocalActorForPath(string $path): Actor|null
     {
-        // TODO: Use URLMatcher
-        
-        // actor_view_nickname
-        $renick = '/\/@(' . Nickname::DISPLAY_FMT . ')\/?/';
-        if (preg_match_all($renick, $path, $matches, \PREG_SET_ORDER, 0) === 1) {
-            return DB::findOneBy(LocalUser::class, ['nickname' => $matches[0][1]])->getActor();
+        if (!\is_null($actor = Actor::getByLocalPath($path))) {
+            return $actor;
         }
-        
-        // actor_view_id
-        $reuri = '/\/actor\/(\d+)\/?/';
-        if (preg_match_all($reuri, $path, $matches, \PREG_SET_ORDER, 0) === 1) {
-            return Actor::getById((int) $matches[0][1]);
+        try {
+            $match = Router::match($path);
+            return $match['_route'] === 'note_view' ? Note::getById((int) $match['id'])?->getActor() : null;
+        } catch (RoutingException) {
+            return null;
         }
-
-        // note / page / article match
-        $renote = '/\/object\/(?:note|page|article)\/(\d+)\/?/';
-        if (preg_match_all($renote, $path, $matches, \PREG_SET_ORDER, 0) === 1) {
-            return Note::getById((int) $matches[0][1])->getActor();
-        }
-
-        return null;
     }
 }
