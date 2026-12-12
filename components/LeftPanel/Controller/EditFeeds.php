@@ -110,7 +110,6 @@ class EditFeeds extends Controller
                 throw new RedirectException();
             }
 
-            // TODO fix orderings when removing
             // Remove feed
             foreach ($form_definitions as [$field, $type, $opts]) {
                 if (str_ends_with($field, '-url')) {
@@ -118,7 +117,15 @@ class EditFeeds extends Controller
                     /** @var SubmitButton $remove_button */
                     $remove_button = $form->get($remove_id);
                     if ($remove_button->isClicked()) {
-                        DB::remove(DB::getReference('feed', ['actor_id' => $user->getId(), 'url' => $opts['data']]));
+                        // Keep the order sequential
+                        $order = 1;
+                        foreach (F\sort($feeds, fn (Feed $l, Feed $r) => $l->getOrdering() <=> $r->getOrdering()) as $feed) {
+                            if ($feed->getUrl() === $opts['data']) {
+                                DB::remove($feed);
+                            } else {
+                                $feed->setOrdering($order++);
+                            }
+                        }
                         DB::flush();
                         Cache::delete($key);
                         throw new RedirectException();
