@@ -15,6 +15,7 @@
         {{ widget | raw }}
     {% endfor %}
 
+    {% if sort_form_fields is not empty %}
     <details class="frame-section section-details-title">
         <summary class="details-summary-title">
             <strong>
@@ -41,11 +42,11 @@
                     <section class="container-block">
                         <span class="container-block">
                             <label for="order_op_asc">{% trans %}Ascending{% endtrans %}</label>
-                            <input id="order_op_asc" type="radio" name="order_op" value="ASC">
+                            <input id="order_op_asc" type="radio" name="order_op" value="ASC" {% if app.request.query.get('order_op') != 'DESC' %}checked="checked"{% endif %}>
                         </span>
                         <span class="container-block">
                             <label for="order_op_desc">{% trans %}Descending{% endtrans %}</label>
-                            <input id="order_op_desc" type="radio" name="order_op" value="DESC" checked="checked">
+                            <input id="order_op_desc" type="radio" name="order_op" value="DESC" {% if app.request.query.get('order_op') == 'DESC' %}checked="checked"{% endif %}>
                         </span>
                     </section>
                 </section>
@@ -53,6 +54,7 @@
             <button type="submit">{% trans %}Order{% endtrans %}</button>
         </form>
     </details>
+    {% endif %}
 
     <section class="frame-section frame-section-padding">
         <h2>{% trans %}Results{% endtrans %}</h2>
@@ -61,10 +63,10 @@
                 {% block profile_view %}{% include 'cards/blocks/profile.html.twig' %}{% endblock profile_view %}
                 <hr>
             {% endfor %}
-            <span class="frame-section-button-like">{% trans %}Page: %page%{% endtrans %}</span>
         {% else %}
             <span>{{ empty_message }}</span>
         {% endif %}
+        {% include 'collection/pagination.html.twig' %}
     </section>
 </section>
 {% endblock body %}

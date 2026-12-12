@@ -51,7 +51,7 @@ class Directory extends CircleController
             throw new BugFoundException("Unimplemented for actor type: {$actor_type}");
         }
 
-        $page   = $this->int('page') ?? 1;
+        $page   = max(1, $this->int('page') ?? 1);
         $limit  = Common::config('feeds', 'entries_per_page');
         $offset = $limit * ($page - 1);
 
@@ -85,34 +85,34 @@ class Directory extends CircleController
         // -------- *** --------
 
         // -------- Query builder for selecting actors joined with another table, namely activity and group_inbox --------
-        $general_query_fn_fn = function (string $func, string $order) use ($limit, $offset) {
-            return fn (string $table, string $join_field, string $aggregate_field) => fn (int $actor_type) => DB::sql(
+        $general_query_fn_fn = function (string $aggregate, string $order) use ($limit, $offset) {
+            return fn (string $table, string $join_field) => fn (int $actor_type) => DB::sql(
                 <<<EOQ
                     select {select}
                     from actor actr
-                    join (
-                        select tbl.{$join_field}, {$func}(tbl.{$aggregate_field}) as aggr
+                    left join (
+                        select tbl.{$join_field}, {$aggregate} as aggr
                         from {$table} tbl
                         group by tbl.{$join_field}
                     ) actor_activity on actr.id = actor_activity.{$join_field}
                     where actr.type = :type
-                    order by actor_activity.aggr {$order}
+                    order by case when actor_activity.aggr is null then 0 else 1 end {$order}, actor_activity.aggr {$order}, actr.id asc
                     limit :limit offset :offset
                     EOQ,
                 [
                     'type'   => $actor_type,
-                    'limit'  => $limit,
+                    'limit'  => $limit + 1,
                     'offset' => $offset,
                 ],
-                ['actor' => Actor::class],
+                ['actr' => Actor::class],
             );
         };
         // -------- *** --------
 
         // -------- Start setting up the queries --------
-        $actor_query_fn = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit, offset: $offset);
-        $minmax_query_fn = $general_query_fn_fn(func: $order_by_op === 'ASC' ? 'MAX' : 'MIN', order: $order_by_op);
-        $count_query_fn  = $general_query_fn_fn(func: 'COUNT', order: $order_by_op);
+        $actor_query_fn = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit + 1, offset: $offset);
+        $latest_query_fn = $general_query_fn_fn(aggregate: 'max(tbl.created)', order: $order_by_op);
+        $count_query_fn  = $general_query_fn_fn(aggregate: 'count(*)', order: $order_by_op);
         // -------- *** --------
 
         // -------- Figure out the final query --------
@@ -120,13 +120,13 @@ class Directory extends CircleController
             'nickname', 'created' => $actor_query_fn, // select only from actors
 
             // select by most/least recent activity
-            'modified' => $minmax_query_fn(table: 'activity', join_field: 'actor_id', aggregate_field: 'created'),
+            'modified' => $latest_query_fn(table: 'activity', join_field: 'actor_id'),
 
             // select by most/least activity amount
-            'activity' => $count_query_fn(table: 'activity', join_field: 'actor_id', aggregate_field: 'created'),
+            'activity' => $count_query_fn(table: 'activity', join_field: 'actor_id'),
 
             // select by actors with most/least subscribers/members
-            'subscribers' => $count_query_fn(table: 'subscription', join_field: 'subscribed_id', aggregate_field: 'subscriber_id'),
+            'subscribers' => $count_query_fn(table: 'actor_subscription', join_field: 'subscribed_id'),
 
             default => throw new BugFoundException("Unknown order by found, but should have been validated: {$order_by_field}"),
         };
@@ -141,13 +141,16 @@ class Directory extends CircleController
             ];
         }
 
+        $actors = $query_fn($actor_type); // One more than needed, to know if there's a next page
+
         return [
             '_template'        => 'collection/actors.html.twig',
-            'actors'           => $query_fn($actor_type),
+            'actors'           => \array_slice($actors, 0, $limit),
             'title'            => $title,
             'empty_message'    => $empty_message,
             'sort_form_fields' => $sort_form_fields,
             'page'             => $page,
+            'pagination'       => ['page' => $page, 'has_more' => \count($actors) > $limit],
         ];
     }
 
