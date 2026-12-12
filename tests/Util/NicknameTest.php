@@ -77,4 +77,14 @@ class NicknameTest extends GNUsocialTestCase
         Common::setConfig('nickname', 'blacklisted', [], transient: true);
         static::assertFalse(Nickname::isBlacklisted('this_nickname_is_reserved'));
     }
+
+    public function testBeforeMentions()
+    {
+        $mentions = function (string $text): array {
+            preg_match_all('/' . Nickname::BEFORE_MENTIONS . '@(' . Nickname::DISPLAY_FMT . ')\b/', $text, $matches);
+            return $matches[1];
+        };
+        static::assertSame(['a', 'b', 'c', 'd'], $mentions("@a goes out to:@b (@c too) \n  @d"));
+        static::assertSame([], $mentions('(((@n_n@))) user@example [[@a]]'));
+    }
 }
