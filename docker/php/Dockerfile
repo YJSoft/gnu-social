@@ -21,4 +21,37 @@ ENTRYPOINT ["social"]
 FROM base AS tooling
 RUN apk add --no-cache openssh-client-default php85-gd php85-pecl-pcov runuser sshpass
 
+# With everything inside, for docker/image/compose.yaml. It's published by .github/workflows/docker.yml
+# docker build --build-context code-source=. --target release docker/php
+FROM --platform=$BUILDPLATFORM base AS code
+COPY --from=code-source bin/console bin/install_plugins.sh bin/
+COPY --from=code-source dist/common/vendor.sh dist/common/
+COPY --from=code-source composer.json composer.lock social.yaml .env ./
+COPY --from=code-source components components
+COPY --from=code-source config config
+COPY --from=code-source extlib extlib
+COPY --from=code-source migrations migrations
+COPY --from=code-source plugins plugins
+COPY --from=code-source public public
+COPY --from=code-source src src
+COPY --from=code-source templates templates
+COPY --from=code-source translations translations
+RUN dist/common/vendor.sh \
+    && rm -r dist \
+    && find . -name .git -prune -exec rm -rf {} + \
+    && chmod -R u=rwX,go=rX . \
+    # What changes goes in the volume
+    && ln -s /data/env .env.local \
+    && ln -s /data/social.local.yaml social.local.yaml \
+    && ln -s /data/var var \
+    && ln -s /data/file file
+
+FROM base AS release
+RUN apk add --no-cache nginx && mkdir /data
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY --from=code /var/www/social /var/www/social
+ENV APP_ENV=prod SOCIAL_DATA=/data
+VOLUME /data
+EXPOSE 80
+
 FROM base

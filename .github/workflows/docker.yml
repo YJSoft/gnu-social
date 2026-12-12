@@ -46,3 +46,72 @@ jobs:
       - run: docker compose -f docker/tooling/docker-compose.yaml exec -T php vendor/bin/phpunit
       - run: docker compose -f docker/tooling/docker-compose.yaml logs
         if: failure()
+
+  image:
+    name: Publish the image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+      - id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/yjsoft/gnu-social
+          tags: |
+            type=raw,value=latest
+            type=sha
+          labels: |
+            org.opencontainers.image.title=GNU social
+            org.opencontainers.image.description=Federated social network, compatible with Mastodon and the rest of the fediverse
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.documentation=https://yjsoft.github.io/gnu-social/administrator/install/docker_image.html
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: docker/php
+          build-contexts: code-source=.
+          target: release
+          load: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+      - name: Install it as the documentation says
+        run: |
+          docker image ls ghcr.io/yjsoft/gnu-social
+          mkdir ~/social && cp docker/image/compose.yaml ~/social/ && cd ~/social
+          printf 'DOMAIN=localhost\nNAME="It'"'"'s a: test"\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
+          docker compose up -d --wait --wait-timeout 300
+          echo 'a "strange" pa$$word' | docker compose exec -T php social console app:install --no-interaction --operator=boss --email=boss@example.org
+      - name: Use it
+        run: &use-image >-
+          tests/smoke.py https://localhost --user boss --password 'a "strange" pa$$word' --wait 60 --streaming
+          --console "docker compose --project-directory $HOME/social exec -T php social console"
+      - name: Start it again, which also upgrades it
+        run: |
+          cd ~/social && docker compose down && docker compose up -d --wait --wait-timeout 300
+          docker compose logs php | grep 'is up to date'
+      - name: Use it again
+        run: *use-image
+      - run: docker compose --project-directory ~/social ps --all; docker compose --project-directory ~/social logs
+        if: failure()
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/v3'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build for all the architectures and publish
+        uses: docker/build-push-action@v7
+        with:
+          context: docker/php
+          build-contexts: code-source=.
+          target: release
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/v3' }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
