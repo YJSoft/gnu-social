@@ -41,6 +41,7 @@ use App\Util\Common;
 use App\Util\Formatting;
 use Component\FreeNetwork\FreeNetwork;
 use Functional as F;
+use Stringable;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -77,6 +78,21 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     {
         $current_route = $this->request->attributes->get('_route');
         return F\some($routes, F\partial_left([Formatting::class, 'startsWith'], $current_route)) ? $class : '';
+    }
+
+    /**
+     * Let modules change how a text is shown, such as with images in place of some words
+     *
+     * @param null|string|Stringable $html has to be safe already, so escape what isn't HTML
+     * @param Actor|Note             $of   what it belongs to
+     */
+    public function formatText(null|string|Stringable $html, Actor|Note $of): string
+    {
+        $html = (string) $html;
+        if ($html !== '') {
+            Event::handle('FormatText', [&$html, $of]);
+        }
+        return $html;
     }
 
     public function getProfileActions(Actor $actor)

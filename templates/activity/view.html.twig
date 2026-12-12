@@ -7,7 +7,7 @@
     <header class="feed-header"><h1>{% trans %}Activity{% endtrans %}</h1></header>
     <section class="page-section">
         <p>
-            <a href="{{ actor.getUrl() }}">{{ actor.getBestName() }}</a>:
+            <a href="{{ actor.getUrl() }}">{{ format_text(actor.getBestName() | e, actor) }}</a>:
             {{ activity.getVerb() }} ({{ activity.getObjectType() }}),
             <time datetime="{{ activity.getCreated() | date("c") }}">{{ activity.getCreated() | date("Y-m-d H:i") }}</time>
         </p>

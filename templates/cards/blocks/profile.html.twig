@@ -24,11 +24,11 @@
                     <a class="profile-info-url" href="{{ actor_url }}">
                         {% if is_main %}
                             <h1 class="profile-info-url-nickname">
-                                {%- if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif -%}
+                                {{- format_text((actor_fullname ?? actor_nickname) | e, actor) -}}
                             </h1>
                         {% else %}
                             <strong class="profile-info-url-nickname">
-                                {%- if actor_fullname is not null %}{{ actor_fullname }}{% else %}{{ actor_nickname }}{% endif -%}
+                                {{- format_text((actor_fullname ?? actor_nickname) | e, actor) -}}
                             </strong>
                         {% endif %}
                     </a>
@@ -58,10 +58,10 @@
         {% if actor.hasBio() %}
             <section class="profile-bio" aria-label="{% trans %}%actor_nickname%'s bio{% endtrans %}">
                 {%- if actor_is_local -%}
-                    {{ actor.getBio() }}
+                    {{ format_text(actor.getBio() | e, actor) }}
                 {%- else -%}
                     {# Other servers may send this as HTML #}
-                    {{ actor.getBio() | replace({'</p><p>': "\n", '<br>': "\n", '<br/>': "\n", '<br />': "\n"}) | striptags | replace({'&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&nbsp;': ' ', '&amp;': '&'}) }}
+                    {{ format_text((actor.getBio() | replace({'</p><p>': "\n", '<br>': "\n", '<br/>': "\n", '<br />': "\n"}) | striptags | replace({'&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&nbsp;': ' ', '&amp;': '&'})) | e, actor) }}
                 {%- endif -%}
             </section>
         {% endif %}

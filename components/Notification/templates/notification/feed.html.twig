@@ -11,7 +11,7 @@
                         <a href="{{ actor.getUrl() }}">
                             <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="" width="40" height="40">
                             <span class="new-subscriptions-names">
-                                <strong>{{ actor.getFullname() ?? actor.getNickname() }}</strong>
+                                <strong>{{ format_text((actor.getFullname() ?? actor.getNickname()) | e, actor) }}</strong>
                                 <small>{{ mention(actor) }}</small>
                             </span>
                         </a>

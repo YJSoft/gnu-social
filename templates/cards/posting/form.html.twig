@@ -12,6 +12,9 @@
             {{ form_row(form.in) }}
         {% endif %}
         {{ form_row(form.visibility) }}
+        {% for block in handle_event('AppendComposerToolbar', app.request) %}
+            {{ block | raw }}
+        {% endfor %}
         {{ form_row(form.post_note) }}
     </div>
 

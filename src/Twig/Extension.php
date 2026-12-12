@@ -64,6 +64,7 @@ class Extension extends AbstractExtension
             new TwigFunction('active', [Runtime::class, 'isCurrentRouteActive']),
             new TwigFunction('config', [Runtime::class, 'getConfig']),
             new TwigFunction('dd', 'dd'),
+            new TwigFunction('format_text', [Runtime::class, 'formatText'], ['is_safe' => ['html']]),
             new TwigFunction('get_profile_actions', [Runtime::class, 'getProfileActions']),
             new TwigFunction('get_extra_note_actions', [Runtime::class, 'getExtraNoteActions']),
             new TwigFunction('get_feeds', [Runtime::class, 'getFeeds']),

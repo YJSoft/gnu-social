@@ -111,6 +111,11 @@ public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &
 * `@param  \Plugin\ActivityPub\Entity\ActivitypubActor  &$ap_actor`  What we know about them as a user of ActivityPub
 * `@return`                                                         Returns `Event::next`
 
+**ActivityPubCreateOrUpdateNote**: We've got a note from another server, either new or with changes
+* `@param  \ActivityPhp\Type\AbstractObject  $object`  What we got
+* `@param  Note                              $note`    Our representation
+* `@return`                                           Returns `Event::next`
+
 **StartDiscoveryHintsFromXRD**, **EndDiscoveryHintsFromXRD**: To extract more from the WebFinger document of someone
 * `@param  \XML_XRD  $xrd`     The document
 * `@param  array     &$hints`  What was found, by name

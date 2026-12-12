@@ -52,14 +52,14 @@
 {% endblock note_links %}
 
 {% block note_text %}
-    <div class="note-text">{{ note.getRendered() | raw }}</div>
+    <div class="note-text">{{ format_text(note.getRendered(), note) }}</div>
 {% endblock note_text %}
 
 {% block note_author %}
     {# Microformat's h-card properties indicates a face icon is a "u-logo" #}
     <a href="{{ actor_url }}" class="note-author-url u-url"
        title="{% trans %}%nickname%'s profile{% endtrans %}">
-        {% if fullname is not null %}{{ fullname }}{% else %}{{ nickname }}{% endif %}
+        {{ format_text((fullname ?? nickname) | e, actor) }}
     </a>
 
     <small class="note-author-uri" aria-label="{% trans %}Author related permalinks{% endtrans %}">
@@ -135,7 +135,7 @@
                         {% set formatted = [] %}
                         {% for complementary_info_actor in complementary_info['actors'] %}
                             {% if complementary_info_actor is defined and (app.user is null or complementary_info_actor.getId() != app.user.getId()) %}
-                                {% set tmp %}<a href="{{ complementary_info_actor.getUrl() }}">{{ complementary_info_actor.getFullname() ?? complementary_info_actor.getNickname() }}</a>{% endset %}
+                                {% set tmp %}<a href="{{ complementary_info_actor.getUrl() }}">{{ format_text((complementary_info_actor.getFullname() ?? complementary_info_actor.getNickname()) | e, complementary_info_actor) }}</a>{% endset %}
                                 {% set formatted = formatted|merge([tmp]) %}
                             {% endif %}
                         {% endfor %}

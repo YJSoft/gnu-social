@@ -231,6 +231,7 @@ class Note extends Model
         DB::persist($note);
         DB::flush();
         Cache::delete(GSNote::cacheKeys($note->getId())['note']);
+        Event::handle('ActivityPubCreateOrUpdateNote', [$type_note, $note]);
     }
 
     /**
@@ -505,6 +506,7 @@ class Note extends Model
             DB::persist(ActivitypubPendingReply::create(['note_id' => $obj->getId(), 'parent_uri' => $parent_uri]));
         }
         ActivitypubPendingReply::resolve($type_note->get('id'), $obj);
+        Event::handle('ActivityPubCreateOrUpdateNote', [$type_note, $obj]);
 
         return $obj;
     }

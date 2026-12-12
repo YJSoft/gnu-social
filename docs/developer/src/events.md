@@ -70,6 +70,14 @@ public function onViewAttachment(array $vars, array &$res): EventResult
 
 With `handle_event`, the last argument is always the list of what to show, which starts empty.
 
+Where the text of a note or the name of someone is shown, use `format_text` so that modules can add to it, such as custom
+emojis. It emits `FormatText`, with HTML that's already safe and the note or actor that it belongs to:
+
+```html
+{{ format_text(note.getRendered(), note) }}
+{{ format_text(actor.getBestName() | e, actor) }}
+```
+
 Example 2: Informing the core about an handler
 -------
 
