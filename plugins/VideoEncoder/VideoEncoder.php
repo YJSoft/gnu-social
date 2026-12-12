@@ -295,7 +295,7 @@ class VideoEncoder extends Plugin
         $versions[] = ['name' => 'FFmpeg',
             'version'         => self::version(),
             'author'          => 'Bruno Casteleiro, Diogo Peralta Cordeiro',
-            'homepage'        => 'https://notabug.org/diogo/gnu-social/src/nightly/plugins/FFmpeg',
+            'homepage'        => GNUSOCIAL_PROJECT_URL,
             'rawdescription', // TRANS: Plugin description. => _m('Use PHP-FFMpeg for some more video support.'),
         ];
         return Event::next;

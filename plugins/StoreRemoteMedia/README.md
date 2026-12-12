@@ -1,35 +1,31 @@
-The StoreRemoteMedia plugin downloads remotely attached files to local server.
+# StoreRemoteMedia plugin for GNU social
 
-IMPORTANT: If using both Embed and StoreRemoteMedia plugins, Embed should be added first.
+Downloads the images, videos and audio that notes link to, including the attachments of notes from other servers, so that
+visitors don't have to connect to those. The Embed plugin is the one that handles links to pages.
 
-Installation
-============
-add `addPlugin('StoreRemoteMedia');`
-to the bottom of your config.php
+## Settings
 
-Settings
-========
-* `domain_whitelist`: Array of regular expressions. Always escape your dots and end your strings.
-* `check_whitelist`: Whether to check the domain_whitelist.
+In *Site settings › Remote files*, or in `social.local.yaml`:
 
-When check_whitelist is set, only images from URLs matching a regex in the
-domain_whitelist array are accepted for local storage.  
-
-* `thumbnail_width`: Maximum width of the thumbnail in pixels. Defaults to global `[thumbnail][width]`.
-* `thumbnail_height`: Maximum height of the thumbnail in pixels. Defaults to global `[thumbnail][height]`.
-* `crop`: Crop to the size (not preserving aspect ratio). Defaults to global `[thumbnail][crop]`.
-* `max_size`: Max media size. Anything bigger than this is rejected. Defaults to global `[attachments][file_quota]`.
-* `store_original`: Whether to maintain a copy of the original media or only a thumbnail of it. Defaults to false.
-
-Example
-=======
-
+```yaml
+parameters:
+  locals:
+    gnusocial:
+      plugin_store_remote_media:
+        store_original: false
+        max_file_size: 4000000
+        smart_crop: false
+        allowed_mimetypes: [image, video, audio]
+        allowed_domains: []
+        blocked_domains: ['(^|\.)example\.org$']
 ```
-addPlugin('StoreRemoteMedia', [
-    'domain_whitelist' => [
-        '^i\d*\.ytimg\.com$' => 'YouTube',
-        '^i\d*\.vimeocdn\.com$' => 'Vimeo'
-    ],
-    'check_whitelist' => true,
-]);
-```
+
+ - `store_original`: Whether to keep the original files, rather than only a thumbnail
+ - `max_file_size`: The largest file to download, in bytes. `attachments: file_quota` also applies
+ - `smart_crop`: Crop the thumbnails around the most interesting part
+ - `allowed_mimetypes`: Either whole types, such as `image/png`, or just their first part
+ - `allowed_domains`: Regular expressions for the name of the server. Escape the dots and end them with `$`. If it's empty,
+   which is the default, all are allowed
+ - `blocked_domains`: The opposite. It takes precedence
+
+`attachments: process_links` has to be enabled, as it is by default.

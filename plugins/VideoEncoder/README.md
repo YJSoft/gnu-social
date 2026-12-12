@@ -1,19 +1,15 @@
-# FFmpeg plugin for GNU social
-(c) 2020 Free Software Foundation, Inc
+# VideoEncoder plugin for GNU social
 
-This is the README file for GNU social's ActivityPub plugin.
-It includes general information about the plugin.
+(c) 2020-2021 Free Software Foundation, Inc
 
 ## About
 
-This plugin adds FFmpeg support to GNU social via PHP-FFMpeg.
+This plugin shows the player for videos, and uses FFmpeg, through PHP-FFMpeg, to find out their size and to resize animated
+GIFs.
 
-Currently it serves as a better performant and quality alternative to resize
-animated GIFs than the ImageMagick plugin. However, it has the downside of
-increasing a little the size of the original GIF images for some conversions.
+It needs the `ffmpeg` and `ffprobe` commands.
 
 ## Settings
 
-Make sure you've set the `upload_max_filesize` and `post_max_size` in php.ini
-to be large enough to handle uploads if you ever experience some error with
-fetching remote images.
+Make sure you've set `upload_max_filesize` and `post_max_size` in `php.ini` to be large enough for the videos that you want
+to allow, as well as `attachments: file_quota`, in *Site settings › Attachments*.

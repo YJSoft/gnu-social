@@ -1,12 +1,14 @@
+# Events of the ActivityPub plugin
+
 **ActivityPubValidateActivityStreamsTwoData**: To extend an Activity properties that we are managing from JSON
-* `@param  string  $type_name`    When we handle a Type, we will send you the type identifier of the one being handleded
+* `@param  string  $type_name`    When we handle a Type, we will send you the type identifier of the one being handled
 * `@param  array   &$validators`  attribute => Validator the array key should have the attribute name that you want to hand, the value should be a validator class
 * `@return`                       Returns `Event::next`
 
 Example:
 
 ```php
-public function onActivityPubValidateActivityStreamsTwoData(string $type_name, array &$validators): bool {
+public function onActivityPubValidateActivityStreamsTwoData(string $type_name, array &$validators): EventResult {
     if ($type_name === '{Type}') {
         $validators['attribute'] = myValidator::class;
     }
@@ -33,11 +35,13 @@ class myValidator extends \Plugin\ActivityPub\Util\ModelValidator
         \ActivityPhp\Type\Util::subclassOf($container, \ActivityPhp\Type\Extended\Object\{Type}::class, true);
 
         return {Validation Result};
+    }
+}
 ```
 
 **ActivityPubAddActivityStreamsTwoData**: To add attributes to an entity that we are managing to JSON (commonly federating out via ActivityPub)
 * `@param  string                            $type_name`       When we handle a Type, we will send you the type identifier of the one being handled
-* `@param  \ActivityPhp\Type\AbstractObject  &$type_activity`  The Activity in the intermediate format between Model and JSON
+* `@param  \ActivityPhp\Type\AbstractObject  &$type`           The object in the intermediate format between Model and JSON
 * `@return`                                                    Returns `Event::next`
 
 **ActivityStreamsTwoContext**: To expand our ActivityStreams 2 Context
@@ -47,18 +51,18 @@ class myValidator extends \Plugin\ActivityPub\Util\ModelValidator
 **ActivityPubActivityStreamsTwoResponse**: To add a route to ActivityPub (the route must already exist in your plugin) (commonly being requested to ActivityPub)
 * `@param  string                                 $route`      Route identifier
 * `@param  array                                  $vars`       From your controller
-* `@param  \Plugin\ActivityPub\Util\TypeResponse  &$response`  The JSON (protip: ModelResponse's handler will convert entities into TypeResponse)
+* `@param  \Plugin\ActivityPub\Util\TypeResponse  &$response`  The JSON (protip: the classes in `\Plugin\ActivityPub\Util\Response` convert entities into TypeResponse)
 * `@return`                                                    Returns `Event::stop` if handled, `Event::next` otherwise
 
 Example:
 
 ```php
-public function onActivityPubActivityStreamsTwoResponse(string $route, arrray $vars, ?TypeResponse &$response = null): bool {
-        if ($route === '{Object route}') {
-                $response = \Plugin\ActivityPub\Util\ModelResponse::handle($vars[{Object}]);
-                return Event::stop;
-        }
-        return Event::next;
+public function onActivityPubActivityStreamsTwoResponse(string $route, array $vars, ?JsonResponse &$response = null): EventResult {
+    if ($route === '{Object route}') {
+        $response = \Plugin\ActivityPub\Util\Response\NoteResponse::handle($vars['note']);
+        return Event::stop;
+    }
+    return Event::next;
 }
 ```
 
@@ -78,13 +82,13 @@ public function onActivityPubActivityStreamsTwoResponse(string $route, arrray $v
 
 **GSVerbToActivityStreamsTwoActivityType**: Translate a GNU social internal verb to an Activity Streams 2.0 one
 * `@param  string                                           $verb`                                  GNU social's internal verb
-* `@param  \ActivityPhp\Type\AbstractObject                 &$gs_verb_to_activity_stream_two_verb`  Activity Streams 2.0 verb
+* `@param  ?string                                          &$gs_verb_to_activity_stream_two_verb`  Activity Streams 2.0 verb
 * `@return`                                                                                         Returns `Event::stop` if handled, `Event::next` otherwise
 
 Example:
 
 ```php
-public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &$gs_verb_to_activity_stream_two_verb): bool
+public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &$gs_verb_to_activity_stream_two_verb): EventResult
 {
     if ($verb === '{GS verb}') {
         $gs_verb_to_activity_stream_two_verb = '{AS2 verb}';
@@ -94,3 +98,20 @@ public function onGSVerbToActivityStreamsTwoActivityType(string $verb, ?string &
 }
 ```
 
+**ActivityPubNewNotification**: Someone from another server did something that concerns people here
+* `@param  Actor     $sender`    Who did it
+* `@param  Activity  $activity`  What they did
+* `@param  array     $targets`   Identifiers of those it concerns
+* `@param  ?string   $reason`    Description, for the logs
+* `@return`                      Returns `Event::stop` if it was notified already, `Event::next` to notify it as usual
+
+**ActivityPubCreateOrUpdateActor**: We've got the description of someone from another server, either new or known
+* `@param  \ActivityPhp\Type\AbstractObject               $object`     Their description
+* `@param  Actor                                          &$actor`     Our representation
+* `@param  \Plugin\ActivityPub\Entity\ActivitypubActor  &$ap_actor`  What we know about them as a user of ActivityPub
+* `@return`                                                         Returns `Event::next`
+
+**StartDiscoveryHintsFromXRD**, **EndDiscoveryHintsFromXRD**: To extract more from the WebFinger document of someone
+* `@param  \XML_XRD  $xrd`     The document
+* `@param  array     &$hints`  What was found, by name
+* `@return`                    In the first one, returns `Event::stop` to skip what's extracted by default

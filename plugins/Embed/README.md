@@ -1,38 +1,29 @@
-The Embed plugin for using and representing both Open Graph and oEmbed data.
+# Embed plugin for GNU social
 
-See: https://ogp.me/ and https://www.oembed.com/
+Shows a preview, with the title, the description and an image, of the pages that notes link to, using both
+[Open Graph](https://ogp.me/) and [oEmbed](https://oembed.com/) data. It also provides oEmbed data for our own notes, in
+`/main/oembed`.
 
-Installation
-============
-This plugin is enabled by default.
+## Settings
 
-Settings
-========
-* `domain_whitelist`: Array of regular expressions. Always escape your dots and end your strings.
-* `check_whitelist`: Whether to check the domain_whitelist.
-* `thumbnail_width`: Maximum width of the thumbnail in pixels. Defaults to 128. Setting as `null` makes it use global `[thumbnail][width]`.
-* `thumbnail_height`: Maximum height of the thumbnail in pixels.  Defaults to 128. Setting as `null` makes it use global `[thumbnail][height]`.
-* `crop`: Crop to the size (not preserving aspect ratio). Defaults to true. Setting as `null` makes it use global `[thumbnail][crop]`.
-* `max_size`: Max media size. Anything bigger than this is rejected. Defaults to global `[attachments][file_quota]`.
+In *Site settings › Link previews*, or in `social.local.yaml`:
 
-Relevant GNU social global settings
-===================================
-
-* `[attachments][show_html]`: Whether to show HTML oEmbed data. Defaults to false.
-
-Example
-=======
-
+```yaml
+parameters:
+  locals:
+    gnusocial:
+      plugin_embed:
+        store_thumbnails: true
+        max_file_size: 4000000
+        allowed_domains: []
+        blocked_domains: ['(^|\.)example\.org$']
 ```
-$config['attachments']['show_html'] = true;
-addPlugin('Embed', [
-    'thumbnail_width' => 42,
-    'thumbnail_height' => 42,
-    'domain_whitelist' => [
-        '^i\d*\.ytimg\.com$' => 'YouTube',
-        '^i\d*\.vimeocdn\.com$' => 'Vimeo'
-    ],
-    'check_whitelist' => true
-    ]
-);
-```
+
+ - `store_thumbnails`: Whether to download the images of the previews
+ - `max_file_size`: The largest image to download, in bytes. `attachments: file_quota` also applies
+ - `allowed_domains`: Regular expressions for the name of the server. Escape the dots and end them with `$`. If it's empty,
+   which is the default, all are allowed
+ - `blocked_domains`: The opposite. It takes precedence
+
+`attachments: process_links` has to be enabled, as it is by default. The size of the images is the one of every other
+thumbnail.
