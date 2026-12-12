@@ -46,18 +46,18 @@ class CollectionTest extends GNUsocialTestCase
         $red_wine  = 'qfirst red wine 한국어';
         $pie       = 'qfirst pie';
         foreach ([
-            'qfirst red'                     => [$red_wine, $red_apple], // not case sensitive
-            'red apple qfirst'               => [$red_apple], // any order
-            '"apple pie"'                    => [$apple_pie],
-            '"pie apple"'                    => [],
-            'qfirst & (wine OR pie)'         => [$pie, $red_wine, $apple_pie],
-            'qfirst AND wine | "apple pie"'  => [$red_wine, $apple_pie],
-            '한국어'                            => [$red_wine],
-            'qfirst ((red) apple'            => [$red_apple], // Invalid ones are lenient
-            ')qfirst pie) apple'             => [$apple_pie],
-            'qfirst &&'                      => [$pie, $red_wine, $apple_pie, $red_apple],
-            ''                               => [],
-            '()|"'                           => [],
+            'qfirst red'                    => [$red_wine, $red_apple], // not case sensitive
+            'red apple qfirst'              => [$red_apple], // any order
+            '"apple pie"'                   => [$apple_pie],
+            '"pie apple"'                   => [],
+            'qfirst & (wine OR pie)'        => [$pie, $red_wine, $apple_pie],
+            'qfirst AND wine | "apple pie"' => [$red_wine, $apple_pie],
+            '한국어'                        => [$red_wine],
+            'qfirst ((red) apple'           => [$red_apple], // Invalid ones are lenient
+            ')qfirst pie) apple'            => [$apple_pie],
+            'qfirst &&'                     => [$pie, $red_wine, $apple_pie, $red_apple],
+            ''                              => [],
+            '()|"'                          => [],
         ] as $query => $expected) {
             static::assertSame($expected, self::search((string) $query), (string) $query);
         }

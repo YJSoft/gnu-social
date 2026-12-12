@@ -35,13 +35,17 @@ class Connection
     private const GUID        = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
     private const MAX_REQUEST = 16384;
     private const MAX_MESSAGE = 4096;
-    /** If that much is pending, they aren't reading */
+    /**
+     * If that much is pending, they aren't reading
+     */
     private const MAX_PENDING = 4_194_304;
 
-    private string $input  = '';
-    private string $output = '';
+    private string $input       = '';
+    private string $output      = '';
     private ?bool $is_websocket = null;
-    /** Once everything pending is sent */
+    /**
+     * Once everything pending is sent
+     */
     private bool $closing = false;
     public bool $closed   = false;
 
@@ -50,14 +54,20 @@ class Connection
     public int $last_received;
     public int $last_checked;
 
-    /** Set once it's known who they are */
+    /**
+     * Set once it's known who they are
+     */
     public bool $authenticated = false;
     public bool $is_page       = false;
     public ?Actor $actor       = null;
     public ?string $token      = null;
-    /** @var string[] */
+    /**
+     * @var string[]
+     */
     public array $scopes = [];
-    /** @var array<string, array{string, ?string}> names, with the hashtag for those that have one */
+    /**
+     * @var array<string, array{string, ?string}> names, with the hashtag for those that have one
+     */
     public array $streams = [];
 
     /**
@@ -113,7 +123,7 @@ class Connection
             }
             $headers = [];
             foreach ($lines as $line) {
-                [$name, $value]                    = [...explode(':', $line, 2), ''];
+                [$name, $value]                   = [...explode(':', $line, 2), ''];
                 $headers[strtolower(trim($name))] = trim($value);
             }
             yield [$matches[1], $headers];

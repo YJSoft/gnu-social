@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace Component\Tag\Controller;
 
-use App\Entity\Note;
 use function App\Core\I18n\_m;
 use function App\Core\I18n\_m_list;
+use App\Entity\Note;
 use Component\Collection\Util\Controller\FeedController;
 use Component\Language\Entity\Language;
 use Component\Tag\Entity\NoteTag;

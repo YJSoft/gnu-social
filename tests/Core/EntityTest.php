@@ -25,10 +25,10 @@ namespace App\Test\Core;
 
 use App\Core\DB;
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\Exception\BugFoundException;
 use App\Util\GNUsocialTestCase;
 use BadMethodCallException;
-use App\Test\AssertThrows;
 
 class EntityTest extends GNUsocialTestCase
 {

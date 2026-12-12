@@ -30,7 +30,9 @@ namespace Plugin\OAuth2\Util;
  */
 abstract class Scopes
 {
-    /** Those that are used, or may be requested along with them */
+    /**
+     * Those that are used, or may be requested along with them
+     */
     private const DETAILED = [
         'read'  => ['accounts', 'blocks', 'bookmarks', 'collections', 'favourites', 'filters', 'follows', 'lists', 'mutes', 'notifications', 'search', 'statuses'],
         'write' => ['accounts', 'blocks', 'bookmarks', 'collections', 'conversations', 'favourites', 'filters', 'follows', 'lists', 'media', 'mutes', 'notifications', 'reports', 'statuses'],

@@ -14,7 +14,9 @@ use Doctrine\Migrations\AbstractMigration;
  */
 final class Version20261212130000 extends AbstractMigration
 {
-    /** The name of the index is the one that Doctrine gives to it */
+    /**
+     * The name of the index is the one that Doctrine gives to it
+     */
     private const TABLES = [
         'activity'              => 'UNIQ_AC74095AD17F50A6',
         'conversation'          => 'UNIQ_8A8E26E9D17F50A6',

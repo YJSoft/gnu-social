@@ -32,14 +32,11 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util\Model;
 
-use App\Entity\Actor as GSActor;
-
-use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
-
 use ActivityPhp\Type;
+
 use ActivityPhp\Type\AbstractObject;
 use App\Core\Cache;
+
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\GSFile;
@@ -48,6 +45,7 @@ use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Router;
 use App\Core\VisibilityScope;
+use App\Entity\Actor as GSActor;
 use App\Entity\Note as GSNote;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -71,10 +69,12 @@ use Exception;
 use InvalidArgumentException;
 use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubObject;
+use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
 use Plugin\ActivityPub\Util\Explorer;
 use Plugin\ActivityPub\Util\Model;
 use Plugin\ActivityPub\Util\Quote;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -87,15 +87,21 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  */
 class Note extends Model
 {
-    /** What we can show as a note */
+    /**
+     * What we can show as a note
+     */
     public const SUPPORTED_TYPES = ['Note', 'ChatMessage', 'Article', 'Page', 'Question', 'Video', 'Audio', 'Image', 'Event'];
 
-    /** Those where the content is only a description, so there has to be a link to the original */
+    /**
+     * Those where the content is only a description, so there has to be a link to the original
+     */
     private const LINKED_TYPES = ['Video', 'Audio', 'Image', 'Event'];
 
     private const MAX_TITLE_LENGTH = 129;
 
-    /** How far to go back in a conversation that we didn't know about */
+    /**
+     * How far to go back in a conversation that we didn't know about
+     */
     private const MAX_ANCESTORS = 20;
 
     /**
@@ -249,7 +255,7 @@ class Note extends Model
                 $parent_note = \is_null($parent_uri) ? null : ActivityPub::getObjectByUri($parent_uri, try_online: $depth < self::MAX_ANCESTORS);
                 if ($parent_note instanceof GSNote) {
                     return $parent_note->getId();
-                } elseif ($parent_note instanceof Type\AbstractObject && \in_array($parent_note->get('type'), self::SUPPORTED_TYPES)) {
+                } elseif ($parent_note instanceof AbstractObject && \in_array($parent_note->get('type'), self::SUPPORTED_TYPES)) {
                     $parent_note = self::fromJson($parent_note, ['reply_depth' => $depth + 1]);
                     DB::flush(); // Otherwise it isn't found when looking for its conversation
                     return $parent_note->getId();
@@ -271,10 +277,10 @@ class Note extends Model
         if (!ActivityPub::sameAuthority($type_note->get('id'), $type_note->get('attributedTo'))) {
             throw new Exception('The author of this note has no authority over its id.');
         }
-        $actor_id  = null;
-        $actor     = null;
-        $to        = self::uris($type_note->get('to'));
-        $cc        = self::uris($type_note->get('cc'));
+        $actor_id = null;
+        $actor    = null;
+        $to       = self::uris($type_note->get('to'));
+        $cc       = self::uris($type_note->get('cc'));
         if ($json instanceof AbstractObject
             && \array_key_exists('test_authority', $options)
             && $options['test_authority']
@@ -327,7 +333,7 @@ class Note extends Model
         } else {
             // Either Followers-only or Direct
             if ($type_note->get('type') === 'ChatMessage' // Is DM explicitly?
-                || $cc === []) { // Only has TO targets
+                || $cc                  === []) { // Only has TO targets
                 $map['scope'] = VisibilityScope::MESSAGE;
             } else { // Then is collection
                 $map['scope'] = VisibilityScope::COLLECTION;
@@ -457,7 +463,7 @@ class Note extends Model
                         'canonical'     => $canonical_tag,
                         'note_id'       => $obj->getId(),
                         'use_canonical' => $ap_tag->get('canonical') ?? false,
-                        'language_id'   => $lang_id ?? null,
+                        'language_id'   => $lang_id                  ?? null,
                     ]));
                     break;
             }
@@ -517,18 +523,18 @@ class Note extends Model
         }
 
         $attr = [
-            '@context'    => ActivityPub::$activity_streams_two_context,
-            'type'        => $object->getScope() === VisibilityScope::MESSAGE ? 'ChatMessage' : (match ($object->getType()) {
+            '@context' => ActivityPub::$activity_streams_two_context,
+            'type'     => $object->getScope() === VisibilityScope::MESSAGE ? 'ChatMessage' : (match ($object->getType()) {
                 'note'    => 'Note',
                 'article' => 'Article',
                 'page'    => 'Page',
                 default   => throw new Exception('Unsupported note type.')
             }),
-            'id'             => $object->getUrl(),
-            'url'            => $object->getUrl(),
-            'published'      => $object->getCreated()->format(DateTimeInterface::RFC3339),
-            'attributedTo'   => $object->getActor()->getUri(Router::ABSOLUTE_URL),
-            'name'           => $object->getTitle(),
+            'id'           => $object->getUrl(),
+            'url'          => $object->getUrl(),
+            'published'    => $object->getCreated()->format(DateTimeInterface::RFC3339),
+            'attributedTo' => $object->getActor()->getUri(Router::ABSOLUTE_URL),
+            'name'         => $object->getTitle(),
             // Links to hashtags, for instance, are relative to this site
             'content'        => \is_null($rendered = $object->getRendered()) ? null : preg_replace('%(<[^>]*\s(?:href|src)=")/(?!/)%', '$1' . Router::url('root', type: Router::ABSOLUTE_URL), $rendered),
             'mediaType'      => 'text/html',

@@ -69,7 +69,7 @@ abstract class Formatting
      */
     public static function normalizePath(string $path): string
     {
-        return preg_replace(',(/|\\\\)+,', '/', $path);
+        return preg_replace(',(/|\\\)+,', '/', $path);
     }
 
     /**

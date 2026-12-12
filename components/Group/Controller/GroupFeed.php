@@ -29,7 +29,6 @@ use App\Core\Form;
 use function App\Core\I18n\_m;
 use App\Core\Router;
 use App\Entity\Actor;
-use App\Entity as E;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\ServerException;
@@ -72,8 +71,8 @@ class GroupFeed extends FeedController
                     'subscribed_id' => $group->getId(),
                 ]));
                 DB::flush();
-                Cache::delete(E\Actor::cacheKeys($group->getId())['subscribers']);
-                Cache::delete(E\Actor::cacheKeys($actor->getId())['subscribed']);
+                Cache::delete(Actor::cacheKeys($group->getId())['subscribers']);
+                Cache::delete(Actor::cacheKeys($actor->getId())['subscribed']);
                 Cache::delete(ActorSubscription::cacheKeys($actor, $group)['subscribed']);
             }
         }

@@ -52,7 +52,9 @@ class Hub
 {
     private const PATH = '/api/v1/streaming';
 
-    /** Stream, to the scope that's needed */
+    /**
+     * Stream, to the scope that's needed
+     */
     private const STREAMS = [
         'user'                => 'read:statuses',
         'user:notification'   => 'read:notifications',
@@ -71,10 +73,14 @@ class Hub
 
     private const MAX_STREAMS = 50;
 
-    /** Of what's received from others later than that, as when they get a conversation that already existed, only the pages are told */
+    /**
+     * Of what's received from others later than that, as when they get a conversation that already existed, only the pages are told
+     */
     private const RECENT = 6 * 3600;
 
-    /** Seconds until checking again that the token is still valid */
+    /**
+     * Seconds until checking again that the token is still valid
+     */
     private const RECHECK = 120;
 
     private static function request(): Request
@@ -241,9 +247,9 @@ class Hub
         if (\is_null($note)) {
             return; // It wasn't stored in the end, or it's already been deleted
         }
-        $is_repeat = DB::count(NoteRepeat::class, ['note_id' => $id]) > 0;
-        $is_public = \in_array($note->getScope(), [VisibilityScope::EVERYWHERE, VisibilityScope::LOCAL]);
-        $is_recent = $note->getIsLocal() || $note->getCreated()->getTimestamp() > time() - self::RECENT;
+        $is_repeat  = DB::count(NoteRepeat::class, ['note_id' => $id]) > 0;
+        $is_public  = \in_array($note->getScope(), [VisibilityScope::EVERYWHERE, VisibilityScope::LOCAL]);
+        $is_recent  = $note->getIsLocal() || $note->getCreated()->getTimestamp() > time() - self::RECENT;
         $interested = [$note->getActorId() => true];
         foreach (DB::findBy(ActorSubscription::class, ['subscribed_id' => $note->getActorId()]) as $subscription) {
             $interested[$subscription->getSubscriberId()] = true;
@@ -260,7 +266,7 @@ class Hub
         }
         $tags = [];
         foreach ($streams === [] ? [] : DB::findBy(NoteTag::class, ['note_id' => $id]) as $tag) {
-            $tags[mb_strtolower($tag->getTag())]        = true;
+            $tags[mb_strtolower($tag->getTag())]       = true;
             $tags[mb_strtolower($tag->getCanonical())] = true;
         }
 

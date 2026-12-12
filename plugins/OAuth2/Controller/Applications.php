@@ -112,9 +112,9 @@ class Applications extends Controller
             ]],
             ['scopes', ChoiceType::class, ['label' => _m('What it can do'), 'multiple' => true, 'expanded' => true, 'required' => false, 'choices' => $main, 'data' => array_values(array_intersect($scopes, $main))]],
             ['detailed_scopes', ChoiceType::class, [
-                'label'    => _m('Or only some parts of it'), 'multiple' => true, 'expanded' => true, 'required' => false,
-                'choices'  => array_combine($detailed, $detailed),
-                'data'     => array_values(array_intersect($scopes, $detailed)),
+                'label'   => _m('Or only some parts of it'), 'multiple' => true, 'expanded' => true, 'required' => false,
+                'choices' => array_combine($detailed, $detailed),
+                'data'    => array_values(array_intersect($scopes, $detailed)),
             ]],
             ['save_application', SubmitType::class, ['label' => \is_null($client) ? _m('Create') : _m('Save changes')]],
         ]);

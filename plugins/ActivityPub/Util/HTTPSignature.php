@@ -84,7 +84,7 @@ class HTTPSignature
         unset($headers['(request-target)']);
         $covered = ['@method' => mb_strtoupper($method), '@target-uri' => $url];
         if ($body) {
-            $headers['Content-Digest']  = 'sha-256=:' . self::_digest($body) . ':';
+            $headers['Content-Digest'] = 'sha-256=:' . self::_digest($body) . ':';
             $covered['content-digest'] = $headers['Content-Digest'];
         }
         $params = '("' . implode('" "', array_keys($covered)) . '");created=' . time() . ';keyid="' . $user->getUri() . '#public-key"';

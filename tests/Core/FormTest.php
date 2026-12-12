@@ -27,10 +27,10 @@ use App\Core\ActorLocalRoles;
 use App\Core\DB;
 use App\Core\Form;
 use App\Entity\Actor;
+use App\Test\AssertThrows;
 use App\Util\Exception\ServerException;
 use App\Util\Form\ArrayTransformer;
 use App\Util\GNUsocialTestCase;
-use App\Test\AssertThrows;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Form as SymfForm;
@@ -48,7 +48,7 @@ class FormTest extends GNUsocialTestCase
             ['array_trans', TextareaType::class, ['data' => ['foo', 'bar'], 'transformer' => ArrayTransformer::class]],
             ['testpost',    SubmitType::class,   ['label' => 'Post']],
         ]);
-        static::assertSame(\get_class($form), 'Symfony\\Component\\Form\\Form');
+        static::assertSame(\get_class($form), 'Symfony\Component\Form\Form');
         foreach ($form as $name => $f) {
             if ($name == 'testpost') {
                 static::assertSame(\get_class($f), 'Symfony\Component\Form\SubmitButton');
@@ -78,7 +78,7 @@ class FormTest extends GNUsocialTestCase
                 static::assertTrue($found);
             }
 
-            static::assertSame(\get_class($f->getParent()), 'Symfony\\Component\\Form\\Form');
+            static::assertSame(\get_class($f->getParent()), 'Symfony\Component\Form\Form');
         }
         static::assertTrue(Form::isRequired($form_array, 'content'));
     }

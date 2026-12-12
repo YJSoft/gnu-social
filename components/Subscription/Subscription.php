@@ -235,7 +235,7 @@ class Subscription extends Component
         $title              = $not_subscribed_already
             ? _m('Subscribe to {nickname}', ['{nickname}' => $object->getNickname()])
             : _m('Unsubscribe from {nickname}', ['{nickname}' => $object->getNickname()]);
-        $subscribe_action   = [
+        $subscribe_action = [
             'url'     => $subscribe_action_url,
             'title'   => $title,
             'label'   => $not_subscribed_already ? _m('Subscribe') : _m('Unsubscribe'),

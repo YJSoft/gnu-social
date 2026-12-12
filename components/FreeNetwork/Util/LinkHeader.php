@@ -57,7 +57,9 @@ class LinkHeader
     public string $href;
     public string $rel   = '';
     public ?string $type = null;
-    /** @var array<string, string> all the parameters, with lower case names */
+    /**
+     * @var array<string, string> all the parameters, with lower case names
+     */
     public array $params = [];
 
     /**
@@ -74,11 +76,11 @@ class LinkHeader
         }
         $this->href = trim($matches[1]);
 
-        preg_match_all('/;\s*([^\s=;,"]+)\s*(?:=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^\s;,"]*)))?/', substr($str, \strlen($matches[0])), $params, \PREG_SET_ORDER);
+        preg_match_all('/;\s*([^\s=;,"]+)\s*(?:=\s*(?:"((?:[^"\\\]|\\\.)*)"|([^\s;,"]*)))?/', substr($str, \strlen($matches[0])), $params, \PREG_SET_ORDER);
         foreach ($params as $param) {
             $name = strtolower($param[1]);
             // As per RFC 8288, only the first one counts if they're repeated
-            $this->params[$name] ??= isset($param[3]) ? $param[3] : stripslashes($param[2] ?? '');
+            $this->params[$name] ??= $param[3] ?? stripslashes($param[2] ?? '');
         }
         $this->rel  = trim($this->params['rel'] ?? '');
         $this->type = $this->params['type'] ?? null;
@@ -95,7 +97,7 @@ class LinkHeader
     {
         $links = [];
         foreach ((array) $headers as $header) {
-            preg_match_all('/<[^>]*>(?:[^,"]|"(?:[^"\\\\]|\\\\.)*")*/', $header, $matches);
+            preg_match_all('/<[^>]*>(?:[^,"]|"(?:[^"\\\]|\\\.)*")*/', $header, $matches);
             foreach ($matches[0] as $link) {
                 $links[] = new self($link);
             }

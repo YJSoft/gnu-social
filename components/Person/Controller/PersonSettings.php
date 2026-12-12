@@ -48,6 +48,7 @@ use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\AuthenticationException;
+use App\Util\Exception\EmailTakenException;
 use App\Util\Exception\NicknameEmptyException;
 use App\Util\Exception\NicknameInvalidException;
 use App\Util\Exception\NicknameNotAllowedException;
@@ -59,7 +60,6 @@ use App\Util\Exception\ServerException;
 use App\Util\Form\ActorForms;
 use App\Util\Form\FormFields;
 use App\Util\Formatting;
-use App\Util\Exception\EmailTakenException;
 use Component\Language\Controller\Language as LanguageController;
 use Component\Notification\Entity\UserNotificationPrefs;
 use Doctrine\DBAL\Types\Type;
@@ -227,7 +227,7 @@ class PersonSettings extends Controller
         $columns   = Common::arrayRemoveKeys($schema->listTableColumns('user_notification_prefs'), ['user_id', 'transport', 'created', 'modified']);
         $form_defs = ['placeholder' => []];
         foreach ($columns as $name => $col) {
-            $type = $col->getType();
+            $type     = $col->getType();
             $val      = $type->convertToPHPValue($col->getDefault(), $platform);
             $type_str = Type::lookupName($type);
             $label    = str_replace('_', ' ', ucfirst($name));
@@ -282,7 +282,7 @@ class PersonSettings extends Controller
             $form = Form::create(array_values($f));
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
-                $data = array_intersect_key($form->getData(), $f);
+                $data                 = array_intersect_key($form->getData(), $f);
                 [$entity, $is_update] = UserNotificationPrefs::checkExistingAndCreateOrUpdate(
                     array_merge(['user_id' => $user->getId(), 'transport' => mb_strtolower($transport_name)], $data),
                     find_by_keys: ['user_id', 'transport'],

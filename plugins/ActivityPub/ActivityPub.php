@@ -32,19 +32,13 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub;
 
-use App\Entity\LocalUser;
-use App\Util\Formatting;
-use App\Util\Nickname;
-use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
-use Plugin\ActivityPub\Entity\ActivitypubRsa;
-use Throwable;
-
 use ActivityPhp\Type;
 use ActivityPhp\Type\AbstractObject;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\HTTPClient;
+
 use function App\Core\I18n\_m;
 use App\Core\Log;
 use App\Core\Modules\Plugin;
@@ -53,10 +47,13 @@ use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Entity\Activity;
 use App\Entity\Actor;
+use App\Entity\LocalUser;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\NotFoundException;
+use App\Util\Formatting;
+use App\Util\Nickname;
 use Component\Collection\Util\Controller\OrderedCollection;
 use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Util\Discovery;
@@ -74,9 +71,11 @@ use Plugin\ActivityPub\Controller\Relays;
 use Plugin\ActivityPub\Entity\ActivitypubActivity;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
 use Plugin\ActivityPub\Entity\ActivitypubObject;
+use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
 use Plugin\ActivityPub\Entity\ActivitypubQuote;
 use Plugin\ActivityPub\Entity\ActivitypubQuoteAuthorization;
 use Plugin\ActivityPub\Entity\ActivitypubRelay;
+use Plugin\ActivityPub\Entity\ActivitypubRsa;
 use Plugin\ActivityPub\Util\Explorer;
 use Plugin\ActivityPub\Util\Forwarded;
 use Plugin\ActivityPub\Util\HTTPSignature;
@@ -97,6 +96,7 @@ use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Throwable;
 use XRD\Document as XRDDocument;
 use XRD\Element\Link as XRDLink;
 
@@ -135,8 +135,8 @@ class ActivityPub extends Plugin
     public static array $activity_streams_two_context = [
         'https://www.w3.org/ns/activitystreams',
         'https://w3id.org/security/v1',
-        ['gs'          => 'https://www.gnu.org/software/social/ns#'],
-        ['litepub'     => 'http://litepub.social/ns#'],
+        ['gs' => 'https://www.gnu.org/software/social/ns#'],
+        ['litepub' => 'http://litepub.social/ns#'],
         ['chatMessage' => 'litepub:chatMessage'],
         [
             'Hashtag'                   => 'as:Hashtag',
@@ -483,7 +483,9 @@ class ActivityPub extends Plugin
         return Event::next;
     }
 
-    /** Those deleted in this request. Once that's done we can't know who could see them */
+    /**
+     * Those deleted in this request. Once that's done we can't know who could see them
+     */
     private static array $deleted_public_notes = [];
 
     /**
@@ -504,7 +506,7 @@ class ActivityPub extends Plugin
 
     private static function isForRelays(Activity $activity): bool
     {
-        $is_public = fn (): bool => $activity->getObjectType() === Note::schemaName()
+        $is_public = fn (): bool => $activity->getObjectType()                                                === Note::schemaName()
             && DB::findOneBy(Note::class, ['id' => $activity->getObjectId()], return_null: true)?->getScope() === VisibilityScope::EVERYWHERE;
         return match ($activity->getVerb()) {
             'create', 'repeat' => $is_public(),
@@ -564,7 +566,7 @@ class ActivityPub extends Plugin
                     : null;
             }
             $object = self::getObjectByUri($uri, try_online: true, on_behalf_of: $on_behalf_of);
-            if ($object instanceof Type\AbstractObject) {
+            if ($object instanceof AbstractObject) {
                 $type = $object->get('type');
                 if (\array_key_exists($type, Model\Actor::$_as2_actor_type_to_gs_actor_type)) {
                     $object = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($object->get('id')));
@@ -702,7 +704,7 @@ class ActivityPub extends Plugin
                 $status   = $again->getStatusCode();
             }
         }
-        $answer   = mb_substr($response->getContent(throw: false), 0, 500);
+        $answer = mb_substr($response->getContent(throw: false), 0, 500);
         Log::debug("ActivityPub Postman: Delivery result with status code {$status}: {$answer}");
         if (($status >= 200 && $status < 300) || $status === 409) {
             return true;
@@ -920,7 +922,7 @@ class ActivityPub extends Plugin
         if (Common::isValidHttpUrl($resource) && $resource_parts['host'] === Common::config('site', 'server')) {
             try {
                 $match = Router::match($resource_parts['path'] ?? '/');
-            } catch (\Exception) {
+            } catch (Exception) {
                 $match = []; // Not something of ours, or not with this method
             }
             if (($match['_route'] ?? null) === 'note_view') {
@@ -932,7 +934,7 @@ class ActivityPub extends Plugin
         // Try Actor
         try {
             return Explorer::getOneFromUri($resource, try_online: false, on_behalf_of: $on_behalf_of);
-        } catch (\Exception) {
+        } catch (Exception) {
             // Ignore, this is brute forcing, it's okay not to find
         }
 
@@ -956,7 +958,7 @@ class ActivityPub extends Plugin
                     } else {
                         throw new InvalidArgumentException('Tried to retrieve a non-existent local activity.');
                     }
-                } catch (\Exception) {
+                } catch (Exception) {
                     // Ignore, this is brute forcing, it's okay not to find
                 }
 

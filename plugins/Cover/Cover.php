@@ -22,17 +22,15 @@ declare(strict_types = 1);
 
 namespace Plugin\Cover;
 
-use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Plugin;
 use App\Core\Router;
-use App\Util\Common;
 use App\Entity\Actor;
 use App\Util\Formatting;
 use App\Util\Nickname;
 use EventResult;
-use Plugin\Cover\Entity\Cover as CoverEntity;
 use Plugin\Cover\Controller as C;
+use Plugin\Cover\Entity\Cover as CoverEntity;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -52,8 +50,8 @@ class Cover extends Plugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('settings_profile_cover', 'settings/cover', [Controller\Cover::class, 'coverSettings']);
-        $r->connect('cover', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/cover', [Controller\Cover::class, 'cover']);
+        $r->connect('settings_profile_cover', 'settings/cover', [C\Cover::class, 'coverSettings']);
+        $r->connect('cover', '/@{nickname<' . Nickname::DISPLAY_FMT . '>}/cover', [C\Cover::class, 'cover']);
         return Event::next;
     }
 

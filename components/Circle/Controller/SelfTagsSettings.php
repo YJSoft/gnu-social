@@ -33,6 +33,8 @@ class SelfTagsSettings extends Controller
             $actor_self_tags,
             handle_new: /**
              * Handle adding tags
+             *
+             * @param mixed $form
              */
             function ($form) use ($request, $target, $details_id) {
                 $data = $form->getData();
@@ -42,6 +44,8 @@ class SelfTagsSettings extends Controller
             },
             handle_existing: /**
              * Handle changes to the existing tags
+             *
+             * @param mixed $form
              */
             function ($form, array $form_definition) use ($request, $target, $details_id) {
                 $removed = [];

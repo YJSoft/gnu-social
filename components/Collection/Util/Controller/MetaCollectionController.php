@@ -121,7 +121,7 @@ abstract class MetaCollectionController extends FeedController
         $create_title      = _m('Create a ' . mb_strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1 $2', static::SLUG)));
         $collections_title = _m('The ' . mb_strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1 $2', static::PLURAL_SLUG)));
         // create collection form
-        $create = null;
+        $create   = null;
         $is_owner = Common::user()?->getId() === $id;
         if ($is_owner) {
             $create = Form::create([

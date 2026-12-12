@@ -157,7 +157,7 @@ class FollowTest extends GNUsocialTestCase
 
     public function testInteractionsWithRemoteNotes()
     {
-        $client   = static::createClient();
+        $client = static::createClient();
         $client->disableReboot();
         $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
         $user     = DB::findOneBy(LocalUser::class, ['nickname' => 'some_user']);
@@ -265,7 +265,7 @@ class FollowTest extends GNUsocialTestCase
 
     public function testFollow()
     {
-        $client   = static::createClient();
+        $client = static::createClient();
         $client->disableReboot();
         $key      = openssl_pkey_new(['private_key_bits' => 2048]);
         $ap_actor = DB::findOneBy(ActivitypubActor::class, ['uri' => self::FOLLOWER]);
@@ -288,7 +288,7 @@ class FollowTest extends GNUsocialTestCase
 
         // The signature includes the path, which isn't the same for each inbox
         foreach (['/inbox.json', "/actor/{$followed->getUuid()}/inbox.json", "/actor/{$group}/inbox.json"] as $path) {
-            static::assertSame(202, self::post($client, $path, $make(1), $private), $path . " " . $client->getResponse()->getContent());
+            static::assertSame(202, self::post($client, $path, $make(1), $private), $path . ' ' . $client->getResponse()->getContent());
         }
         static::assertSame(404, self::post($client, '/actor/9999999/inbox.json', $make(1), $private));
 

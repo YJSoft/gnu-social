@@ -35,7 +35,6 @@ namespace App;
 use App\Core\GNUsocial;
 use App\DependencyInjection\Compiler\ModuleManagerPass;
 use App\DependencyInjection\Compiler\SchemaDefDriver;
-use const PHP_VERSION_ID;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Config\Resource\FileResource;

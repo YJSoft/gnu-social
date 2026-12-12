@@ -21,9 +21,9 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util;
 
+use App\Test\AssertThrows;
 use App\Util\Exception\TemporaryFileException;
 use App\Util\TemporaryFile;
-use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class TemporaryFileTest extends WebTestCase

@@ -37,10 +37,14 @@ class IncomingSignature
 {
     private const MAX_AGE = 12 * 3600;
 
-    /** How far in the future it may be, as clocks differ */
+    /**
+     * How far in the future it may be, as clocks differ
+     */
     private const CLOCK_SKEW = 3600;
 
-    /** According to structured fields (RFC 8941): a label, the list of what's covered and its parameters */
+    /**
+     * According to structured fields (RFC 8941): a label, the list of what's covered and its parameters
+     */
     private const INPUT_REGEX = '/([a-z*][a-z0-9_\-.*]*)=(\(((?:[^()"]|"[^"]*")*)\)((?:;[a-z*][a-z0-9_\-.*]*(?:=(?:"[^"]*"|[^;,\s"]+))?)*))/';
 
     private function __construct(
@@ -67,7 +71,7 @@ class IncomingSignature
     {
         $key = openssl_pkey_get_public($public_key);
         return $key !== false
-            && openssl_pkey_get_details($key)['type'] === \OPENSSL_KEYTYPE_RSA
+            && openssl_pkey_get_details($key)['type']                                      === \OPENSSL_KEYTYPE_RSA
             && openssl_verify($this->signed, $this->signature, $key, \OPENSSL_ALGO_SHA256) === 1;
     }
 
@@ -141,9 +145,9 @@ class IncomingSignature
         $lines = [];
         foreach ($covered as $name) {
             $lines[] = "{$name}: " . match ($name) {
-                '(request-target)' => mb_strtolower($request->getMethod()) . ' ' . $path,
+                '(request-target)'       => mb_strtolower($request->getMethod()) . ' ' . $path,
                 '(created)', '(expires)' => $data[trim($name, '()')] ?? throw new InvalidArgumentException("The signature covers {$name}, which is missing."),
-                default => self::header($request, $name),
+                default                  => self::header($request, $name),
             };
         }
         return new self($data['keyId'], implode("\n", $lines), base64_decode($data['signature']));
@@ -193,13 +197,13 @@ class IncomingSignature
                 throw new InvalidArgumentException("Unsupported signature component {$component}."); // Such as a part of the query
             }
             $lines[] = "{$component}: " . match ($name = $matches[1]) {
-                '@method'         => $request->getMethod(),
-                '@target-uri'     => $url,
-                '@authority'      => mb_strtolower($parts['host'] . (isset($parts['port']) ? ":{$parts['port']}" : '')),
-                '@scheme'         => $parts['scheme'],
+                '@method'                  => $request->getMethod(),
+                '@target-uri'              => $url,
+                '@authority'               => mb_strtolower($parts['host'] . (isset($parts['port']) ? ":{$parts['port']}" : '')),
+                '@scheme'                  => $parts['scheme'],
                 '@request-target', '@path' => $parts['path'],
-                '@query'          => '?',
-                default           => str_starts_with($name, '@') ? throw new InvalidArgumentException("Unsupported signature component {$component}.") : (self::header($request, $name) !== '' ? implode(', ', array_map('trim', $request->headers->all($name))) : ''),
+                '@query'                   => '?',
+                default                    => str_starts_with($name, '@') ? throw new InvalidArgumentException("Unsupported signature component {$component}.") : (self::header($request, $name) !== '' ? implode(', ', array_map('trim', $request->headers->all($name))) : ''),
             };
         }
         $lines[] = "\"@signature-params\": {$raw}";

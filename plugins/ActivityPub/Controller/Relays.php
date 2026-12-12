@@ -74,9 +74,9 @@ class Relays extends Controller
 
         $relays = [];
         foreach (DB::findBy(ActivitypubRelay::class, [], order_by: ['id' => 'ASC']) as $relay) {
-            $id       = $relay->getId();
-            $in_use   = \in_array($relay->getState(), [ActivitypubRelay::PENDING, ActivitypubRelay::ACCEPTED]);
-            $form     = Form::create([
+            $id     = $relay->getId();
+            $in_use = \in_array($relay->getState(), [ActivitypubRelay::PENDING, ActivitypubRelay::ACCEPTED]);
+            $form   = Form::create([
                 ["toggle_relay_{$id}", SubmitType::class, ['label' => $in_use ? _m('Disable') : _m('Enable')]],
                 ["remove_relay_{$id}", SubmitType::class, ['label' => _m('Remove'), 'attr' => ['class' => 'danger']]],
             ]);

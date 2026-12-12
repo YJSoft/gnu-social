@@ -61,13 +61,17 @@ use XRD\Element\Link as XRDLink;
  */
 class OAuth2 extends Plugin
 {
-    public const OAUTH_REQUEST_TOKEN_REL                     = 'http://apinamespace.org/oauth/request_token';
-    public const OAUTH_ACCESS_TOKEN_REL                      = 'http://apinamespace.org/oauth/access_token';
-    public const OAUTH_AUTHORIZE_REL                         = 'http://apinamespace.org/oauth/authorize';
-    /** Where the token that a request to the API was made with is */
+    public const OAUTH_REQUEST_TOKEN_REL = 'http://apinamespace.org/oauth/request_token';
+    public const OAUTH_ACCESS_TOKEN_REL  = 'http://apinamespace.org/oauth/access_token';
+    public const OAUTH_AUTHORIZE_REL     = 'http://apinamespace.org/oauth/authorize';
+    /**
+     * Where the token that a request to the API was made with is
+     */
     public const TOKEN_ATTRIBUTE = '_oauth2_token';
 
-    /** The applications of Mastodon expect them to be valid until they're revoked */
+    /**
+     * The applications of Mastodon expect them to be valid until they're revoked
+     */
     public const TOKEN_YEARS = 10;
 
     private static ?AuthorizationServer $authorization_server = null;
@@ -143,7 +147,7 @@ class OAuth2 extends Plugin
     {
         $token = DB::findOneBy(Entity\AccessToken::class, ['id' => $id], return_null: true);
         if (\is_null($token) || $token->getRevoked() || $token->getExpiry() < new DateTime()
-            || \is_null((new Repository\Client)->getClientEntity($token->getClientId()))) {
+                             || \is_null((new Repository\Client)->getClientEntity($token->getClientId()))) {
             return Event::next;
         }
         $request->attributes->set(self::TOKEN_ATTRIBUTE, $token);

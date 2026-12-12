@@ -30,7 +30,7 @@ class AuthorizedFetchTest extends GNUsocialTestCase
             $parts   = parse_url($url);
             $headers = [];
             foreach ($options['headers'] as $header) {
-                [$name, $value]                     = explode(': ', $header, 2);
+                [$name, $value]                = explode(': ', $header, 2);
                 $headers[mb_strtolower($name)] = $value;
             }
             $signed     = isset($headers['signature']);

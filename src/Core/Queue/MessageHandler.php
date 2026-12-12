@@ -27,6 +27,7 @@ namespace App\Core\Queue;
 
 use App\Core\Event;
 use App\Util\Formatting;
+
 class MessageHandler
 {
     /**

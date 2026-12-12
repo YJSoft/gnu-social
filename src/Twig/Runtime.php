@@ -53,7 +53,9 @@ use WeakMap;
 class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
 {
     private Request $request;
-    /** @var WeakMap<Request, array<int|string, mixed>> */
+    /**
+     * @var WeakMap<Request, array<int|string, mixed>>
+     */
     private WeakMap $main_blocks;
 
     public function __construct()
@@ -157,6 +159,7 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
      * @codeCoverageIgnore
      *
      * @param mixed ...$args
+     *
      * @return mixed[]
      */
     public function handleEvent(string $event, ...$args): array
@@ -213,7 +216,9 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
         return \in_array($query, $ids) ? 'open=""' : '';
     }
 
-    /** @var array<string, ?int> */
+    /**
+     * @var array<string, ?int>
+     */
     private array $badges = [];
 
     /**

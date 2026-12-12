@@ -36,11 +36,13 @@ use Exception;
  * @copyright 2010 StatusNet, Inc.
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class LrddMethodHostMeta extends LRDDMethod
+class LrddMethodHostMeta extends LrddMethod
 {
     /**
      * For RFC6415 and HTTP URIs, fetch the host-meta file
      * and look for LRDD templates
+     *
+     * @param mixed $uri
      */
     public function discover($uri)
     {

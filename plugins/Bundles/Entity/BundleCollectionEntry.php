@@ -84,13 +84,13 @@ class BundleCollectionEntry extends Entity
         return [
             'name'   => 'bundle_collection_entry',
             'fields' => [
-                'id'                 => ['type' => 'serial', 'not null' => true, 'description' => 'unique identifier'],
-                'note_id'            => ['type' => 'int', 'foreign key' => true, 'target' => 'Note.id', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'Foreign key to note table'],
+                'id'                   => ['type' => 'serial', 'not null' => true, 'description' => 'unique identifier'],
+                'note_id'              => ['type' => 'int', 'foreign key' => true, 'target' => 'Note.id', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'Foreign key to note table'],
                 'bundle_collection_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'BundleCollection.id', 'multiplicity' => 'many to one', 'not null' => true, 'description' => 'Foreign key to bundle_collection table, indicates what Bundle this note is a part of'],
             ],
             'primary key'  => ['id'],
             'foreign keys' => [
-                'note_id_to_id_fkey'            => ['note', ['note_id' => 'id']],
+                'note_id_to_id_fkey'              => ['note', ['note_id' => 'id']],
                 'bundle_collection_id_to_id_fkey' => ['bundle_collection', ['bundle_collection_id' => 'id']],
             ],
         ];

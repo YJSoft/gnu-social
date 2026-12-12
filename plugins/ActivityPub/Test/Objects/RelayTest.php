@@ -53,10 +53,14 @@ class RelayTest extends GNUsocialTestCase
     private object $bus;
     private mixed $old_client;
 
-    /** @var array<string, array|int|string> what other servers answer with */
+    /**
+     * @var array<string, array|int|string> what other servers answer with
+     */
     private array $remote = [];
 
-    /** @var array<array{string, string, array, ?string}> */
+    /**
+     * @var array<array{string, string, array, ?string}>
+     */
     private array $sent = [];
 
     protected function setUp(): void
@@ -358,9 +362,9 @@ class RelayTest extends GNUsocialTestCase
         $client = static::createClient();
         $client->disableReboot();
         $this->mock();
-        $uri                                = 'https://find4.test/users/carol';
-        $this->remote[$uri]                 = ['@context' => 'https://www.w3.org/ns/activitystreams', 'id' => $uri, 'type' => 'Person', 'preferredUsername' => 'carol', 'inbox' => 'https://find4.test/inbox', 'publicKey' => ['id' => "{$uri}#main-key", 'owner' => $uri, 'publicKeyPem' => openssl_pkey_get_details(openssl_pkey_new(['private_key_bits' => 2048]))['key']]];
-        $links                              = ['subject' => 'acct:carol@find4.test', 'links' => [['rel' => 'self', 'type' => 'application/activity+json', 'href' => $uri]]];
+        $uri                                                                                         = 'https://find4.test/users/carol';
+        $this->remote[$uri]                                                                          = ['@context' => 'https://www.w3.org/ns/activitystreams', 'id' => $uri, 'type' => 'Person', 'preferredUsername' => 'carol', 'inbox' => 'https://find4.test/inbox', 'publicKey' => ['id' => "{$uri}#main-key", 'owner' => $uri, 'publicKeyPem' => openssl_pkey_get_details(openssl_pkey_new(['private_key_bits' => 2048]))['key']]];
+        $links                                                                                       = ['subject' => 'acct:carol@find4.test', 'links' => [['rel' => 'self', 'type' => 'application/activity+json', 'href' => $uri]]];
         $this->remote['https://find4.test/.well-known/webfinger?resource=acct%3Acarol%40find4.test'] = $links;
         $this->note('https://find4.test/notes/1', $uri);
 

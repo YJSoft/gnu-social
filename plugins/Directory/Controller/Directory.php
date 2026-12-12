@@ -85,32 +85,30 @@ class Directory extends CircleController
         // -------- *** --------
 
         // -------- Query builder for selecting actors joined with another table, namely activity and group_inbox --------
-        $general_query_fn_fn = function (string $aggregate, string $order) use ($limit, $offset) {
-            return fn (string $table, string $join_field) => fn (int $actor_type) => DB::sql(
-                <<<EOQ
-                    select {select}
-                    from actor actr
-                    left join (
-                        select tbl.{$join_field}, {$aggregate} as aggr
-                        from {$table} tbl
-                        group by tbl.{$join_field}
-                    ) actor_activity on actr.id = actor_activity.{$join_field}
-                    where actr.type = :type
-                    order by case when actor_activity.aggr is null then 0 else 1 end {$order}, actor_activity.aggr {$order}, actr.id asc
-                    limit :limit offset :offset
-                    EOQ,
-                [
-                    'type'   => $actor_type,
-                    'limit'  => $limit + 1,
-                    'offset' => $offset,
-                ],
-                ['actr' => Actor::class],
-            );
-        };
+        $general_query_fn_fn = fn (string $aggregate, string $order) => fn (string $table, string $join_field) => fn (int $actor_type) => DB::sql(
+            <<<EOQ
+                select {select}
+                from actor actr
+                left join (
+                    select tbl.{$join_field}, {$aggregate} as aggr
+                    from {$table} tbl
+                    group by tbl.{$join_field}
+                ) actor_activity on actr.id = actor_activity.{$join_field}
+                where actr.type = :type
+                order by case when actor_activity.aggr is null then 0 else 1 end {$order}, actor_activity.aggr {$order}, actr.id asc
+                limit :limit offset :offset
+                EOQ,
+            [
+                'type'   => $actor_type,
+                'limit'  => $limit + 1,
+                'offset' => $offset,
+            ],
+            ['actr' => Actor::class],
+        );
         // -------- *** --------
 
         // -------- Start setting up the queries --------
-        $actor_query_fn = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit + 1, offset: $offset);
+        $actor_query_fn  = fn (int $actor_type) => DB::findBy(Actor::class, ['type' => $actor_type], order_by: $order_by, limit: $limit + 1, offset: $offset);
         $latest_query_fn = $general_query_fn_fn(aggregate: 'max(tbl.created)', order: $order_by_op);
         $count_query_fn  = $general_query_fn_fn(aggregate: 'count(*)', order: $order_by_op);
         // -------- *** --------

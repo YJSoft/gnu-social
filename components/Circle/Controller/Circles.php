@@ -23,20 +23,19 @@ declare(strict_types = 1);
 
 namespace Component\Circle\Controller;
 
+use App\Core\DB;
 use function App\Core\I18n\_m;
+use App\Core\Router;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
+use Component\Circle\Entity\ActorCircle;
 use Component\Circle\Entity\ActorCircleSubscription;
 use Component\Circle\Entity\ActorTag;
+
+use Component\Collection\Util\Controller\MetaCollectionController;
 use Component\Tag\Tag as CompTag;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-
-use App\Core\DB;
-use App\Core\Router;
-use App\Entity\Actor;
-use Component\Circle\Entity\ActorCircle;
-use Component\Collection\Util\Controller\MetaCollectionController;
 
 /**
  * @extends MetaCollectionController<ActorCircle>

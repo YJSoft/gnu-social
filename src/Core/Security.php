@@ -36,8 +36,8 @@ use App\Entity\LocalUser;
 use App\Util\Formatting;
 use BadMethodCallException;
 use Functional as F;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Bundle\SecurityBundle\Security as SymfonySecurity;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 

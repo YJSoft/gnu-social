@@ -53,7 +53,7 @@ class Oomox extends Plugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('oomox_css', 'plugins/oomox/colours', [Controller\Oomox::class, 'oomoxCSS']);
+        $r->connect('oomox_css', 'plugins/oomox/colours', [C\Oomox::class, 'oomoxCSS']);
         return Event::next;
     }
 
@@ -62,6 +62,7 @@ class Oomox extends Plugin
      * Used in 'person/settings.html.twig'
      *
      * @param SettingsTabsType $tabs
+     *
      * @throws \App\Util\Exception\NoLoggedInUser
      * @throws RedirectException
      * @throws ServerException

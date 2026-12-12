@@ -50,12 +50,12 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Validator\Exception\ValidatorException;
 use Throwable;
@@ -190,7 +190,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         unset($this->vars['_headers'], $response['_headers']);
 
         $redirect = $this->vars['_redirect'] ?? false;
-        $status   = $this->vars['_status'] ?? null;
+        $status   = $this->vars['_status']   ?? null;
         unset($this->vars['_status'], $response['_status']);
 
         $controller = $this->vars['controller'];
@@ -309,7 +309,7 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             Log::critical('Uncaught exception: ' . $except->getMessage(), ['exception' => $except]);
         }
 
-        $vars   = ['status_code' => $status, 'status_text' => Response::$statusTexts[$status] ?? 'Error', 'message' => $message];
+        $vars = ['status_code' => $status, 'status_text' => Response::$statusTexts[$status] ?? 'Error', 'message' => $message];
         try {
             if (!\is_null($actor = Common::actor())) {
                 $vars['current_actor'] = $actor;

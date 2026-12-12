@@ -43,7 +43,7 @@ class WebHooks extends Controller
     {
         $user  = Common::ensureLoggedIn();
         $hooks = F\reindex(DB::findBy(E\WebHook::class, ['actor_id' => $user->getId()]), fn (E\WebHook $wh) => $wh->getEvent());
-        $form = Form::create([
+        $form  = Form::create([
             ['notifications', TextType::class, ['required' => false, 'label' => _m('Trigger this hook when I recieve a notification'), 'data' => ($hooks['notifications'] ?? null)?->getTarget()]],
             ['subscriptions', TextType::class, ['required' => false, 'label' => _m('Trigger this hook when someone subscribes to me'), 'data' => ($hooks['subscriptions'] ?? null)?->getTarget()]],
             ['save_webhooks', SubmitType::class, ['label' => _m('Submit')]],

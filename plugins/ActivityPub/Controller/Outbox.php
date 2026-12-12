@@ -33,13 +33,13 @@ declare(strict_types = 1);
 namespace Plugin\ActivityPub\Controller;
 
 use App\Core\DB;
-use App\Util\Common;
-
 use function App\Core\I18n\_m;
+
 use App\Core\Log;
 use App\Core\Router;
 use App\Entity\Activity;
 use App\Entity\Actor;
+use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Component\Notification\Entity\Notification;
 use Plugin\ActivityPub\Util\OrderedCollectionController;
@@ -81,7 +81,7 @@ class Outbox extends OrderedCollectionController
         $this->has_more = \count($activities) > $per_page;
 
         foreach (\array_slice($activities, 0, $per_page) as $act) {
-            $this->ordered_items[] = Router::url('activity_view', ['activity_id' => $act->getPublicId()], ROUTER::ABSOLUTE_URL);
+            $this->ordered_items[] = Router::url('activity_view', ['activity_id' => $act->getPublicId()], Router::ABSOLUTE_URL);
         }
 
         $this->route      = 'activitypub_actor_outbox';

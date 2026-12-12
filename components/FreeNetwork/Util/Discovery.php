@@ -104,7 +104,7 @@ class Discovery
         // Normalize the incoming $id to make sure we have an uri
         $uri = self::normalize($id);
 
-        Log::debug(sprintf('Performing discovery for "%s" (normalized "%s")', $id, $uri));
+        Log::debug(\sprintf('Performing discovery for "%s" (normalized "%s")', $id, $uri));
 
         foreach ($this->methods as $class) {
             try {
@@ -151,17 +151,17 @@ class Discovery
                 return $xrd;
             } catch (ClientException $e) {
                 if ($e->getCode() === 403) {
-                    Log::info(sprintf('%s: Aborting discovery on URL %s: %s', $class, $uri, $e->getMessage()));
+                    Log::info(\sprintf('%s: Aborting discovery on URL %s: %s', $class, $uri, $e->getMessage()));
                     break;
                 }
             } catch (Exception $e) {
-                Log::info(sprintf('%s: Failed for %s: %s', $class, $uri, $e->getMessage()));
+                Log::info(\sprintf('%s: Failed for %s: %s', $class, $uri, $e->getMessage()));
                 continue;
             }
         }
 
         // TRANS: Exception. %s is an ID.
-        throw new Exception(sprintf(_m('Unable to find services for %s.'), $id));
+        throw new Exception(\sprintf(_m('Unable to find services for %s.'), $id));
     }
 
     /**
@@ -197,7 +197,7 @@ class Discovery
         // If we don't have a scheme, but the path implies user@host,
         // though this is far from a perfect matching procedure...
         if (!isset($parts['scheme']) && isset($parts['path'])
-            && preg_match('/[\w@\w]/u', $parts['path'])) {
+                                     && preg_match('/[\w@\w]/u', $parts['path'])) {
             return 'acct:' . $uri;
         }
 

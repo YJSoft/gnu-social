@@ -72,8 +72,8 @@ class TreeNotes extends Plugin
                 $notes         = array_filter($notes, fn (Note $n) => !\in_array($n, $children));
 
                 $tree[] = [
-                    'note'      => $note,
-                    'replies'   => array_map(
+                    'note'    => $note,
+                    'replies' => array_map(
                         fn ($n) => [
                             'note'          => $n,
                             'replies'       => [], // We want only one depth level

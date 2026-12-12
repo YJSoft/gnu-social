@@ -21,6 +21,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util;
 
+use App\Test\AssertThrows;
 use App\Util\Common;
 use App\Util\Exception\NicknameEmptyException;
 use App\Util\Exception\NicknameInvalidException;
@@ -29,7 +30,6 @@ use App\Util\Exception\NicknameTakenException;
 use App\Util\Exception\NicknameTooLongException;
 use App\Util\GNUsocialTestCase;
 use App\Util\Nickname;
-use App\Test\AssertThrows;
 
 class NicknameTest extends GNUsocialTestCase
 {

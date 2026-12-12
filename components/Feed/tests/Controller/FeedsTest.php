@@ -28,10 +28,10 @@ use App\Core\Router;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\GNUsocialTestCase;
 use Component\Feed\Controller\Feeds;
 use Component\Posting\Posting;
-use App\Test\AssertThrows;
 
 class FeedsTest extends GNUsocialTestCase
 {

@@ -26,9 +26,9 @@ namespace Component\Person\tests\Controller;
 use App\Core\DB;
 use App\Core\Router;
 use App\Entity\LocalUser;
-use Component\Notification\Entity\UserNotificationPrefs;
-use App\Util\GNUsocialTestCase;
 use App\Test\AssertThrows;
+use App\Util\GNUsocialTestCase;
+use Component\Notification\Entity\UserNotificationPrefs;
 
 class PersonSettingsTest extends GNUsocialTestCase
 {
@@ -58,7 +58,7 @@ class PersonSettingsTest extends GNUsocialTestCase
         static::assertSame('https://gnu.org', $actor->getHomepage());
         static::assertSame('I was born at a very young age', $actor->getBio());
         static::assertSame('right here', $actor->getLocation());
-//        static::assertSame('908555842', $changed_user->getPhoneNumber()->getNationalNumber());
+        //        static::assertSame('908555842', $changed_user->getPhoneNumber()->getNationalNumber());
     }
 
     public function testEmail()

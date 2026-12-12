@@ -43,26 +43,26 @@ class RelatedTags extends Plugin
         $tags = !\is_null($tags) ? explode(',', $tags) : [$request->attributes->get('tag')];
 
         switch ($request->attributes->get('_route')) {
-        case 'single_note_tag':
-            // fall-through
-        case 'multi_note_tags':
-            $related = Cache::getList(
-                //"related-note-tags-{$language_id}-" . implode('-', $tags),
-                'related-note-tags-' . implode('-', $tags),
-                fn () => DB::sql(
-                    <<<'EOQ'
-                        select distinct on (nt.canonical) canonical, nt.tag, nt.note_id, nt.canonical, nt.use_canonical, nt.created
-                        from note_tag nt
-                        where nt.note_id in (select n.id from note n join note_tag nt on n.id = nt.note_id where nt.tag in (:tags))
-                              and not nt.tag in (:tags)
-                        limit 5
-                        EOQ,
-                    ['tags' => $tags],
-                    entities: ['nt' => NoteTag::class],
-                ),
-            );
-            $pinned[] = ['template' => 'related_tags/note_tags.html.twig', 'vars' => $related];
-            break;
+            case 'single_note_tag':
+                // fall-through
+            case 'multi_note_tags':
+                $related = Cache::getList(
+                    //"related-note-tags-{$language_id}-" . implode('-', $tags),
+                    'related-note-tags-' . implode('-', $tags),
+                    fn () => DB::sql(
+                        <<<'EOQ'
+                            select distinct on (nt.canonical) canonical, nt.tag, nt.note_id, nt.canonical, nt.use_canonical, nt.created
+                            from note_tag nt
+                            where nt.note_id in (select n.id from note n join note_tag nt on n.id = nt.note_id where nt.tag in (:tags))
+                                  and not nt.tag in (:tags)
+                            limit 5
+                            EOQ,
+                        ['tags' => $tags],
+                        entities: ['nt' => NoteTag::class],
+                    ),
+                );
+                $pinned[] = ['template' => 'related_tags/note_tags.html.twig', 'vars' => $related];
+                break;
         }
         return Event::next;
     }

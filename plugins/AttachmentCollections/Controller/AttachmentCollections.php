@@ -23,17 +23,17 @@ declare(strict_types = 1);
 
 namespace Plugin\AttachmentCollections\Controller;
 
+use App\Core\DB;
+use function App\Core\I18n\_m;
+use App\Core\Router;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
-use function App\Core\I18n\_m;
-use Component\Attachment\Entity\Attachment;
-use Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry;
 
-use App\Core\DB;
-use App\Core\Router;
+use Component\Attachment\Entity\Attachment;
 use Component\Collection\Util\Controller\MetaCollectionController;
 use Plugin\AttachmentCollections\Entity\AttachmentCollection;
+use Plugin\AttachmentCollections\Entity\AttachmentCollectionEntry;
 
 /**
  * @extends MetaCollectionController<AttachmentCollection>

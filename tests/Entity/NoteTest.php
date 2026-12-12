@@ -25,9 +25,9 @@ use App\Core\DB;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
 use App\Entity\Note;
+use App\Test\AssertThrows;
 use App\Util\GNUsocialTestCase;
 use Functional as F;
-use App\Test\AssertThrows;
 
 class NoteTest extends GNUsocialTestCase
 {

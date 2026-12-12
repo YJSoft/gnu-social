@@ -1,5 +1,7 @@
 #!/usr/bin/env php
 <?php
+
+declare(strict_types = 1);
 /*
  * StatusNet - a distributed open-source microblogging tool
  * Copyright (C) 2008, 2009, StatusNet, Inc.

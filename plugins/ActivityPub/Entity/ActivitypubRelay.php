@@ -44,9 +44,9 @@ class ActivitypubRelay extends Entity
     // @codeCoverageIgnoreStart
     private int $id;
     private string $inbox_url;
-    private string $state = self::IDLE;
+    private string $state       = self::IDLE;
     private ?string $follow_uri = null;
-    private ?int $actor_id = null;
+    private ?int $actor_id      = null;
     private DateTimeInterface $created;
     private DateTimeInterface $modified;
 
@@ -130,10 +130,14 @@ class ActivitypubRelay extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    /** Not in use */
+    /**
+     * Not in use
+     */
     public const IDLE = 'idle';
 
-    /** Asked, but it didn't answer yet */
+    /**
+     * Asked, but it didn't answer yet
+     */
     public const PENDING = 'pending';
 
     public const ACCEPTED = 'accepted';

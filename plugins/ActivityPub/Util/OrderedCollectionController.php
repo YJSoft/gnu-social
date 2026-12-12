@@ -65,7 +65,7 @@ abstract class OrderedCollectionController extends GSOrderedCollection
         if (is_subclass_of($vars['controller'][0], FeedController::class)) {
             $notes = [];
             foreach ($vars['notes'] as $note_replies) {
-                $note    = $note_replies['note'];
+                $note = $note_replies['note'];
                 // The one of old notes has a number, see Note::idFromPublic
                 $notes[] = ($note->getIsLocal() ? $note->getUrl() : null) ?? Router::url('note_view', ['note_id' => $note->getUuid()], type: Router::ABSOLUTE_URL);
             }

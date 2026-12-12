@@ -23,8 +23,8 @@ declare(strict_types = 1);
 
 namespace App\Test\Core;
 
-use App\Util\GNUsocialTestCase;
 use App\Test\AssertThrows;
+use App\Util\GNUsocialTestCase;
 
 class ControllerTest extends GNUsocialTestCase
 {

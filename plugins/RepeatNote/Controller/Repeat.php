@@ -27,6 +27,7 @@ use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Form;
+use function App\Core\I18n\_m;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
@@ -36,7 +37,6 @@ use App\Util\Exception\NoLoggedInUser;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use Component\Notification\Entity\Attention;
-use function App\Core\I18n\_m;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -77,7 +77,7 @@ class Repeat extends Controller
             if (\is_null($activity)) {
                 throw new ClientException(_m('Note already repeated!'));
             }
-            $actor    = Actor::getById($actor_id);
+            $actor = Actor::getById($actor_id);
             foreach ($actor->getSubscribers() as $subscriber) {
                 $target_id = $subscriber->getId();
                 Attention::ensure(Activity::schemaName(), $activity->getId(), $target_id);

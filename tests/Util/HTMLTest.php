@@ -21,8 +21,8 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util;
 
-use App\Util\HTML;
 use App\Test\AssertThrows;
+use App\Util\HTML;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use TypeError;
 
@@ -51,8 +51,8 @@ class HTMLTest extends WebTestCase
         static::bootKernel();
         foreach ([
             '<p>a <b>b</b><br><span class="x" onclick="alert(1)">c</span></p>'                  => '<p>a <b>b</b><br /><span>c</span></p>',
-            '<a href="https://example.org/?a=b" title="t" rel="me" onclick="x()">한글</a>'       => '<a href="https://example.org/?a&#61;b" title="t">한글</a>',
-            '<a href="https://example.org/한글">a</a>'                                           => '<a href="https://example.org/한글">a</a>',
+            '<a href="https://example.org/?a=b" title="t" rel="me" onclick="x()">한글</a>'      => '<a href="https://example.org/?a&#61;b" title="t">한글</a>',
+            '<a href="https://example.org/한글">a</a>'                                          => '<a href="https://example.org/한글">a</a>',
             '<a href="javascript:alert(1)">a</a>'                                               => '<a>a</a>',
             '<a href="/settings">a</a>'                                                         => '<a>a</a>',
             'a<script>alert(1)</script><style>b{}</style><iframe src="https://a.b">c</iframe>d' => 'ad',

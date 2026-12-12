@@ -45,9 +45,9 @@ class Avatar extends Component
 
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('avatar_actor', '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/avatar/{size<full|big|medium|small>?medium}', [Controller\Avatar::class, 'avatar_view']);
-        $r->connect('avatar_default', '/avatar/default/{size<full|big|medium|small>?medium}', [Controller\Avatar::class, 'default_avatar_view']);
-        $r->connect('avatar_settings', '/settings/avatar', [Controller\Avatar::class, 'settings_avatar']);
+        $r->connect('avatar_actor', '/actor/{actor_id<' . Actor::PUBLIC_ID_REGEX . '>}/avatar/{size<full|big|medium|small>?medium}', [C\Avatar::class, 'avatar_view']);
+        $r->connect('avatar_default', '/avatar/default/{size<full|big|medium|small>?medium}', [C\Avatar::class, 'default_avatar_view']);
+        $r->connect('avatar_settings', '/settings/avatar', [C\Avatar::class, 'settings_avatar']);
         return Event::next;
     }
 
@@ -94,13 +94,11 @@ class Avatar extends Component
             $actor_id,
             Cache::get(
                 "avatar-{$actor_id}",
-                function () use ($actor_id) {
-                    return DB::dql(
-                        'select a from Component\Avatar\Entity\Avatar a '
+                fn () => DB::dql(
+                    'select a from Component\Avatar\Entity\Avatar a '
                         . 'where a.actor_id = :actor_id',
-                        ['actor_id' => $actor_id],
-                    );
-                },
+                    ['actor_id' => $actor_id],
+                ),
             ),
         );
     }
@@ -139,15 +137,13 @@ class Avatar extends Component
     {
         $res = Cache::get(
             "avatar-file-info-{$actor_id}-{$size}",
-            function () use ($actor_id) {
-                return DB::dql(
-                    'select f.id, f.filename, a.title, f.mimetype '
+            fn () => DB::dql(
+                'select f.id, f.filename, a.title, f.mimetype '
                     . 'from Component\Attachment\Entity\Attachment f '
                     . 'join Component\Avatar\Entity\Avatar a with f.id = a.attachment_id '
                     . 'where a.actor_id = :actor_id',
-                    ['actor_id' => $actor_id],
-                );
-            },
+                ['actor_id' => $actor_id],
+            ),
         );
         if ($res === []) { // Avatar not found
             $filepath = INSTALLDIR . '/public/assets/default-avatar.svg';

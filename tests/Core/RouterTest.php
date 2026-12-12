@@ -24,8 +24,8 @@ declare(strict_types = 1);
 namespace App\Test\Core;
 
 use App\Core\DB;
-use App\Entity\Note;
 use App\Core\Router;
+use App\Entity\Note;
 use App\Util\Common;
 use App\Util\GNUsocialTestCase;
 use ReflectionClass;

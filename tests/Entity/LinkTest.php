@@ -21,11 +21,11 @@ declare(strict_types = 1);
 
 namespace App\Tests\Entity;
 
+use App\Test\AssertThrows;
 use App\Util\Common;
 use App\Util\GNUsocialTestCase;
 use Component\Link\Entity\Link;
 use InvalidArgumentException;
-use App\Test\AssertThrows;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 class LinkTest extends GNUsocialTestCase

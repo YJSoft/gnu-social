@@ -86,7 +86,7 @@ class ExtensionTest extends GNUsocialTestCase
 
     public function testIsCurrentRouteActive()
     {
-        $req = new Request(attributes: ['_route' => 'current_route']);
+        $req     = new Request(attributes: ['_route' => 'current_route']);
         $runtime = new Runtime;
         $runtime->setRequest($req);
 

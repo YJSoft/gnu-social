@@ -39,15 +39,15 @@ if (isset($_ENV['APP_DEBUG'])) {
 
 ini_set('memory_limit', '1G');
 
-$APP_KERNEL = new \App\Kernel($env, (bool) $debug);
+$APP_KERNEL = new App\Kernel($env, (bool) $debug);
 $APP_KERNEL->boot();
 
 $container = $APP_KERNEL->getContainer()->get('test.service_container');
 
-$doctrine      = $container->get(ManagerRegistry::class);
-$connection    = $doctrine->getConnection();
-$params        = $connection->getParams();
-$name          = $params['dbname'];
+$doctrine   = $container->get(ManagerRegistry::class);
+$connection = $doctrine->getConnection();
+$params     = $connection->getParams();
+$name       = $params['dbname'];
 // The database may not exist yet, so connect to the default one
 unset($params['dbname'], $params['path'], $params['url']);
 $tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);

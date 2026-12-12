@@ -45,7 +45,9 @@ use Plugin\MastodonApi\Controller\Timelines;
  */
 class MastodonApi extends Plugin
 {
-    /** For what can be used without being logged in */
+    /**
+     * For what can be used without being logged in
+     */
     public const ANYONE = null;
 
     private const ID = '{id<\d{1,20}>}';
@@ -109,17 +111,19 @@ class MastodonApi extends Plugin
         ['POST', 'v1/markers', [Notifications::class, 'saveMarkers'], 'write:statuses'],
     ];
 
-    /** Applications ask for these by themselves, and there's never anything in them */
+    /**
+     * Applications ask for these by themselves, and there's never anything in them
+     */
     private const EMPTY = [
-        self::ANYONE         => ['v1/custom_emojis', 'v1/instance/rules', 'v1/instance/peers', 'v1/trends', 'v1/trends/tags', 'v1/trends/statuses', 'v1/trends/links', 'v1/directory', 'v1/accounts/' . self::ID . '/featured_tags', 'v1/instance/translation_languages'],
-        'read:accounts'      => ['v1/announcements', 'v1/endorsements', 'v1/suggestions', 'v2/suggestions', 'v1/accounts/familiar_followers', 'v1/accounts/' . self::ID . '/lists', 'v1/featured_tags', 'v1/profile/featured_tags'],
-        'read:statuses'      => ['v1/scheduled_statuses', 'v1/conversations'],
-        'read:bookmarks'     => ['v1/bookmarks'],
-        'read:filters'       => ['v1/filters', 'v2/filters'],
-        'read:lists'         => ['v1/lists'],
-        'read:blocks'        => ['v1/blocks', 'v1/domain_blocks'],
-        'read:mutes'         => ['v1/mutes'],
-        'read:follows'       => ['v1/follow_requests', 'v1/followed_tags'],
+        self::ANYONE     => ['v1/custom_emojis', 'v1/instance/rules', 'v1/instance/peers', 'v1/trends', 'v1/trends/tags', 'v1/trends/statuses', 'v1/trends/links', 'v1/directory', 'v1/accounts/' . self::ID . '/featured_tags', 'v1/instance/translation_languages'],
+        'read:accounts'  => ['v1/announcements', 'v1/endorsements', 'v1/suggestions', 'v2/suggestions', 'v1/accounts/familiar_followers', 'v1/accounts/' . self::ID . '/lists', 'v1/featured_tags', 'v1/profile/featured_tags'],
+        'read:statuses'  => ['v1/scheduled_statuses', 'v1/conversations'],
+        'read:bookmarks' => ['v1/bookmarks'],
+        'read:filters'   => ['v1/filters', 'v2/filters'],
+        'read:lists'     => ['v1/lists'],
+        'read:blocks'    => ['v1/blocks', 'v1/domain_blocks'],
+        'read:mutes'     => ['v1/mutes'],
+        'read:follows'   => ['v1/follow_requests', 'v1/followed_tags'],
     ];
 
     public function onAddRoute(Router $r): EventResult

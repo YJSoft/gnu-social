@@ -43,10 +43,14 @@ class Api extends Controller
     private const DEFAULT_LIMIT = 20;
     private const MAX_LIMIT     = 40;
 
-    /** @var array<string, mixed> */
+    /**
+     * @var array<string, mixed>
+     */
     private array $args = [];
 
-    /** @var array<string, array<string, string>> relation to parameters */
+    /**
+     * @var array<string, array<string, string>> relation to parameters
+     */
     private array $links = [];
 
     public function handle(Request $request): JsonResponse
@@ -142,7 +146,7 @@ class Api extends Controller
      */
     public function find(string $class, string $name = 'id'): object
     {
-        $id = $this->text($name) ?? '';
+        $id = $this->text($name)                                                       ?? '';
         return (ctype_digit($id) && \strlen($id) <= 19 ? Id::find($class, $id) : null) ?? throw ApiException::notFound();
     }
 

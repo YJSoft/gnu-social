@@ -71,14 +71,14 @@ class Activity extends Model
      * Create an Entity from an ActivityStreams 2.0 JSON string
      * This will persist new GSActivities, GSObjects, and APActivity
      *
-     * @return null|ActivitypubActivity null if there's nothing to do for this type, such as when a follow of ours is accepted
-     *
      * @throws ClientExceptionInterface
      * @throws NoSuchActorException
      * @throws NotImplementedException
      * @throws RedirectionExceptionInterface
      * @throws ServerExceptionInterface
      * @throws TransportExceptionInterface
+     *
+     * @return null|ActivitypubActivity null if there's nothing to do for this type, such as when a follow of ours is accepted
      */
     public static function fromJson(string|AbstractObject $json, array $options = []): ?ActivitypubActivity
     {
@@ -131,7 +131,7 @@ class Activity extends Model
             throw new ClientException('This note is not available to this actor.', 403);
         }
 
-        if (($type_object instanceof Type\AbstractObject)) { // It's a new object apparently
+        if (($type_object instanceof AbstractObject)) { // It's a new object apparently
             if (Event::handle('NewActivityPubActivity', [$actor, $type_activity, $type_object, &$ap_act]) !== Event::stop) {
                 return self::handle_core_activity($actor, $type_activity, $type_object, $ap_act);
             }
@@ -250,8 +250,8 @@ class Activity extends Model
 
         // Get object or Tombstone
         try {
-            $child          = $object->getObject(); // Throws NotFoundException
-            $prefer_embed   = ['Create', 'Undo'];
+            $child        = $object->getObject(); // Throws NotFoundException
+            $prefer_embed = ['Create', 'Undo'];
             if (\in_array($attr['type'], $prefer_embed)) {
                 $attr['object']   = self::jsonToType(Model::toJson($child));
                 $attr['@context'] = $attr['object']->get('@context');

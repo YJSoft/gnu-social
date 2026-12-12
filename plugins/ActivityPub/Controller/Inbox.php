@@ -121,8 +121,8 @@ class Inbox extends Controller
         // Servers tell everyone when someone leaves. There's nothing to do if we never knew them, and their key is gone
         $object     = $type->get('object');
         $object_uri = $object instanceof AbstractObject ? $object->get('id') : $object;
-        if ($type->get('type') === 'Delete' && $object_uri === $actor_uri
-            && DB::count(ActivitypubActor::class, ['uri' => $actor_uri]) === 0) {
+        if ($type->get('type')                                           === 'Delete' && $object_uri === $actor_uri
+                                                                                      && DB::count(ActivitypubActor::class, ['uri' => $actor_uri]) === 0) {
             return new TypeResponse($type, status: 202);
         }
 
@@ -193,9 +193,9 @@ class Inbox extends Controller
      *
      * @param AbstractObject $type
      *
-     * @return Actor|null The discovered actor, if found. null otherwise.
-     *
      * @throws Exception
+     *
+     * @return null|Actor The discovered actor, if found. null otherwise.
      */
     private function deriveActivityTo(AbstractObject $type): Actor|null
     {
@@ -221,7 +221,7 @@ class Inbox extends Controller
                 if (!\is_null($actor)) {
                     return $actor;
                 }
-            } else if ($object instanceof AbstractObject) {
+            } elseif ($object instanceof AbstractObject) {
                 // if the inner object is also a Type, repeat the process
                 return $this->deriveActivityTo($object);
             }
@@ -235,7 +235,7 @@ class Inbox extends Controller
      *
      * @param string $uri
      *
-     * @return Actor|null
+     * @return null|Actor
      */
     private static function uriToMaybeLocalActor(string $uri): Actor|null
     {

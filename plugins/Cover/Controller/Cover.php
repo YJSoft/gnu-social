@@ -65,7 +65,7 @@ class Cover
 
         $form = Form::create([
             ['cover', FileType::class, ['label' => _m('Cover'), 'help' => _m('You can upload your personal cover. The maximum file size is 2MB.'), 'required' => false,
-                'constraints' => [new F(maxSize: '2048k', mimeTypes: ['image/gif', 'image/png', 'image/jpeg', 'image/bmp', 'image/webp'], mimeTypesMessage: _m('Please upload a valid image'))]]],
+                'constraints'                   => [new F(maxSize: '2048k', mimeTypes: ['image/gif', 'image/png', 'image/jpeg', 'image/bmp', 'image/webp'], mimeTypesMessage: _m('Please upload a valid image'))]]],
             ['save_cover', SubmitType::class, ['label' => _m('Submit')]],
         ]);
 

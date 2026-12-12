@@ -21,8 +21,8 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util\Form;
 
-use App\Util\Form\ArrayTransformer;
 use App\Test\AssertThrows;
+use App\Util\Form\ArrayTransformer;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Form\Exception\TransformationFailedException;
 

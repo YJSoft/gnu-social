@@ -219,7 +219,7 @@ class Attachment extends Entity
                     // @codeCoverageIgnoreStart
                     Log::error("Failed deleting file for attachment with id={$this->getId()} at {$filepath}.");
                     return false;
-                // @codeCoverageIgnoreEnd
+                    // @codeCoverageIgnoreEnd
                 } else {
                     $this->setFilename(null);
                     $this->setSize(null);

@@ -23,8 +23,8 @@ declare(strict_types = 1);
 
 namespace Component\Circle\Controller;
 
-use function App\Core\I18n\_m;
 use App\Core\DB;
+use function App\Core\I18n\_m;
 use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\ClientException;

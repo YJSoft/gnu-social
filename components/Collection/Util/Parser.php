@@ -56,7 +56,9 @@ class Parser
             )
         /xu';
 
-    /** @var array<array{string, string}> type and value */
+    /**
+     * @var array<array{string, string}> type and value
+     */
     private array $tokens = [];
     private int $position = 0;
 

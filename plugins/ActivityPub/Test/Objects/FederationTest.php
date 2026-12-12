@@ -115,7 +115,7 @@ class FederationTest extends GNUsocialTestCase
             return json_decode($client->getResponse()->getContent(), true);
         };
         $total = DB::count(Activity::class, ['actor_id' => $id]);
-        $root  = $get("/actor/" . self::author()->getUuid() . "/outbox.json");
+        $root  = $get('/actor/' . self::author()->getUuid() . '/outbox.json');
         static::assertSame(['OrderedCollection', $total], [$root['type'], $root['totalItems']]);
         $items = [];
         for ($next = $root['first'], $prev = null; !\is_null($next); $next = $page['next'] ?? null) {

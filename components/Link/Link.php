@@ -23,20 +23,20 @@ declare(strict_types = 1);
 
 namespace Component\Link;
 
-use App\Core\Router;
-use Functional as F;
-use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
-
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\Modules\Component;
+
+use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
 use App\Util\HTML;
 use Component\Link\Entity\NoteToLink;
 use EventResult;
+use Functional as F;
 use InvalidArgumentException;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 
 class Link extends Component
 {
@@ -223,7 +223,7 @@ class Link extends Component
      * Intermediate callback for `replaceURLs()`, which helps resolve some
      * ambiguous link forms before passing on to the final callback.
      *
-     * @param string[] $matches
+     * @param string[]                        $matches
      * @param callable(string $text):  string $callback: return replacement text
      */
     private function callbackHelper(array $matches, callable $callback): string

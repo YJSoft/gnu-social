@@ -22,7 +22,7 @@ class ClassFromTableNameDynamicStaticMethodReturnTypeExtension implements Dynami
 
     public function getClass(): string
     {
-        return \App\Core\DB::class;
+        return DB::class;
     }
 
     public function isStaticMethodSupported(MethodReflection $methodReflection): bool

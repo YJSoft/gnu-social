@@ -34,13 +34,15 @@ use XRD\Element\Link as XRDLink;
  * @copyright 2010 StatusNet, Inc.
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class LrddMethodLinkHtml extends LRDDMethod
+class LrddMethodLinkHtml extends LrddMethod
 {
     /**
      * For HTTP IDs, fetch the URL and look for <link> elements
      * in the HTML response.
      *
      * @todo fail out of WebFinger URIs faster
+     *
+     * @param mixed $uri
      */
     public function discover($uri)
     {
@@ -76,21 +78,21 @@ class LrddMethodLinkHtml extends LRDDMethod
             $link_rel  = null;
             $link_type = null;
 
-            preg_match('/\srel=(("|\')([^\\2]*?)\\2|[^"\'\s]+)/i', $link_html, $rel_matches);
+            preg_match('/\srel=(("|\')([^\2]*?)\2|[^"\'\s]+)/i', $link_html, $rel_matches);
             if (\count($rel_matches) > 3) {
                 $link_rel = $rel_matches[3];
             } elseif (\count($rel_matches) > 1) {
                 $link_rel = $rel_matches[1];
             }
 
-            preg_match('/\shref=(("|\')([^\\2]*?)\\2|[^"\'\s]+)/i', $link_html, $href_matches);
+            preg_match('/\shref=(("|\')([^\2]*?)\2|[^"\'\s]+)/i', $link_html, $href_matches);
             if (\count($href_matches) > 3) {
                 $link_uri = $href_matches[3];
             } elseif (\count($href_matches) > 1) {
                 $link_uri = $href_matches[1];
             }
 
-            preg_match('/\stype=(("|\')([^\\2]*?)\\2|[^"\'\s]+)/i', $link_html, $type_matches);
+            preg_match('/\stype=(("|\')([^\2]*?)\2|[^"\'\s]+)/i', $link_html, $type_matches);
             if (\count($type_matches) > 3) {
                 $link_type = $type_matches[3];
             } elseif (\count($type_matches) > 1) {

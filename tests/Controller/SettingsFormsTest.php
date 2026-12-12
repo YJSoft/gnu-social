@@ -9,11 +9,11 @@ use App\Core\HTTPClient;
 use App\Entity\LocalUser;
 use App\Util\GNUsocialTestCase;
 use Component\Avatar\Entity\Avatar;
+use Component\Posting\Posting;
 use Component\Tag\Entity\NoteTagBlock;
 use Plugin\Cover\Entity\Cover;
 use Plugin\Oomox\Entity\Oomox;
 use Plugin\Pinboard\Entity\Token;
-use Component\Posting\Posting;
 use Plugin\WebHooks\Entity\WebHook;
 use Plugin\WebHooks\WebHooks;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -45,7 +45,7 @@ class SettingsFormsTest extends GNUsocialTestCase
         $url     = "/person/{$this->user->getActor()->getPublicId()}/settings";
         $crawler = $this->client->request('GET', $url);
         static::assertResponseIsSuccessful();
-        $form = $crawler->filter("button[name$='{$button}']")->form($values);
+        $form                               = $crawler->filter("button[name$='{$button}']")->form($values);
         $form[$form->getName() . '[_next]'] = $url; // The request it's taken from can be one of another test
         $this->client->submit($form);
         if ($this->client->getResponse()->isRedirect()) {
@@ -149,10 +149,10 @@ class SettingsFormsTest extends GNUsocialTestCase
             $requests[] = [$method, $url, json_decode($options['body'], true)];
             return new MockResponse('');
         }));
-        $actor                = $this->user->getActor();
-        [$activity]           = Posting::storeLocalNote($actor, 'hook', 'text/plain', locale: 'en');
-        $hooks                = new WebHooks();
-        $enqueued             = [
+        $actor      = $this->user->getActor();
+        [$activity] = Posting::storeLocalNote($actor, 'hook', 'text/plain', locale: 'en');
+        $hooks      = new WebHooks();
+        $enqueued   = [
             ['notifications', ['sender' => $actor, 'activity' => $activity, 'effective_targets' => [$actor], 'reason' => 'a reason']],
             ['subscriptions', ['subscriber' => $actor, 'activity' => $activity, 'target' => $actor, 'reason' => 'a reason']],
         ];

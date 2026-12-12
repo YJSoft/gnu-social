@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace Plugin\Embed\tests;
 
-use App\Entity\Note;
 use App\Core\DB;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
+use App\Entity\Note;
 use App\Util\GNUsocialTestCase;
 use Component\Posting\Posting;
 
@@ -37,12 +37,12 @@ class OEmbedTest extends GNUsocialTestCase
         static::assertStringContainsString('public &lt;note&gt;', (string) $xml->html);
 
         foreach ([
-            "http://localhost/object/note/{$secret}"  => 401,
-            'http://localhost/object/note/9999999'    => 404,
-            'http://localhost/feed/public'            => 404,
+            "http://localhost/object/note/{$secret}"   => 401,
+            'http://localhost/object/note/9999999'     => 404,
+            'http://localhost/feed/public'             => 404,
             "http://example.org/object/note/{$public}" => 404,
-            'http://localhost/nothing/here'           => 404,
-            ''                                        => 400,
+            'http://localhost/nothing/here'            => 404,
+            ''                                         => 400,
         ] as $url => $status) {
             $client->request('GET', '/main/oembed?url=' . urlencode($url));
             static::assertResponseStatusCodeSame($status, $url);

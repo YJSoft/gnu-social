@@ -8,15 +8,17 @@ use App\Core\Controller;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
-use Doctrine\ORM\Query\Expr\Join;
 use Component\Collection\Collection as CollectionComponent;
+use Doctrine\ORM\Query\Expr\Join;
 
 /**
  * @template T
  */
 abstract class Collection extends Controller
 {
-    /** @var null|array{page: int, has_more: bool} Used by the templates */
+    /**
+     * @var null|array{page: int, has_more: bool} Used by the templates
+     */
     protected ?array $pagination = null;
 
     /**
@@ -38,11 +40,11 @@ abstract class Collection extends Controller
     /**
      * For what can't be expressed with the query language, get the current page of the notes that match $where, in DQL
      *
-     * @param string                                                     $where    What the notes, aliased as `note`, have to match
-     * @param array<string, mixed>                                       $args     Parameters
-     * @param array{class-string, string, string}                        $join     Class, alias and condition
-     * @param array<string, OrderByType>                                 $order_by
-     * @param null|Actor                                                 $in       Group the notes are going to be shown in
+     * @param string                              $where    What the notes, aliased as `note`, have to match
+     * @param array<string, mixed>                $args     Parameters
+     * @param array{class-string, string, string} $join     Class, alias and condition
+     * @param array<string, OrderByType>          $order_by
+     * @param null|Actor                          $in       Group the notes are going to be shown in
      *
      * @return Note[]
      */

@@ -40,7 +40,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 abstract class Media
 {
-    /** How long the description is kept until the note is sent */
+    /**
+     * How long the description is kept until the note is sent
+     */
     private const TTL = 24 * 3600;
 
     private static function cacheKey(Actor $actor, int $attachment_id): string

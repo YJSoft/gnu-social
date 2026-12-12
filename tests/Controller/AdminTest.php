@@ -64,7 +64,7 @@ class AdminTest extends GNUsocialTestCase
             static::assertResponseStatusCodeSame(302);
             $before = Yaml::parse($original)['parameters']['locals']['gnusocial'];
             $after  = Yaml::parseFile($file)['parameters']['locals']['gnusocial'];
-            static::assertEquals(GNUsocial::mergeConfig($before, $expected), $after);
+            static::assertSame(GNUsocial::mergeConfig($before, $expected), $after);
             foreach ($expected as $section => $settings) {
                 foreach ($settings as $setting => $value) {
                     static::assertSame($value, $after[$section][$setting]);

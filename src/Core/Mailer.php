@@ -21,17 +21,9 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use InvalidArgumentException;
-use Symfony\Component\HttpClient\Exception\ClientException as HTTPClientException;
-use Symfony\Component\HttpClient\Exception\TransportException;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
-use Symfony\Component\HttpClient\Psr18Client;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Symfony\Contracts\HttpClient\ResponseInterface;
-
 namespace App\Core;
 
+use function App\Core\I18n\_m;
 use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
@@ -41,7 +33,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
-use function App\Core\I18n\_m;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
@@ -55,9 +46,9 @@ use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
  */
 abstract class Mailer
 {
-    private static ?MailerInterface $mailer                      = null;
-    private static ?VerifyEmailHelperInterface $verify_helper    = null;
-    private static ?ResetPasswordHelperInterface $reset_helper   = null;
+    private static ?MailerInterface $mailer                    = null;
+    private static ?VerifyEmailHelperInterface $verify_helper  = null;
+    private static ?ResetPasswordHelperInterface $reset_helper = null;
 
     public static function setHelpers(MailerInterface $mailer, VerifyEmailHelperInterface $verify_helper, ResetPasswordHelperInterface $reset_helper): void
     {

@@ -21,11 +21,9 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork;
 
-use Component\Group\Entity\LocalGroup;
-use Exception;
-
 use App\Core\DB;
 use App\Core\Event;
+
 use App\Core\GSFile;
 use App\Core\HTTPClient;
 use function App\Core\I18n\_m;
@@ -56,9 +54,10 @@ use Component\FreeNetwork\Util\Discovery;
 use Component\FreeNetwork\Util\WebfingerResource;
 use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceActor;
 use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceNote;
+use Component\Group\Entity\LocalGroup;
 use Doctrine\Common\Collections\ExpressionBuilder;
 use EventResult;
-use const PREG_SET_ORDER;
+use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use XRD\Document as XRDDocument;
@@ -124,7 +123,7 @@ class FreeNetwork extends Component
 
     public function onStartGetProfileAcctUri(Actor $profile, &$acct): EventResult
     {
-        $wfr = new WebFingerResourceActor($profile);
+        $wfr = new WebfingerResourceActor($profile);
         try {
             $acct = $wfr->reconstructAcct();
         } catch (Exception) {
@@ -167,8 +166,8 @@ class FreeNetwork extends Component
                     throw new ClientException(_m('Remote profiles not supported via WebFinger yet.'), 404);
                 }
 
-                $nick              = Nickname::normalize(nickname: $nick, check_already_used: false, check_is_allowed: false);
-                $profile           = LocalUser::getByPK(['nickname' => $nick])?->getActor()
+                $nick    = Nickname::normalize(nickname: $nick, check_already_used: false, check_is_allowed: false);
+                $profile = LocalUser::getByPK(['nickname' => $nick])?->getActor()
                     ?? LocalGroup::getActorByNickname($nick)
                     ?? throw new NoSuchActorException($nick);
             }
@@ -259,7 +258,7 @@ class FreeNetwork extends Component
         $headers['Content-Type'] = $mimeType;
 
         $response = match ($mimeType) {
-            Discovery::XRD_MIMETYPE => new Response(content: $vars['xrd']->to('xml'), headers: $headers),
+            Discovery::XRD_MIMETYPE                              => new Response(content: $vars['xrd']->to('xml'), headers: $headers),
             Discovery::JRD_MIMETYPE, Discovery::JRD_MIMETYPE_OLD => new JsonResponse(data: $vars['xrd']->to('json'), headers: $headers, json: true),
         };
 
@@ -289,7 +288,7 @@ class FreeNetwork extends Component
             Log::error(__METHOD__ . ': Error parsing webfinger IDs from text (preg_last_error==' . preg_last_error() . ').');
             return [];
         } elseif (($n_matches = \count($wmatches)) != 0) {
-            Log::debug((sprintf('Found %d matches for WebFinger IDs: %s', $n_matches, print_r($wmatches, true))));
+            Log::debug((\sprintf('Found %d matches for WebFinger IDs: %s', $n_matches, print_r($wmatches, true))));
         }
         return $wmatches[1];
     }
@@ -318,7 +317,7 @@ class FreeNetwork extends Component
             Log::error(__METHOD__ . ': Error parsing profile URL mentions from text (preg_last_error==' . preg_last_error() . ').');
             return [];
         } elseif (\count($wmatches)) {
-            Log::debug((sprintf('Found %d matches for profile URL mentions: %s', \count($wmatches), print_r($wmatches, true))));
+            Log::debug((\sprintf('Found %d matches for profile URL mentions: %s', \count($wmatches), print_r($wmatches, true))));
         }
         return $wmatches[1];
     }
@@ -370,8 +369,8 @@ class FreeNetwork extends Component
      *   Webfinger: @user@example.com
      *   Profile link: @param Actor $sender
      *
-     * @param string $text input markup text
-     * @param $mentions
+     * @param string $text     input markup text
+     * @param        $mentions
      *
      * @return bool hook return value
      *
@@ -415,7 +414,7 @@ class FreeNetwork extends Component
             if (Common::isValidHttpUrl($url)) {
                 // This means $resource is a valid url
                 $resource_parts = parse_url($url);
-                $actor = null;
+                $actor          = null;
                 if ($resource_parts['host'] === Common::config('site', 'server')) {
                     $actor = Actor::getByLocalPath($resource_parts['path'] ?? '/');
                 } else {

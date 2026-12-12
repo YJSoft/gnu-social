@@ -36,6 +36,7 @@ namespace Plugin\EmailNotifications;
 
 use App\Core\DB;
 use App\Core\Event;
+use function App\Core\I18n\_m;
 use App\Core\Mailer;
 use App\Core\Modules\Plugin;
 use App\Core\VisibilityScope;
@@ -44,7 +45,6 @@ use App\Entity\Actor;
 use App\Entity\LocalUser;
 use App\Entity\Note;
 use Component\Notification\Entity\UserNotificationPrefs;
-use function App\Core\I18n\_m;
 use EventResult;
 
 class EmailNotifications extends Plugin
@@ -82,10 +82,10 @@ class EmailNotifications extends Plugin
                 return Event::next;
             }
             [$wanted, $subject] = match (true) {
-                $note->getScope() === VisibilityScope::MESSAGE                                                              => [$prefs->getDm(), _m('{nickname} sent you a message', ['{nickname}' => $who])],
-                !\is_null($note->getReplyTo()) && Note::getById($note->getReplyTo())?->getActorId() === $target->getId()   => [$prefs->getReply(), _m('{nickname} replied to you', ['{nickname}' => $who])],
-                \in_array($target->getId(), $note->getAttentionTargetIds())                                                => [$prefs->getMention(), _m('{nickname} mentioned you', ['{nickname}' => $who])],
-                default                                                                                                    => [$prefs->getActivityBySubscribed(), _m('{nickname} posted a note', ['{nickname}' => $who])],
+                $note->getScope()                                                                   === VisibilityScope::MESSAGE => [$prefs->getDm(), _m('{nickname} sent you a message', ['{nickname}' => $who])],
+                !\is_null($note->getReplyTo()) && Note::getById($note->getReplyTo())?->getActorId() === $target->getId()         => [$prefs->getReply(), _m('{nickname} replied to you', ['{nickname}' => $who])],
+                \in_array($target->getId(), $note->getAttentionTargetIds())                                                      => [$prefs->getMention(), _m('{nickname} mentioned you', ['{nickname}' => $who])],
+                default                                                                                                          => [$prefs->getActivityBySubscribed(), _m('{nickname} posted a note', ['{nickname}' => $who])],
             };
         } else {
             return Event::next;

@@ -37,9 +37,8 @@ declare(strict_types = 1);
 
 namespace Plugin\Embed;
 
-use Component\Link\Link as LinkComponent;
-
 use App\Core\Cache;
+
 use App\Core\DB;
 use App\Core\Event;
 use App\Core\GSFile;
@@ -58,11 +57,12 @@ use App\Util\Formatting;
 use App\Util\TemporaryFile;
 use Component\Attachment\Entity\Attachment;
 use Component\Link\Entity\Link;
+use Component\Link\Link as LinkComponent;
 use Embed\Embed as LibEmbed;
 use EventResult;
 use Exception;
-use Symfony\Component\HttpFoundation\Request;
 use Psr\Http\Client\ClientExceptionInterface as PsrClientException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
@@ -200,7 +200,7 @@ class Embed extends Plugin
         switch ($img_data) {
             case null: // URL isn't usable
                 $embed_data['thumbnail_url'] = null;
-            // no break
+                // no break
             case false: // Thumbnail isn't acceptable
                 DB::persist($attachment = Attachment::create(['mimetype' => $link->getMimetype()]));
                 Event::handle('AttachmentStoreNew', [&$attachment]);

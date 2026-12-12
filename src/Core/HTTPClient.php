@@ -22,9 +22,9 @@ declare(strict_types = 1);
 namespace App\Core;
 
 use InvalidArgumentException;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Symfony\Component\HttpClient\Exception\ClientException as HTTPClientException;
 use Symfony\Component\HttpClient\Exception\TransportException;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -32,6 +32,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @codeCoverageIgnore
+ *
  * @mixin HttpClientInterface
  *
  * @method static ResponseInterface head(string $url, array $options = [])

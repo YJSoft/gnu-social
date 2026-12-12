@@ -4,20 +4,20 @@ declare(strict_types = 1);
 
 namespace Component\Posting\Controller;
 
-use Symfony\Component\Form\FormError;
-use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Response;
-
 use App\Core;
 use App\Core\Controller;
 use App\Core\Event;
+
 use function App\Core\I18n\_m;
 use App\Core\VisibilityScope;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use Component\Posting\Form;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\File\Exception\FormSizeFileException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class Posting extends Controller
 {

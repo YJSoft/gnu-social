@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace Component\Collection\tests;
 
-use App\Entity\Note;
 use App\Core\DB;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
+use App\Entity\Note;
 use App\Util\GNUsocialTestCase;
 use Component\Circle\Entity\ActorCircle;
 use Component\Posting\Posting;

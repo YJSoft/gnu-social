@@ -25,8 +25,11 @@ abstract class FormFields
         ? [
             new NotBlank(message: _m('Please enter a password')),
             new Length(
-                min: Common::config('password', 'min_length'), minMessage: _m(['Your password should be at least # characters'], ['count' => Common::config('password', 'min_length')]),
-                max: Common::config('password', 'max_length'), maxMessage: _m(['Your password should be at most # characters'], ['count' => Common::config('password', 'max_length')])),
+                min: Common::config('password', 'min_length'),
+                minMessage: _m(['Your password should be at least # characters'], ['count' => Common::config('password', 'min_length')]),
+                max: Common::config('password', 'max_length'),
+                maxMessage: _m(['Your password should be at most # characters'], ['count' => Common::config('password', 'max_length')]),
+            ),
         ] : [];
 
         return [
@@ -71,8 +74,12 @@ abstract class FormFields
                 'mapped'      => false,
                 'constraints' => [
                     new NotBlank(message: _m('Please enter a password')),
-                    new Length(min: Common::config('password', 'min_length'), minMessage: _m(['Your password should be at least # characters'], ['count' => Common::config('password', 'min_length')]),
-                        max: Common::config('password', 'max_length'), maxMessage: _m(['Your password should be at most # characters'], ['count' => Common::config('password', 'max_length')])),
+                    new Length(
+                        min: Common::config('password', 'min_length'),
+                        minMessage: _m(['Your password should be at least # characters'], ['count' => Common::config('password', 'min_length')]),
+                        max: Common::config('password', 'max_length'),
+                        maxMessage: _m(['Your password should be at most # characters'], ['count' => Common::config('password', 'max_length')]),
+                    ),
                 ], ],
         ];
     }

@@ -85,7 +85,7 @@ class NoteToLink extends Entity
      * properties of $obj with the associative array $args. Doesn't
      * persist the result
      *
-     * @param (array{link_id: int, note_id: int} & array<string, mixed>) $args
+     * @param (array<string, mixed>&array{link_id: int, note_id: int}) $args
      */
     public static function create(array $args, bool $_delegated_call = false): static
     {

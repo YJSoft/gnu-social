@@ -53,7 +53,7 @@ class Conversation extends FeedController
      *
      * @param int $conversation_id To identify what Conversation is to be rendered
      *
-     * @throws \App\Util\Exception\ServerException
+     * @throws ServerException
      *
      * @return ControllerResultType Array containing keys: 'notes' (all known
      *                              notes in the given Conversation), 'should_format' (boolean, stating if
@@ -103,9 +103,9 @@ class Conversation extends FeedController
      *
      * @param int $conversation_id The Conversation id that this action targets
      *
-     * @throws \App\Util\Exception\NoLoggedInUser
      * @throws \App\Util\Exception\RedirectException
-     * @throws \App\Util\Exception\ServerException
+     * @throws NoLoggedInUser
+     * @throws ServerException
      *
      * @return ControllerResultType Array containing templating where the form is to be rendered, and the form itself
      */

@@ -25,10 +25,10 @@ use App\Core\ActorLocalRoles;
 use App\Core\DB;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\Exception\DuplicateFoundException;
 use App\Util\Exception\NotFoundException;
 use App\Util\GNUsocialTestCase;
-use App\Test\AssertThrows;
 
 class DBTest extends GNUsocialTestCase
 {
@@ -86,6 +86,6 @@ class DBTest extends GNUsocialTestCase
         $id    = DB::persistWithSameId($actor, $user, fn ($id) => $id);
         static::assertTrue($id != 0);
         static::assertTrue($actor->getId() == $id);
-        static::assertTrue($user->getId()  == $id);
+        static::assertTrue($user->getId() == $id);
     }
 }

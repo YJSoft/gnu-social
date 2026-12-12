@@ -38,7 +38,6 @@ use Plugin\MastodonApi\Util\Present;
 use Plugin\RepeatNote\Entity\NoteRepeat;
 
 /**
- *
  * @license https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 abstract class Timelines

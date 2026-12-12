@@ -36,7 +36,6 @@ namespace Plugin\Embed\Entity;
 
 use App\Core\DB;
 use App\Core\Entity;
-use Component\Attachment\Entity\Attachment;
 use DateTimeInterface;
 
 /**

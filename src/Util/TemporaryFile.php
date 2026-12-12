@@ -167,12 +167,12 @@ class TemporaryFile extends SplFileInfo
         if (!is_dir($directory)) {
             if (false === @mkdir($directory, $dirmode, true) && !is_dir($directory)) {
                 // @codeCoverageIgnoreStart
-                throw new TemporaryFileException(sprintf('Unable to create the "%s" directory.', $directory));
+                throw new TemporaryFileException(\sprintf('Unable to create the "%s" directory.', $directory));
                 // @codeCoverageIgnoreEnd
             }
         } elseif (!is_writable($directory)) {
             // @codeCoverageIgnoreStart
-            throw new TemporaryFileException(sprintf('Unable to write in the "%s" directory.', $directory));
+            throw new TemporaryFileException(\sprintf('Unable to write in the "%s" directory.', $directory));
             // @codeCoverageIgnoreEnd
         }
 
@@ -226,7 +226,7 @@ class TemporaryFile extends SplFileInfo
                 unlink($destpath);
                 // @codeCoverageIgnoreEnd
             }
-            throw new TemporaryFileException(sprintf('Could not move the file "%s" to "%s" (%s).', $this->getPathname(), $destpath, strip_tags($error)));
+            throw new TemporaryFileException(\sprintf('Could not move the file "%s" to "%s" (%s).', $this->getPathname(), $destpath, strip_tags($error)));
         }
     }
 

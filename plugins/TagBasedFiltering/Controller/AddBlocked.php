@@ -119,7 +119,7 @@ class AddBlocked extends Controller
         return self::addBlocked(
             request: $request,
             type_name: 'note',
-            calculate_target: fn ()      => Note::getById($note_id),
+            calculate_target: fn () => Note::getById($note_id),
             calculate_blocks: fn ($user) => NoteTagBlock::getByActorId($user->getId()),
             calculate_tags: fn ($blocks) => F\reject(
                 NoteTag::getByNoteId($note_id),

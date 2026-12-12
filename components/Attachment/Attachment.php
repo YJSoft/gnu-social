@@ -84,6 +84,9 @@ class Attachment extends Component
 
     /**
      * Populate $note_expr with the criteria for looking for notes with attachments
+     *
+     * @param mixed $note_expr
+     * @param mixed $actor_expr
      */
     public function onCollectionQueryCreateExpression(ExpressionBuilder $eb, string $term, ?string $locale, ?Actor $actor, &$note_expr, &$actor_expr): EventResult
     {

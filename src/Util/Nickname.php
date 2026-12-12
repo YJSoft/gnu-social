@@ -158,7 +158,7 @@ class Nickname
                             throw new BugFoundException("Duplicate entry in `local_user` for nickname={$nickname}");
                         }
                         break;
-                case self::CHECK_LOCAL_GROUP:
+                    case self::CHECK_LOCAL_GROUP:
                         try {
                             $lg = DB::findOneBy(LocalGroup::class, ['nickname' => $nickname]);
                             throw new NicknameTakenException($lg->getActor());
@@ -168,9 +168,9 @@ class Nickname
                             throw new BugFoundException("Duplicate entry in `local_group` for nickname={$nickname}");
                         }
                         break;                    // @codeCoverageIgnoreStart
-                default:
-                    throw new InvalidArgumentException();
-                    // @codeCoverageIgnoreEnd
+                    default:
+                        throw new InvalidArgumentException();
+                        // @codeCoverageIgnoreEnd
                 }
             }
         }

@@ -34,9 +34,9 @@ declare(strict_types = 1);
 
 namespace Component\Notification\Controller;
 
-use function App\Core\I18n\_m;
 use App\Core\DB;
 use App\Core\Event;
+use function App\Core\I18n\_m;
 use App\Util\Common;
 use Component\Collection\Util\Controller\FeedController;
 use Symfony\Component\HttpFoundation\Request;

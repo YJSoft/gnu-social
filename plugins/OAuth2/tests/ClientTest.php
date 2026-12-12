@@ -17,7 +17,7 @@ class ClientTest extends GNUsocialTestCase
 
     public function testRegister()
     {
-        $valid           = ['client_name' => 'Test', 'redirect_uris' => "https://example.org/callback\nmyapp://oauth", 'scopes' => 'read write:statuses', 'website' => 'https://example.org'];
+        $valid          = ['client_name' => 'Test', 'redirect_uris' => "https://example.org/callback\nmyapp://oauth", 'scopes' => 'read write:statuses', 'website' => 'https://example.org'];
         [$status, $app] = $this->register($valid);
         static::assertSame(200, $status);
         static::assertSame('Test', $app['name']);
@@ -28,10 +28,10 @@ class ClientTest extends GNUsocialTestCase
         static::assertSame(200, $this->register(['client_name' => 'Test', 'redirect_uris' => 'urn:ietf:wg:oauth:2.0:oob'])[0]);
 
         foreach ([
-            ['redirect_uris' => null], ['redirect_uris' => ''], ['redirect_uris' => 'javascript:alert(1)'], ['redirect_uris' => 'nothing'],
+            ['redirect_uris' => null], ['redirect_uris'                            => ''], ['redirect_uris' => 'javascript:alert(1)'], ['redirect_uris' => 'nothing'],
             ['redirect_uris' => 'https://example.org/#fragment'], ['redirect_uris' => [['a']]],
-            ['client_name' => null], ['client_name' => ' '], ['client_name' => ['a']], ['client_name' => str_repeat('a', 192)],
-            ['scopes' => [['read']]], ['scopes' => 'read everything'], ['scopes' => 'read; write'], ['website' => 'javascript:alert(1)'],
+            ['client_name' => null], ['client_name'                                => ' '], ['client_name' => ['a']], ['client_name' => str_repeat('a', 192)],
+            ['scopes' => [['read']]], ['scopes'                                    => 'read everything'], ['scopes' => 'read; write'], ['website' => 'javascript:alert(1)'],
         ] as $invalid) {
             static::assertSame(422, $this->register([...$valid, ...$invalid])[0], json_encode($invalid));
         }

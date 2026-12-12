@@ -21,16 +21,16 @@ declare(strict_types = 1);
 
 namespace Component\Attachment\tests\Entity;
 
-use App\Entity\Note;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
+use App\Entity\Note;
+use App\Test\AssertThrows;
 use App\Util\Exception\NotStoredLocallyException;
 use App\Util\GNUsocialTestCase;
 use Component\Attachment\Entity\Attachment;
 use Component\Attachment\Entity\AttachmentThumbnail;
 use Functional as F;
-use App\Test\AssertThrows;
 use SplFileInfo;
 
 class AttachmentThumbnailTest extends GNUsocialTestCase

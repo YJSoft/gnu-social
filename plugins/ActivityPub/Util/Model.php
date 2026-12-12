@@ -64,7 +64,7 @@ abstract class Model
                 || !\is_array($attributes)
             ) {
                 throw new Exception(
-                    sprintf(
+                    \sprintf(
                         "An error occurred during the JSON decoding.\n '%s'",
                         $data,
                     ),

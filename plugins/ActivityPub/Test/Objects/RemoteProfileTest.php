@@ -50,7 +50,7 @@ class RemoteProfileTest extends GNUsocialTestCase
         $client = static::createClient();
         $client->disableReboot();
         $client->request('GET', '/feed/public');
-        $files = [];
+        $files    = [];
         $property = new ReflectionProperty(HTTPClient::class, 'client');
         $old      = $property->getValue();
         $property->setValue(null, new MockHttpClient(function (string $method, string $url) use (&$files) {

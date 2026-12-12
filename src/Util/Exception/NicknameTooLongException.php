@@ -33,6 +33,7 @@ declare(strict_types = 1);
  * @author    Mikael Nordfeldth <mmn@hethane.se>
  * @author    Nym Coy <nymcoy@gmail.com>
  * @copyright 2009-2014 Free Software Foundation, Inc http://www.fsf.org
+ *
  * @auuthor   Daniel Supernault <danielsupernault@gmail.com>
  * @auuthor   Diogo Cordeiro <diogo@fc.up.pt>
  *

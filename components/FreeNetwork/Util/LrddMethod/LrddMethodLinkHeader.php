@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util\LrddMethod;
 
-use Component\FreeNetwork\Util\LrddMethod;
 use App\Core\Log;
 use Component\FreeNetwork\Util\LinkHeader;
+use Component\FreeNetwork\Util\LrddMethod;
 use Exception;
 use XRD\Element\Link as XRDLink;
 
@@ -25,12 +25,14 @@ use XRD\Element\Link as XRDLink;
  *
  * @see      http://status.net/
  */
-class LrddMethodLinkHeader extends LRDDMethod
+class LrddMethodLinkHeader extends LrddMethod
 {
     /**
      * For HTTP IDs fetch the URL and look for Link headers.
      *
      * @todo fail out of WebFinger URIs faster
+     *
+     * @param mixed $uri
      */
     public function discover($uri)
     {

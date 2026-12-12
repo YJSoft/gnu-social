@@ -4,15 +4,15 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util\WebfingerResource;
 
-use Component\FreeNetwork\Util\WebfingerResource;
-use App\Util\Common;
-use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
-
 use App\Core\Event;
 use App\Core\Log;
 use App\Core\Router;
+
 use App\Entity\Actor;
+use App\Util\Common;
+use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Exception\WebfingerReconstructionException;
+use Component\FreeNetwork\Util\WebfingerResource;
 use XRD\Document as XRDDocument;
 use XRD\Element\Link as XRDLink;
 
@@ -26,7 +26,7 @@ use XRD\Element\Link as XRDLink;
  * @copyright 2013, 2021 Free Software Foundation, Inc.
  * @license   http://www.fsf.org/licensing/licenses/agpl-3.0.html AGPL 3.0
  */
-class WebfingerResourceActor extends WebFingerResource
+class WebfingerResourceActor extends WebfingerResource
 {
     public const PROFILEPAGE = 'http://webfinger.net/rel/profile-page';
 
@@ -43,7 +43,7 @@ class WebfingerResourceActor extends WebFingerResource
         try {
             // Try to create an acct: URI if we're dealing with a profile
             $aliases[] = $this->reconstructAcct();
-        } catch (WebFingerReconstructionException $e) {
+        } catch (WebfingerReconstructionException $e) {
             Log::debug("WebFinger reconstruction for Profile failed (id={$this->object->getID()})");
         }
 
@@ -69,9 +69,9 @@ class WebfingerResourceActor extends WebFingerResource
             }
             $host = $this->object->getIsLocal() ? Common::config('site', 'server') : parse_url($this->object->getUri(Router::ABSOLUTE_URL), \PHP_URL_HOST);
             if (empty($this->object->getNickname()) || empty($host)) {
-                throw new WebFingerReconstructionException(print_r($this->object, true));
+                throw new WebfingerReconstructionException(print_r($this->object, true));
             }
-            $acct = mb_strtolower(sprintf('acct:%s@%s', $this->object->getNickname(), $host));
+            $acct = mb_strtolower(\sprintf('acct:%s@%s', $this->object->getNickname(), $host));
 
             Event::handle('EndWebFingerReconstruction', [$this->object, &$acct]);
         }
@@ -90,34 +90,34 @@ class WebfingerResourceActor extends WebFingerResource
                 'text/html',
             );
 
-//            // XFN
-//            $xrd->links[] = new XRDLink('http://gmpg.org/xfn/11',
-//                $this->object->getUrl(), 'text/html');
-//            if ($this->object->isPerson()) {
-//                // FOAF for user
-//                $xrd->links[] = new XRDLink('describedby',
-//                    common_local_url('foaf',
-//                        ['nickname' => $this->object->getNickname()]),
-//                    'application/rdf+xml');
-//
-//                // nickname discovery for apps etc.
-//                $link = new XRDLink('http://apinamespace.org/atom',
-//                    common_local_url('ApiAtomService',
-//                        ['id' => $this->object->getNickname()]),
-//                    'application/atomsvc+xml');
-//                // XRDDocument must implement changing properties first           $link['http://apinamespace.org/atom/username'] = $this->object->getNickname();
-//                $xrd->links[] = clone $link;
-//
-//                $link = new XRDLink('http://apinamespace.org/twitter', $apiRoot);
-//                // XRDDocument must implement changing properties first            $link['http://apinamespace.org/twitter/username'] = $this->object->getNickname();
-//                $xrd->links[] = clone $link;
-//            } elseif ($this->object->isGroup()) {
-//                // FOAF for group
-//                $xrd->links[] = new XRDLink('describedby',
-//                    common_local_url('foafgroup',
-//                        ['nickname' => $this->object->getNickname()]),
-//                    'application/rdf+xml');
-//            }
+            //            // XFN
+            //            $xrd->links[] = new XRDLink('http://gmpg.org/xfn/11',
+            //                $this->object->getUrl(), 'text/html');
+            //            if ($this->object->isPerson()) {
+            //                // FOAF for user
+            //                $xrd->links[] = new XRDLink('describedby',
+            //                    common_local_url('foaf',
+            //                        ['nickname' => $this->object->getNickname()]),
+            //                    'application/rdf+xml');
+            //
+            //                // nickname discovery for apps etc.
+            //                $link = new XRDLink('http://apinamespace.org/atom',
+            //                    common_local_url('ApiAtomService',
+            //                        ['id' => $this->object->getNickname()]),
+            //                    'application/atomsvc+xml');
+            //                // XRDDocument must implement changing properties first           $link['http://apinamespace.org/atom/username'] = $this->object->getNickname();
+            //                $xrd->links[] = clone $link;
+            //
+            //                $link = new XRDLink('http://apinamespace.org/twitter', $apiRoot);
+            //                // XRDDocument must implement changing properties first            $link['http://apinamespace.org/twitter/username'] = $this->object->getNickname();
+            //                $xrd->links[] = clone $link;
+            //            } elseif ($this->object->isGroup()) {
+            //                // FOAF for group
+            //                $xrd->links[] = new XRDLink('describedby',
+            //                    common_local_url('foafgroup',
+            //                        ['nickname' => $this->object->getNickname()]),
+            //                    'application/rdf+xml');
+            //            }
 
             Event::handle('EndWebFingerProfileLinks', [$xrd, $this->object]);
         }

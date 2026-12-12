@@ -46,18 +46,24 @@ class LinkedDataSignature
     private const XSD = 'http://www.w3.org/2001/XMLSchema#';
     private const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 
-    /** These don't change, and fetching them each time would be a way to change what's signed */
+    /**
+     * These don't change, and fetching them each time would be a way to change what's signed
+     */
     private const CONTEXTS = [
         'https://www.w3.org/ns/activitystreams' => __DIR__ . '/contexts/activitystreams.json',
         'https://w3id.org/security/v1'          => __DIR__ . '/contexts/security.json',
     ];
 
-    /** @var array<string, array|string> */
-    private array $terms = [];
+    /**
+     * @var array<string, array|string>
+     */
+    private array $terms      = [];
     private ?string $language = null;
 
-    /** @var array<int, array{string, string, string}> each with a subject, predicate and object, already serialised */
-    private array $triples = [];
+    /**
+     * @var array<int, array{string, string, string}> each with a subject, predicate and object, already serialised
+     */
+    private array $triples   = [];
     private int $blank_nodes = 0;
 
     /**
@@ -146,7 +152,7 @@ class LinkedDataSignature
                 $known[$key] = $value;
             } elseif (!\is_null($value) && $value !== [] && !\is_null($this->property($key))) {
                 $is_map      = \is_array($this->terms[$key]) && ($this->terms[$key]['@container'] ?? null) === '@language';
-                $known[$key] = \is_array($value) && !$is_map ? $this->withoutUnknown($value) : $value;
+                $known[$key] = \is_array($value)             && !$is_map ? $this->withoutUnknown($value) : $value;
             }
         }
         return $known;
@@ -181,7 +187,7 @@ class LinkedDataSignature
      */
     private static function node(string $iri): string
     {
-        if (preg_match('%^[a-zA-Z][a-zA-Z0-9+.\-]*:[^\x00-\x20<>"{}|^`\\\\]+$%D', $iri) !== 1) {
+        if (preg_match('%^[a-zA-Z][a-zA-Z0-9+.\-]*:[^\x00-\x20<>"{}|^`\\\]+$%D', $iri) !== 1) {
             throw new InvalidArgumentException("Not an absolute IRI: {$iri}");
         }
         return "<{$iri}>";
@@ -189,7 +195,7 @@ class LinkedDataSignature
 
     private static function literal(string $value, string $suffix): string
     {
-        return '"' . strtr($value, ['\\' => '\\\\', '"' => '\\"', "\n" => '\\n', "\r" => '\\r']) . '"' . $suffix;
+        return '"' . strtr($value, ['\\' => '\\\\', '"' => '\"', "\n" => '\n', "\r" => '\r']) . '"' . $suffix;
     }
 
     /**
@@ -244,11 +250,11 @@ class LinkedDataSignature
         }
         $type = \is_null($type) || $type === '@id' ? null : $this->iri($type);
         return match (true) {
-            \is_bool($value)   => self::literal($value ? 'true' : 'false', '^^<' . ($type ?? self::XSD . 'boolean') . '>'),
-            \is_int($value)    => self::literal((string) $value, '^^<' . ($type ?? self::XSD . 'integer') . '>'),
+            \is_bool($value)    => self::literal($value ? 'true' : 'false', '^^<' . ($type ?? self::XSD . 'boolean') . '>'),
+            \is_int($value)     => self::literal((string) $value, '^^<' . ($type ?? self::XSD . 'integer') . '>'),
             !\is_string($value) => throw new InvalidArgumentException('Unsupported JSON-LD value.'),
-            !\is_null($type)   => self::literal($value, "^^<{$type}>"),
-            default            => self::literal($value, \is_null($this->language) ? '' : "@{$this->language}"),
+            !\is_null($type)    => self::literal($value, "^^<{$type}>"),
+            default             => self::literal($value, \is_null($this->language) ? '' : "@{$this->language}"),
         };
     }
 

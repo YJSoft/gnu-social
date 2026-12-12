@@ -56,6 +56,7 @@ use App\Util\Formatting;
 use App\Util\HTML;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security as SSecurity;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -63,17 +64,16 @@ use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Form\FormFactoryInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\RouterInterface;
-use Symfony\Bundle\SecurityBundle\Security as SSecurity;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 use Symfony\Component\Yaml;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -359,7 +359,7 @@ class GNUsocial implements EventSubscriberInterface
     {
         return [
             // After routing (32), but before the security firewall (8), which loads our users; modules only after that
-            KernelEvents::REQUEST             => [['onKernelRequestFirst', 33], ['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
+            KernelEvents::REQUEST => [['onKernelRequestFirst', 33], ['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
             // Before any other, as these need us initialized
             KernelEvents::EXCEPTION           => ['onKernelException', 255],
             'console.command'                 => 'onCommand',

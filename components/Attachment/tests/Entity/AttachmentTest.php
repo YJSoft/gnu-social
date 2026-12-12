@@ -26,11 +26,11 @@ use App\Core\Event;
 use App\Core\GSFile;
 use App\Core\Router;
 use App\Entity\Note;
+use App\Test\AssertThrows;
 use App\Util\GNUsocialTestCase;
 use App\Util\TemporaryFile;
 use Component\Attachment\Entity\AttachmentToNote;
 use Component\Conversation\Conversation;
-use App\Test\AssertThrows;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\File;
 

@@ -167,9 +167,9 @@ class MastodonApiTest extends GNUsocialTestCase
 
     public function testAccounts()
     {
-        $mine  = self::token('taken_user');
-        $actor = self::user('taken_user')->getActor();
-        $other = self::user('form_personal_info_test_user')->getActor();
+        $mine            = self::token('taken_user');
+        $actor           = self::user('taken_user')->getActor();
+        $other           = self::user('form_personal_info_test_user')->getActor();
         [$id, $other_id] = [Id::of($actor), Id::of($other)];
         static::assertSame($id, $this->call('GET', 'v1/accounts/lookup', ['acct' => 'taken_user'])['id']);
         static::assertSame($id, $this->call('GET', "v1/accounts/{$id}")['id']);

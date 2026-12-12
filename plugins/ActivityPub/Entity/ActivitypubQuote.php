@@ -41,10 +41,10 @@ class ActivitypubQuote extends Entity
     // @codeCoverageIgnoreStart
     private int $note_id;
     private string $quoted_uri;
-    private ?int $quoted_id = null;
+    private ?int $quoted_id            = null;
     private ?string $authorization_uri = null;
-    private string $state = self::PENDING;
-    private ?string $rendered = null;
+    private string $state              = self::PENDING;
+    private ?string $rendered          = null;
     private DateTimeInterface $created;
     private DateTimeInterface $modified;
 
@@ -139,12 +139,16 @@ class ActivitypubQuote extends Entity
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    /** Not checked yet */
+    /**
+     * Not checked yet
+     */
     public const PENDING = 'pending';
 
     public const ACCEPTED = 'accepted';
 
-    /** Who's quoted doesn't allow it, or it isn't available */
+    /**
+     * Who's quoted doesn't allow it, or it isn't available
+     */
     public const REJECTED = 'rejected';
 
     public static function cacheKey(int $note_id): string

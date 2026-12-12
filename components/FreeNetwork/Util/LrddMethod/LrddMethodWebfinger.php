@@ -33,11 +33,13 @@ use XRD\Element\Link as XRDLink;
  * @copyright 2013 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
-class LrddMethodWebfinger extends LRDDMethod
+class LrddMethodWebfinger extends LrddMethod
 {
     /**
      * Simply returns the WebFinger URL over HTTPS at the uri's domain:
      * https://{domain}/.well-known/webfinger?resource={uri}
+     *
+     * @param mixed $uri
      */
     public function discover($uri)
     {

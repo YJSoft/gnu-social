@@ -34,9 +34,9 @@ declare(strict_types = 1);
 
 namespace App\Routes;
 
-use App\Entity\Activity as ActivityEntity;
 use App\Controller as C;
 use App\Core\Router;
+use App\Entity\Activity as ActivityEntity;
 
 abstract class Activity
 {

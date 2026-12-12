@@ -69,7 +69,7 @@ class ModuleManager
      */
     public function add(string $fqcn, string $path)
     {
-        [$type, $module] = preg_split('/\\\\/', $fqcn, 0, \PREG_SPLIT_NO_EMPTY);
+        [$type, $module] = preg_split('/\\\/', $fqcn, 0, \PREG_SPLIT_NO_EMPTY);
         self::$loader->addPsr4("\\{$type}\\{$module}\\", \dirname($path));
         $id                 = Formatting::camelCaseToSnakeCase($type . '.' . $module);
         $obj                = new $fqcn();
@@ -181,7 +181,7 @@ class ModuleManager
         if ($_ENV['APP_ENV'] === 'prod' && !file_exists(MODULE_CACHE_FILE)) {
             // @codeCoverageIgnoreStart
             throw new Exception('The application needs to be compiled before using in production');
-        // @codeCoverageIgnoreEnd
+            // @codeCoverageIgnoreEnd
         } else {
             $rdi = new AppendIterator();
             $rdi->append(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(INSTALLDIR . '/components', FilesystemIterator::CURRENT_AS_FILEINFO | FilesystemIterator::SKIP_DOTS)));

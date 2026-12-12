@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace Plugin\Poll\tests;
 
-use App\Entity\Note;
 use App\Core\DB;
 use App\Entity\LocalUser;
+use App\Entity\Note;
 use App\Util\GNUsocialTestCase;
 use Plugin\Poll\Entity\Poll;
 use Plugin\Poll\Entity\PollResponse;

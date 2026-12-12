@@ -19,10 +19,10 @@ class LinkTest extends GNUsocialTestCase
     {
         static::bootKernel();
         foreach ([
-            'see https://example.org/a?b=c, ok'              => 'https://example.org/a?b=c',
-            'at geo:48.198634,16.371648;crs=wgs84;u=40 now'  => 'geo:48.198634,16.371648;crs=wgs84;u=40',
-            'at geo:48.2,16.3;label=a%20b;c=%C3%A9t now'     => 'geo:48.2,16.3;label=a%20b;c=%C3%A9t',
-            'get magnet:?xt=urn now'                         => 'magnet:?xt=urn',
+            'see https://example.org/a?b=c, ok'             => 'https://example.org/a?b=c',
+            'at geo:48.198634,16.371648;crs=wgs84;u=40 now' => 'geo:48.198634,16.371648;crs=wgs84;u=40',
+            'at geo:48.2,16.3;label=a%20b;c=%C3%A9t now'    => 'geo:48.2,16.3;label=a%20b;c=%C3%A9t',
+            'get magnet:?xt=urn now'                        => 'magnet:?xt=urn',
         ] as $text => $url) {
             static::assertStringContainsString("href=\"{$url}\"", $this->linkify($text), $text);
         }

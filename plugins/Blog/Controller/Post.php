@@ -23,9 +23,8 @@ declare(strict_types = 1);
 
 namespace Plugin\Blog\Controller;
 
-use Symfony\Component\Form\FormError;
-
 use App\Core\ActorLocalRoles;
+
 use App\Core\Controller;
 use App\Core\Event;
 use App\Core\Form;
@@ -35,7 +34,6 @@ use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Exception\RedirectException;
-use Symfony\Component\HttpFoundation\Response;
 use App\Util\Form\FormFields;
 use Component\Posting\Posting;
 use InvalidArgumentException;
@@ -44,9 +42,11 @@ use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\File\Exception\FormSizeFileException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Validator\Constraints\Length;
 
 class Post extends Controller
@@ -144,7 +144,7 @@ class Post extends Controller
                     $extra_args   = [];
                     Event::handle('AddExtraArgsToNoteContent', [$request, $actor, $data, &$extra_args, $form_params, $form]);
 
-                    [,$note,] = Posting::storeLocalArticle(
+                    [,$note] = Posting::storeLocalArticle(
                         actor: $actor,
                         content: $data['content'],
                         content_type: $content_type,

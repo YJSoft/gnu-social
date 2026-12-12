@@ -406,5 +406,5 @@ function _m_list(array $elements): string
 
     $format = I18n::translate($icu, ['count' => \count($elements)], I18n::_mdomain(''));
 
-    return sprintf($format, ...$elements);
+    return \sprintf($format, ...$elements);
 }

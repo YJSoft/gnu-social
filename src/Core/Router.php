@@ -32,12 +32,12 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use Component\Circle\Entity\ActorCircle;
-use Component\Conversation\Entity\Conversation;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
+use Component\Circle\Entity\ActorCircle;
+use Component\Conversation\Entity\Conversation;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -151,13 +151,14 @@ class Router extends Loader
         }
     }
 
-        private RouteCollection $rc;
+    private RouteCollection $rc;
 
     /**
      * Route loading entry point, called from `config/routes.php`
      *
      * Must conform to symfony's interface, but the $resource is unused
      * and $type must not be null
+     *
      * @param string $resource
      */
     public function load($resource, ?string $type = null): RouteCollection
@@ -168,7 +169,7 @@ class Router extends Loader
         $to_load     = [];
         foreach ($route_files as $file) {
             require_once $file;
-            $ns = '\\App\\Routes\\' . basename($file, '.php');
+            $ns = '\App\Routes\\' . basename($file, '.php');
             if (\defined("{$ns}::LOAD_ORDER")) {
                 $to_load[$ns::LOAD_ORDER] = $ns;
             } else {
@@ -261,6 +262,8 @@ class Router extends Loader
      * `config/routes.php`
      *
      * @codeCoverageIgnore
+     *
+     * @param mixed $resource
      */
     public function supports($resource, ?string $type = null): bool
     {

@@ -28,7 +28,11 @@ return $config
         // Ensure there is no code on the same line as the PHP open tag and it is followed by a blank line.
         'blank_line_after_opening_tag' => true,
         // The body of each structure MUST be enclosed by braces. Braces should be properly placed. Body of braces should be properly indented.
-        'braces' => ['allow_single_line_anonymous_class_with_empty_body' => true, 'allow_single_line_closure' => true, 'position_after_functions_and_oop_constructs' => 'next'],
+        'braces_position' => ['allow_single_line_empty_anonymous_classes' => true, 'allow_single_line_anonymous_functions' => true],
+        'control_structure_braces' => true,
+        'control_structure_continuation_position' => true,
+        'no_multiple_statements_per_line' => true,
+        'statement_indentation' => true,
         // A single space or none should be between cast and variable.
         'cast_spaces' => true,
         // Whitespace around the keywords of a class, trait or interfaces definition should be one space.
@@ -42,7 +46,7 @@ return $config
         // Comments with annotation should be docblock when used on structural elements.
         'comment_to_phpdoc' => false,
         // Remove extra spaces in a nullable typehint.
-        'compact_nullable_typehint' => true,
+        'compact_nullable_type_declaration' => true,
         // Concatenation should be spaced according configuration.
         'concat_space' => ['spacing' => 'one'],
         // The PHP constants `true`, `false`, and `null` MUST be written using the correct casing.
@@ -68,7 +72,7 @@ return $config
         // Replace deprecated `ereg` regular expression functions with `preg`.
         'ereg_to_preg' => true,
         // Escape implicit backslashes in strings and heredocs to ease the understanding of which are special chars interpreted by PHP and which not.
-        'escape_implicit_backslashes' => true,
+        'string_implicit_backslashes' => true,
         // Add curly braces to indirect variables to make them clear to understand. Requires PHP >= 7.0.
         'explicit_indirect_variable' => true,
         // Converts implicit variables into explicit ones in double-quoted strings or heredoc syntax.
@@ -80,7 +84,7 @@ return $config
         // Spaces should be properly placed in a function declaration.
         'function_declaration' => ['closure_function_spacing' => 'one'],
         // Ensure single space between function's argument and its typehint.
-        'function_typehint_space' => true,
+        'type_declaration_spaces' => true,
         // Imports or fully qualifies global classes/functions/constants.
         'global_namespace_import' => true,
         // Heredoc/nowdoc content must be properly indented. Requires PHP >= 7.3.
@@ -114,7 +118,8 @@ return $config
         // Magic method definitions and calls must be using the correct casing.
         'magic_method_casing' => true,
         // Replace non multibyte-safe functions with corresponding mb function.
-        'mb_str_functions' => true,
+        // Not used, as it also changes those that count bytes, such as in what's read from files or from the network
+        'mb_str_functions' => false,
         // In method arguments and method call, there MUST NOT be a space before each comma and there MUST be one space after each comma. Argument lists MAY be split across multiple lines, where each subsequent line is indented once. When doing so, the first item in the list MUST be on the next line, and there MUST be only one argument per line.
         'method_argument_space' => ['after_heredoc' => true, 'on_multiline' => 'ensure_fully_multiline'],
         // Method chaining MUST be properly indented. Method chaining with different levels of indentation is not supported.
@@ -134,7 +139,7 @@ return $config
         // Add leading `\` before function invocation to speed up resolving.
         'native_function_invocation' => true,
         // Native type hints for functions should use the correct case.
-        'native_function_type_declaration_casing' => true,
+        'native_type_declaration_casing' => true,
         // Master language constructs shall be used instead of aliases.
         'no_alias_language_construct_call' => true,
         // Replace control structure alternative syntax to use braces.
@@ -176,13 +181,11 @@ return $config
         // There MUST NOT be spaces around offset braces.
         'no_spaces_around_offset' => true,
         // There MUST NOT be a space after the opening parenthesis. There MUST NOT be a space before the closing parenthesis.
-        'no_spaces_inside_parenthesis' => true,
+        'spaces_inside_parentheses' => true,
         // Removes `@param`, `@return` and `@var` tags that don't provide any useful information.
         'no_superfluous_phpdoc_tags' => false,
-        // Remove trailing commas in list function calls.
-        'no_trailing_comma_in_list_call' => true,
         // PHP single-line arrays should not have trailing comma.
-        'no_trailing_comma_in_singleline_array' => true,
+        'no_trailing_comma_in_singleline' => true,
         // Remove trailing whitespace at the end of non-blank lines.
         'no_trailing_whitespace' => true,
         // There MUST be no trailing spaces inside comment or PHPDoc.
@@ -190,7 +193,7 @@ return $config
         // Removes unneeded parentheses around control statements.
         'no_unneeded_control_parentheses' => true,
         // Removes unneeded curly braces that are superfluous and aren't part of a control structure's body.
-        'no_unneeded_curly_braces' => true,
+        'no_unneeded_braces' => true,
         // In function arguments there must not be arguments with default values before non-default ones.
         'no_unreachable_default_argument_value' => true,
         // Variables must be set `null` instead of using `(unset)` casting.
@@ -317,7 +320,7 @@ return $config
         // A PHP file without end tag must always end with a single empty line feed.
         'single_blank_line_at_eof' => true,
         // There should be exactly one blank line before a namespace declaration.
-        'single_blank_line_before_namespace' => true,
+        'blank_lines_before_namespace' => true,
         // There MUST NOT be more than one property or constant declared per statement.
         'single_class_element_per_statement' => true,
         // There MUST be one use keyword per declaration.
@@ -329,7 +332,7 @@ return $config
         // Convert double quotes to single quotes for simple strings.
         'single_quote' => true,
         // Ensures a single space after language constructs.
-        'single_space_after_construct' => true,
+        'single_space_around_construct' => true,
         // Each trait `use` must be done as single statement.
         'single_trait_insert_per_statement' => true,
         // Fix whitespace after a semicolon.
@@ -363,7 +366,7 @@ return $config
         // Anonymous functions with one-liner return statement must use arrow functions.
         'use_arrow_functions' => true,
         // Visibility MUST be declared on all properties and methods; `abstract` and `final` MUST be declared before the visibility; `static` MUST be declared after the visibility.
-        'visibility_required' => true,
+        'modifier_keywords' => true,
         // In array declaration, there MUST be a whitespace after each comma.
         'whitespace_after_comma_in_array' => true,
     ])

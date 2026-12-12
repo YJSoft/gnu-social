@@ -219,9 +219,9 @@ class VideoEncoder extends Plugin
 
         // Build filters
         $filters = 'fps=30';
-//        if ($crop) {
-//            $filters .= ",crop={$width}:{$height}:{$x}:{$y}";
-//        }
+        //        if ($crop) {
+        //            $filters .= ",crop={$width}:{$height}:{$x}:{$y}";
+        //        }
         $filters .= ",scale={$width}:{$height}:flags=lanczos";
 
         // Assemble commands for palette generation

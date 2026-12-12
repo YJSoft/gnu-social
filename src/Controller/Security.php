@@ -27,7 +27,6 @@ use App\Util\Exception\NicknameInvalidException;
 use App\Util\Exception\NicknameNotAllowedException;
 use App\Util\Exception\NicknameTakenException;
 use App\Util\Exception\NicknameTooLongException;
-use App\Util\Exception\NotFoundException;
 use App\Util\Exception\ServerException;
 use App\Util\Form\FormFields;
 use App\Util\Nickname;
@@ -36,7 +35,6 @@ use Component\Subscription\Entity\ActorSubscription;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use LogicException;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
@@ -133,10 +131,10 @@ class Security extends Controller
                     'attr'            => ['autocomplete' => 'email'],
                 ]],
                 FormFields::repeated_password(['attr' => ['autocomplete' => 'new-password']]),
-                ['register', SubmitType::class, ['label' => _m('Register')]]
+                ['register', SubmitType::class, ['label' => _m('Register')]],
             ],
             extra_data: ['_next' => Router::url('security_login')],
-            form_options: ['block_prefix' => 'register']
+            form_options: ['block_prefix' => 'register'],
         );
 
         $form->handleRequest($request);

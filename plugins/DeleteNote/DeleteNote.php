@@ -83,8 +83,8 @@ class DeleteNote extends NoteHandlerPlugin
      * (object)**, by the given **Actor (subject)**. Launches the
      * NewNotification Event, stating who dared to call Undertaker.
      *
-     * @throws \App\Util\Exception\ClientException
      * @throws \App\Util\Exception\ServerException
+     * @throws ClientException
      */
     private static function undertaker(Actor $actor, Note $note): Activity
     {
@@ -119,10 +119,10 @@ class DeleteNote extends NoteHandlerPlugin
      * Checks whether the Note has already been deleted, only passing on the
      * responsibility to undertaker if the Note wasn't.
      *
-     * @throws \App\Util\Exception\ClientException
      * @throws \App\Util\Exception\DuplicateFoundException
      * @throws \App\Util\Exception\NotFoundException
      * @throws \App\Util\Exception\ServerException
+     * @throws ClientException
      */
     public static function deleteNote(Note|int $note, Actor|int $actor, string $source = 'web'): ?Activity
     {
@@ -198,10 +198,10 @@ class DeleteNote extends NoteHandlerPlugin
     /**
      * ActivityPub Inbox handler for Delete activities
      *
-     * @param Actor                                               $actor         Actor who authored the activity
-     * @param \ActivityPhp\Type\AbstractObject                    $type_activity Activity Streams 2.0 Activity
-     * @param mixed                                               $type_object   Activity's Object
-     * @param null|\Plugin\ActivityPub\Entity\ActivitypubActivity $ap_act        Resulting ActivitypubActivity
+     * @param Actor                    $actor         Actor who authored the activity
+     * @param AbstractObject           $type_activity Activity Streams 2.0 Activity
+     * @param mixed                    $type_object   Activity's Object
+     * @param null|ActivitypubActivity $ap_act        Resulting ActivitypubActivity
      */
     private function activitypub_handler(Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): EventResult
     {
@@ -214,7 +214,7 @@ class DeleteNote extends NoteHandlerPlugin
         $activity = self::deleteNote($type_object, $actor, source: 'ActivityPub');
         if (!\is_null($activity)) {
             // Store ActivityPub Activity
-            $ap_act = \Plugin\ActivityPub\Entity\ActivitypubActivity::create([
+            $ap_act = ActivitypubActivity::create([
                 'activity_id'  => $activity->getId(),
                 'activity_uri' => $type_activity->get('id'),
                 'created'      => new DateTime($type_activity->get('published') ?? 'now'),
@@ -228,10 +228,10 @@ class DeleteNote extends NoteHandlerPlugin
     /**
      * Convert an Activity Streams 2.0 Delete into the appropriate Delete entities
      *
-     * @param Actor                                               $actor         Actor who authored the activity
-     * @param \ActivityPhp\Type\AbstractObject                    $type_activity Activity Streams 2.0 Activity
-     * @param \ActivityPhp\Type\AbstractObject                    $type_object   Activity Streams 2.0 Object
-     * @param null|\Plugin\ActivityPub\Entity\ActivitypubActivity $ap_act        Resulting ActivitypubActivity
+     * @param Actor                    $actor         Actor who authored the activity
+     * @param AbstractObject           $type_activity Activity Streams 2.0 Activity
+     * @param AbstractObject           $type_object   Activity Streams 2.0 Object
+     * @param null|ActivitypubActivity $ap_act        Resulting ActivitypubActivity
      */
     public function onNewActivityPubActivity(Actor $actor, AbstractObject $type_activity, AbstractObject $type_object, ?ActivitypubActivity &$ap_act): EventResult
     {
@@ -241,10 +241,10 @@ class DeleteNote extends NoteHandlerPlugin
     /**
      * Convert an Activity Streams 2.0 formatted activity with a known object into Entities
      *
-     * @param Actor                                               $actor         Actor who authored the activity
-     * @param \ActivityPhp\Type\AbstractObject                    $type_activity Activity Streams 2.0 Activity
-     * @param mixed                                               $type_object   Object
-     * @param null|\Plugin\ActivityPub\Entity\ActivitypubActivity $ap_act        Resulting ActivitypubActivity
+     * @param Actor                    $actor         Actor who authored the activity
+     * @param AbstractObject           $type_activity Activity Streams 2.0 Activity
+     * @param mixed                    $type_object   Object
+     * @param null|ActivitypubActivity $ap_act        Resulting ActivitypubActivity
      */
     public function onNewActivityPubActivityWithObject(Actor $actor, AbstractObject $type_activity, mixed $type_object, ?ActivitypubActivity &$ap_act): EventResult
     {

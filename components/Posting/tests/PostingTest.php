@@ -15,10 +15,10 @@ class PostingTest extends GNUsocialTestCase
     public function testHTML()
     {
         static::bootKernel();
-        $author = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
-        $admin  = DB::findOneBy(Actor::class, ['nickname' => 'admin', 'is_local' => true]);
+        $author                = DB::findOneBy(Actor::class, ['nickname' => 'some_user', 'is_local' => true]);
+        $admin                 = DB::findOneBy(Actor::class, ['nickname' => 'admin', 'is_local' => true]);
         [, $note, $attentions] = Posting::storeLocalNote($author, '<p>hi @admin, see https://example.org/a and #atag &amp; more <a href="https://example.org/b">https://example.org/c</a></p><pre>#notag</pre><script>alert(1)</script>', 'text/html', locale: 'en');
-        $rendered = $note->getRendered();
+        $rendered              = $note->getRendered();
         static::assertStringContainsString('href="https://example.org/a"', $rendered);
         static::assertStringContainsString('/note-tag/atag', $rendered);
         // The whole mention is the link, and shows the address rather than the name

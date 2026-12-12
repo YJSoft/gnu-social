@@ -14,8 +14,8 @@ class StoreRemoteMediaTest extends TestCase
         $url = 'https://example.org/files/a%20cat.png?size=1';
         foreach ([
             'a cat.png' => [null, 'inline', 'attachment; filename=""'],
-            'dog.png'   => ['attachment; filename=dog.png', 'attachment; filename="dog.png"; size=1', 'inline; FileName = "/etc/dog.png"', 'attachment; filename="..\\\\dog.png"'],
-            '개.png'     => ["attachment; filename=\"x.png\"; filename*=UTF-8''%EA%B0%9C.png", "attachment; filename*=UTF-8'ko'%EA%B0%9C.png"],
+            'dog.png'   => ['attachment; filename=dog.png', 'attachment; filename="dog.png"; size=1', 'inline; FileName = "/etc/dog.png"', 'attachment; filename="..\\\dog.png"'],
+            '개.png'    => ["attachment; filename=\"x.png\"; filename*=UTF-8''%EA%B0%9C.png", "attachment; filename*=UTF-8'ko'%EA%B0%9C.png"],
             'a "b".png' => ['attachment; filename="a \"b\".png"'],
         ] as $title => $dispositions) {
             foreach ($dispositions as $disposition) {

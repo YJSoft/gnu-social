@@ -38,7 +38,9 @@ use Plugin\MastodonApi\Util\Present;
  */
 abstract class Instance
 {
-    /** Applications use it to know what they can ask for. Later ones have things that this doesn't */
+    /**
+     * Applications use it to know what they can ask for. Later ones have things that this doesn't
+     */
     private const VERSION = '4.2.0 (compatible; GNU social ' . GNUSOCIAL_VERSION . ')';
 
     /**

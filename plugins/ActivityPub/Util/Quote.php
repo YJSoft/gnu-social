@@ -56,7 +56,9 @@ abstract class Quote
 {
     private const PROPERTIES = ['quote', '_misskey_quote', 'quoteUrl', 'quoteUri', 'quoteURL'];
 
-    /** What's quoted can have quotes itself, so stop somewhere */
+    /**
+     * What's quoted can have quotes itself, so stop somewhere
+     */
     private const MAX_DEPTH = 2;
 
     private static function uri(AbstractObject $type_note): ?string
@@ -70,8 +72,8 @@ abstract class Quote
         // As a link, see FEP-e232
         foreach (\is_array($tags = $type_note->get('tag') ?? []) ? $tags : [$tags] as $tag) {
             if ($tag instanceof AbstractObject && $tag->get('type') === 'Link'
-                && array_intersect((array) $tag->get('rel'), ['https://misskey-hub.net/ns#_misskey_quote', 'https://w3id.org/fep/044f#quote', 'http://fedibird.com/ns#quoteUri']) !== []
-                && \is_string($uri = $tag->get('href')) && Common::isValidHttpUrl($uri)) {
+                                               && array_intersect((array) $tag->get('rel'), ['https://misskey-hub.net/ns#_misskey_quote', 'https://w3id.org/fep/044f#quote', 'http://fedibird.com/ns#quoteUri']) !== []
+                                               && \is_string($uri = $tag->get('href')) && Common::isValidHttpUrl($uri)) {
                 return $uri;
             }
         }
@@ -101,7 +103,7 @@ abstract class Quote
         $html      = $type_note->get('content') ?? '';
         $links     = [$uri];
         $cleaned   = self::withoutLink(\is_string($html) ? $html : '', $uri, $links);
-        $rendered  = $cleaned === $html ? null : HTML::sanitize($cleaned);
+        $rendered  = $cleaned                                    === $html ? null : HTML::sanitize($cleaned);
         $unchanged = !\is_null($quote) && $quote->getQuotedUri() === $uri && $quote->getAuthorizationUri() === $authorization;
         $quote ??= ActivitypubQuote::create(['note_id' => $note->getId()]);
         $quote->setQuotedUri($uri);
@@ -155,7 +157,7 @@ abstract class Quote
             $quoted = DB::wrapInTransaction(fn () => Model\Note::fromJson($quoted, ['quote_depth' => $depth + 1]));
         }
         $accepted = $quoted instanceof Note
-            && $quoted->getId()    !== $note->getId()
+            && $quoted->getId() !== $note->getId()
             && $quoted->getScope() === VisibilityScope::EVERYWHERE
             && self::isAllowed($note, $quoted, $quote);
 

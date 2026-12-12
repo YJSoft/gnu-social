@@ -47,10 +47,14 @@ class Serve extends Command
     private const MEMORY_LIMIT     = 256 * 1024 * 1024;
     private const KEEP_ALIVE       = 20;
     private const REQUEST_DEADLINE = 10;
-    /** Without any answer to the previous ones */
+    /**
+     * Without any answer to the previous ones
+     */
     private const IDLE_DEADLINE = 90;
 
-    /** @var array<int, Connection> */
+    /**
+     * @var array<int, Connection>
+     */
     private array $connections = [];
     private bool $stop         = false;
 

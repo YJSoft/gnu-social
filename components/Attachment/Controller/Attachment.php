@@ -77,7 +77,7 @@ class Attachment extends Controller
             if (!\array_key_exists('filepath', $res)) {
                 // @codeCoverageIgnoreStart
                 throw new ClientException(_m('This attachment is not stored locally.'), 404);
-            // @codeCoverageIgnoreEnd
+                // @codeCoverageIgnoreEnd
             } else {
                 $res['attachment'] = $attachment;
                 $res['note']       = $note;
@@ -93,16 +93,14 @@ class Attachment extends Controller
     public function attachmentShowWithNote(Request $request, int $note_id, int $attachment_id)
     {
         try {
-            return $this->attachment($attachment_id, $note_id, function ($res) use ($note_id, $attachment_id) {
-                return [
-                    '_template'        => 'attachment/view.html.twig',
-                    'download'         => $res['attachment']->getDownloadUrl(note: $note_id),
-                    'title'            => $res['title'],
-                    'attachment'       => $res['attachment'],
-                    'note'             => $res['note'],
-                    'right_panel_vars' => ['attachment_id' => $attachment_id, 'note_id' => $note_id],
-                ];
-            });
+            return $this->attachment($attachment_id, $note_id, fn ($res) => [
+                '_template'        => 'attachment/view.html.twig',
+                'download'         => $res['attachment']->getDownloadUrl(note: $note_id),
+                'title'            => $res['title'],
+                'attachment'       => $res['attachment'],
+                'note'             => $res['note'],
+                'right_panel_vars' => ['attachment_id' => $attachment_id, 'note_id' => $note_id],
+            ]);
         } catch (NotFoundException) {
             throw new ClientException(_m('No such attachment.'), 404);
         }

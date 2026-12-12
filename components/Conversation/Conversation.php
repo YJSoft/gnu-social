@@ -66,8 +66,8 @@ class Conversation extends Component
      * **On the other hand**, given a _$parent_id_, the Actor is attempting to post a reply. Meaning that,
      * this Note conversation_id should be same as the parent Note
      *
-     * @param \App\Entity\Note $current_note Local Note currently being assigned a Conversation
-     * @param null|int         $parent_id    If present, it's a reply
+     * @param Note     $current_note Local Note currently being assigned a Conversation
+     * @param null|int $parent_id    If present, it's a reply
      */
     public static function assignLocalConversation(Note $current_note, ?int $parent_id): void
     {
@@ -96,7 +96,7 @@ class Conversation extends Component
      * HTML rendering event that adds a reply link as a note
      * action, if a user is logged in.
      *
-     * @param \App\Entity\Note                                               $note    The Note being rendered
+     * @param Note                                                           $note    The Note being rendered
      * @param array{url: string, title: string, classes: string, id: string} $actions
      *                                                                                Contains keys 'url' (linking 'conversation_reply_to' route),
      *                                                                                'title' (used as title for aforementioned url), 'classes' (CSS styling
@@ -195,8 +195,8 @@ class Conversation extends Component
      * Actor is in. This is valuable when posting within a group route, allowing \App\Component\Posting to create a
      * Note **targeting** that specific Group.
      *
-     * @param \App\Entity\Actor      $actor         The Actor currently attempting to post a Note
-     * @param null|\App\Entity\Actor $context_actor The 'owner' of the current route (e.g. Group or Actor), used to target it
+     * @param Actor      $actor         The Actor currently attempting to post a Note
+     * @param null|Actor $context_actor The 'owner' of the current route (e.g. Group or Actor), used to target it
      */
     public function onPostingGetContextActor(Request $request, Actor $actor, ?Actor &$context_actor): EventResult
     {
@@ -271,8 +271,8 @@ class Conversation extends Component
      * Event launched when deleting given Note, it's deletion implies further changes to object related to this Note.
      * Please note, **replies are NOT deleted**, their reply_to is only set to null since this Note no longer exists.
      *
-     * @param \App\Entity\Note  $note  Note being deleted
-     * @param \App\Entity\Actor $actor Actor that performed the delete action
+     * @param Note  $note  Note being deleted
+     * @param Actor $actor Actor that performed the delete action
      */
     public function onNoteDeleteRelated(Note &$note, Actor $actor): EventResult
     {
@@ -290,7 +290,7 @@ class Conversation extends Component
     /**
      * Adds extra actions related to Conversation Component, that act upon/from the given Note.
      *
-     * @param \App\Entity\Note                                    $note    Current Note being rendered
+     * @param Note                                                $note    Current Note being rendered
      * @param array{url: string, title: string, classes?: string} $actions Containing 'url' (Controller connected
      *                                                                     route), 'title' (used in anchor link containing the url), ?'classes' (CSS classes required for styling, if
      *                                                                     needed)

@@ -23,10 +23,10 @@ declare(strict_types = 1);
 
 namespace Component\Conversation\Entity;
 
-use App\Util\HasUuid;
 use App\Core\DB;
 use App\Core\Entity;
 use App\Core\Router;
+use App\Util\HasUuid;
 
 /**
  * Entity class for Conversations
@@ -93,11 +93,11 @@ class Conversation extends Entity
             'name'   => 'conversation',
             'fields' => [
                 'id'              => ['type' => 'serial', 'not null' => true, 'description' => 'Serial identifier, since any additional meaning would require updating its value for every reply upon receiving a new aparent root'],
-                'uuid' => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
+                'uuid'            => ['type' => 'guid', 'not null' => true, 'description' => 'what identifies it in URLs'],
                 'initial_note_id' => ['type' => 'int', 'foreign key' => true, 'target' => 'Note.id', 'multiplicity' => 'one to one', 'not null' => true, 'description' => 'Initial note seen on this host for this conversation'],
             ],
             'primary key'  => ['id'],
-            'unique keys' => ['conversation_uuid_key' => ['uuid']],
+            'unique keys'  => ['conversation_uuid_key' => ['uuid']],
             'foreign keys' => [
                 'initial_note_id_to_id_fkey' => ['note', ['initial_note_id' => 'id']],
             ],

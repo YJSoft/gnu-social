@@ -87,9 +87,9 @@ class OEmbed extends Controller
         }
 
         $data = match ($match['_route']) {
-            'note_view' => $this->note($this->getNote($match['note_id'])),
+            'note_view'                                    => $this->note($this->getNote($match['note_id'])),
             'note_attachment_show', 'note_attachment_view' => $this->attachment($this->getNote($match['note_id']), (int) $match['attachment_id']),
-            default => throw new ClientException(_m('There is no embed data for that URL.'), 404),
+            default                                        => throw new ClientException(_m('There is no embed data for that URL.'), 404),
         };
 
         if ($format === 'json') {

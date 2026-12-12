@@ -23,9 +23,9 @@ namespace Component\Group\tests\Entity;
 
 use App\Core\DB;
 use App\Entity\Actor;
+use App\Test\AssertThrows;
 use App\Util\GNUsocialTestCase;
 use Component\Group\Entity\LocalGroup;
-use App\Test\AssertThrows;
 
 class GroupTest extends GNUsocialTestCase
 {

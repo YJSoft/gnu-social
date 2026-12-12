@@ -22,20 +22,20 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles;
 
+use App\Core\DB;
 use App\Core\Event;
+use function App\Core\I18n\_m;
+use App\Core\Modules\Plugin;
 use App\Core\Router;
+use App\Entity\Actor;
 use App\Entity\Feed;
 use App\Entity\LocalUser;
 use App\Entity\Note;
-use App\Util\Nickname;
-use EventResult;
-use function App\Core\I18n\_m;
-use Plugin\Bundles\Controller\BundleCollection as BundleCollectionController;
 
-use App\Core\DB;
-use App\Core\Modules\Plugin;
-use App\Entity\Actor;
+use App\Util\Nickname;
 use Component\Collection\Util\MetaCollectionTrait;
+use EventResult;
+use Plugin\Bundles\Controller\BundleCollection as BundleCollectionController;
 use Plugin\Bundles\Entity\BundleCollection;
 use Plugin\Bundles\Entity\BundleCollectionEntry;
 use Symfony\Component\HttpFoundation\Request;
@@ -60,7 +60,7 @@ class Bundles extends Plugin
         ]);
         DB::persist($column);
         DB::persist(BundleCollectionEntry::create(args: [
-            'note_id'            => $vars['vars']['note_id'],
+            'note_id'              => $vars['vars']['note_id'],
             'bundle_collection_id' => $column->getId(),
         ]));
     }
@@ -92,7 +92,7 @@ class Bundles extends Plugin
             // prevent user from putting something in a collection (s)he doesn't own:
             if (\in_array($id, $collections)) {
                 DB::persist(BundleCollectionEntry::create(args: [
-                    'note_id'            => $vars['vars']['note_id'],
+                    'note_id'              => $vars['vars']['note_id'],
                     'bundle_collection_id' => $id,
                 ]));
             }

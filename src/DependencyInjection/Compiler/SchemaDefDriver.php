@@ -55,7 +55,7 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
         $container->findDefinition('doctrine.orm.default_metadata_driver')
             ->addMethodCall(
                 'addDriver',
-                [new Reference('app.schemadef_driver'), 'App\\Entity'],
+                [new Reference('app.schemadef_driver'), 'App\Entity'],
             );
     }
 

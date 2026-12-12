@@ -21,11 +21,11 @@ declare(strict_types = 1);
 
 namespace App\Tests\Util;
 
+use App\Test\AssertThrows;
 use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use Exception;
 use InvalidArgumentException;
-use App\Test\AssertThrows;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class FormattingTest extends WebTestCase
@@ -64,9 +64,9 @@ class FormattingTest extends WebTestCase
         static::assertSame('foo', Formatting::normalizePath('foo'));
         static::assertSame('foo/', Formatting::normalizePath('foo//'));
         static::assertSame('/foo/bar', Formatting::normalizePath('/foo/bar'));
-        static::assertSame('/foo/bar', Formatting::normalizePath('\\foo\\bar'));
-        static::assertSame('/foo/bar', Formatting::normalizePath('\\foo/bar'));
-        static::assertSame('/foo/bar/', Formatting::normalizePath('/foo\\bar\\'));
+        static::assertSame('/foo/bar', Formatting::normalizePath('\foo\bar'));
+        static::assertSame('/foo/bar', Formatting::normalizePath('\foo/bar'));
+        static::assertSame('/foo/bar/', Formatting::normalizePath('/foo\bar\\'));
     }
 
     public function testModuleFromPath()

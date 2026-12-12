@@ -22,13 +22,12 @@ declare(strict_types = 1);
 namespace App\Tests\Util;
 
 use App\Core\DB;
-use App\Core\Security;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\Common;
 use App\Util\Exception\NoLoggedInUser;
 use App\Util\GNUsocialTestCase;
-use App\Test\AssertThrows;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Yaml\Yaml;
 

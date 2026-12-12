@@ -55,7 +55,9 @@ use XRD\Document as XRDDocument;
  */
 class ActivitypubActor extends Entity
 {
-    /** In seconds */
+    /**
+     * In seconds
+     */
     private const REFRESH_AFTER = 24 * 3600;
 
     // {{{ Autocode
@@ -181,7 +183,7 @@ class ActivitypubActor extends Entity
         $addr = Discovery::normalize($addr);
 
         // Try the cache
-        $uri = Cache::get(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), fn () => false);
+        $uri = Cache::get(\sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), fn () => false);
 
         if ($uri !== false) {
             if (\is_null($uri)) {
@@ -191,8 +193,8 @@ class ActivitypubActor extends Entity
             try {
                 return DB::wrapInTransaction(fn () => Explorer::getOneFromUri($uri));
             } catch (Exception $e) {
-                Log::error(sprintf(__METHOD__ . ': WebFinger address cache inconsistent with database, did not find Activitypub_profile uri==%s', $uri), [$e]);
-                Cache::set(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), false);
+                Log::error(\sprintf(__METHOD__ . ': WebFinger address cache inconsistent with database, did not find Activitypub_profile uri==%s', $uri), [$e]);
+                Cache::set(\sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), false);
             }
         }
 
@@ -205,7 +207,7 @@ class ActivitypubActor extends Entity
         } catch (Exception $e) {
             // Save negative cache entry so we don't waste time looking it up again.
             // It might be a temporary failure, so not for long
-            Cache::set(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), null, ttl: 600);
+            Cache::set(\sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), null, ttl: 600);
             // TRANS: Exception.
             throw new Exception(_m('Not a valid WebFinger address: ' . $e->getMessage()));
         }
@@ -223,9 +225,9 @@ class ActivitypubActor extends Entity
         if (\array_key_exists('activitypub', $hints)) {
             $uri = $hints['activitypub'];
             try {
-                LOG::info("Discovery on acct:{$addr} with URI:{$uri}");
+                Log::info("Discovery on acct:{$addr} with URI:{$uri}");
                 $actor = DB::wrapInTransaction(fn () => Explorer::getOneFromUri($hints['activitypub']));
-                Cache::set(sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), $hints['activitypub']);
+                Cache::set(\sprintf('ActivitypubActor-webfinger-%s', urlencode($addr)), $hints['activitypub']);
                 return $actor;
             } catch (Exception $e) {
                 Log::warning("Failed creating profile from URI:'{$uri}', error:" . $e->getMessage());
@@ -234,7 +236,7 @@ class ActivitypubActor extends Entity
         }
 
         // TRANS: Exception. %s is a WebFinger address.
-        throw new Exception(sprintf(_m('Could not find a valid profile for "%s".'), $addr));
+        throw new Exception(\sprintf(_m('Could not find a valid profile for "%s".'), $addr));
     }
 
     /**

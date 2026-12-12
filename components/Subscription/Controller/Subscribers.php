@@ -77,9 +77,9 @@ class Subscribers extends CircleController
      * @throws \App\Util\Exception\DuplicateFoundException
      * @throws \App\Util\Exception\NoLoggedInUser
      * @throws \App\Util\Exception\NotFoundException
-     * @throws \App\Util\Exception\ServerException
      * @throws ClientException
      * @throws RedirectException
+     * @throws ServerException
      *
      * @return ControllerResultType
      */
@@ -114,9 +114,9 @@ class Subscribers extends CircleController
      * @throws \App\Util\Exception\DuplicateFoundException
      * @throws \App\Util\Exception\NoLoggedInUser
      * @throws \App\Util\Exception\NotFoundException
-     * @throws \App\Util\Exception\ServerException
      * @throws ClientException
      * @throws RedirectException
+     * @throws ServerException
      *
      * @return ControllerResultType
      */

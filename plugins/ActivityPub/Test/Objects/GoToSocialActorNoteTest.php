@@ -40,9 +40,9 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
 
         // actor first
         $ap_actor_path = GoToSocial::fixturesPath('objects/person_1.jsonld');
-        $ap_actor = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
+        $ap_actor      = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
         DB::flush();
-        
+
         static::assertNotNull($ap_actor);
         static::assertSame('https://example.org/users/admin/inbox', $ap_actor->getInboxUri());
         static::assertNull($ap_actor->getInboxSharedUri());
@@ -66,11 +66,11 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         $actor_id = $ap_profile->getActorId();
         static::assertNotNull($actor_id);
         static::assertIsNumeric($actor_id);
-        static::assertNotEquals(0, $actor_id);
+        static::assertNotSame(0, $actor_id);
 
         // now a note belonging to the actor
         $ap_note_path = GoToSocial::fixturesPath('objects/note_1.jsonld');
-        $ap_note = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
+        $ap_note      = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
         static::assertNotNull($ap_note);
         static::assertSame('text/html', $ap_note->getContentType(), $ap_note->getContentType());
         static::assertSame('hello world! #welcome ! first post on the instance :rainbow: !', $ap_note->getContent(), $ap_note->getContent());
@@ -91,9 +91,9 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
 
         // actor first
         $ap_actor_path = GoToSocial::fixturesPath('objects/person_2.jsonld');
-        $ap_actor = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
+        $ap_actor      = APActor::fromJson(fread(fopen($ap_actor_path, 'r'), filesize($ap_actor_path)));
         DB::flush();
-        
+
         static::assertNotNull($ap_actor);
         static::assertSame('https://example.org/users/the_mighty_zork/inbox', $ap_actor->getInboxUri());
         static::assertNull($ap_actor->getInboxSharedUri());
@@ -117,11 +117,11 @@ class GoToSocialActorNoteTest extends GNUsocialTestCase
         $actor_id = $ap_profile->getActorId();
         static::assertNotNull($actor_id);
         static::assertIsNumeric($actor_id);
-        static::assertNotEquals(0, $actor_id);
+        static::assertNotSame(0, $actor_id);
 
         // now a note belonging to the actor
         $ap_note_path = GoToSocial::fixturesPath('objects/note_2.jsonld');
-        $ap_note = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
+        $ap_note      = APNote::fromJson(fread(fopen($ap_note_path, 'r'), filesize($ap_note_path)));
         static::assertNotNull($ap_note);
         static::assertSame('text/html', $ap_note->getContentType(), $ap_note->getContentType());
         static::assertSame('hello everyone!', $ap_note->getContent(), $ap_note->getContent());

@@ -20,11 +20,9 @@ declare(strict_types = 1);
 
 namespace Plugin\StoreRemoteMedia;
 
-use App\Util\Exception\ClientException;
-use Component\Link\Link as LinkComponent;
-
 use App\Core\DB;
 use App\Core\Event;
+
 use App\Core\GSFile;
 use App\Core\HTTPClient;
 use function App\Core\I18n\_m;
@@ -32,6 +30,7 @@ use App\Core\Log;
 use App\Core\Modules\Plugin;
 use App\Entity\Note;
 use App\Util\Common;
+use App\Util\Exception\ClientException;
 use App\Util\Exception\DuplicateFoundException;
 use App\Util\Exception\ServerException;
 use App\Util\Exception\TemporaryFileException;
@@ -40,6 +39,7 @@ use Component\Attachment\Entity\AttachmentThumbnail;
 use Component\Attachment\Entity\AttachmentToLink;
 use Component\Attachment\Entity\AttachmentToNote;
 use Component\Link\Entity\Link;
+use Component\Link\Link as LinkComponent;
 use EventResult;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
@@ -216,7 +216,7 @@ class StoreRemoteMedia extends Plugin
         $title       = null;
         if (preg_match("/;\\s*filename\\*\\s*=\\s*UTF-8'[^']*'([^;\\s]+)/i", $disposition, $matches)) {
             $title = rawurldecode($matches[1]);
-        } elseif (preg_match('/;\s*filename\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\s]+))/i', $disposition, $matches)) {
+        } elseif (preg_match('/;\s*filename\s*=\s*(?:"((?:[^"\\\]|\\\.)*)"|([^;\s]+))/i', $disposition, $matches)) {
             $title = $matches[2] ?? stripslashes($matches[1]);
         }
         if (\is_null($title) || !mb_check_encoding($title, 'UTF-8') || trim(basename($title)) === '') {

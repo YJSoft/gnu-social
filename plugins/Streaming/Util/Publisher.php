@@ -49,7 +49,9 @@ use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 #[AsDoctrineListener(event: Events::preRemove)]
 class Publisher implements EventSubscriberInterface
 {
-    /** @var array<string, array<string, mixed>> */
+    /**
+     * @var array<string, array<string, mixed>>
+     */
     private static array $pending = [];
 
     /**

@@ -118,7 +118,7 @@ class Link extends Entity
      * Create an attachment for the given URL, fetching the mimetype
      *
      * @throws DuplicateFoundException
-     *@throws InvalidArgumentException
+     * @throws InvalidArgumentException
      *
      * @return Link
      */

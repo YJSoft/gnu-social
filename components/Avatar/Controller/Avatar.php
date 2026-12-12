@@ -64,7 +64,7 @@ class Avatar extends Controller
     {
         $form = Form::create([
             ['avatar', FileType::class, ['label' => _m('Avatar'), 'help' => _m('You can upload your personal avatar. The maximum file size is 2MB.'), 'multiple' => false, 'required' => false,
-                'constraints' => [new File(maxSize: '2048k', mimeTypes: ['image/gif', 'image/png', 'image/jpeg', 'image/bmp', 'image/webp'], mimeTypesMessage: _m('Please upload a valid image'))],
+                'constraints'                    => [new File(maxSize: '2048k', mimeTypes: ['image/gif', 'image/png', 'image/jpeg', 'image/bmp', 'image/webp'], mimeTypesMessage: _m('Please upload a valid image'))],
             ]],
             ['remove', CheckboxType::class, ['label' => _m('Remove avatar'), 'help' => _m('Remove your avatar and use the default one'), 'required' => false, 'value' => false]],
             ['save_avatar', SubmitType::class, ['label' => _m('Submit')]],

@@ -9,11 +9,11 @@ use App\Core\DB;
 use App\Core\VisibilityScope;
 use App\Entity\Actor;
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\GNUsocialTestCase;
 use Component\Posting\Posting;
-use App\Test\AssertThrows;
 
 class PermissionsTest extends GNUsocialTestCase
 {

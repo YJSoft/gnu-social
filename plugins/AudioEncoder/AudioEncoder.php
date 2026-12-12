@@ -94,8 +94,8 @@ class AudioEncoder extends Plugin
     /**
      * Generates the view for attachments of type Video
      *
-     * @param (array{attachment: \Component\Attachment\Entity\Attachment, note: \App\Entity\Note, title: string} & array<string, mixed>) $vars
-     * @param array<string> $res
+     * @param (array<string, mixed>&array{attachment: \Component\Attachment\Entity\Attachment, note: \App\Entity\Note, title: string}) $vars
+     * @param array<string>                                                                                                            $res
      */
     public function onViewAttachment(array $vars, array &$res): EventResult
     {

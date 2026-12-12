@@ -34,7 +34,9 @@ use Plugin\ActivityPub\Entity\ActivitypubRsa;
  */
 abstract class InstanceActor
 {
-    /** Registering it is forbidden in the configuration */
+    /**
+     * Registering it is forbidden in the configuration
+     */
     public const NICKNAME = 'instance_actor';
 
     public static function get(): Actor

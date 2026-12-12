@@ -25,7 +25,6 @@ use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Event;
 use App\Entity\Actor;
-use App\Entity\Note;
 use App\Util\Common;
 use Component\Attachment\Entity\AttachmentToNote;
 use Component\Collection\Collection;
@@ -38,7 +37,6 @@ use Plugin\MastodonApi\Util\Present;
 use Plugin\RepeatNote\Entity\NoteRepeat;
 
 /**
- *
  * @license https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 abstract class Accounts

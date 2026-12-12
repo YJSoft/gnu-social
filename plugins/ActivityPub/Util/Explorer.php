@@ -32,12 +32,11 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util;
 
-use App\Core\Router;
-use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
-
 use App\Core\DB;
 use App\Core\HTTPClient;
+
 use App\Core\Log;
+use App\Core\Router;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
@@ -48,6 +47,7 @@ use InvalidArgumentException;
 use const JSON_UNESCAPED_SLASHES;
 use Plugin\ActivityPub\ActivityPub;
 use Plugin\ActivityPub\Entity\ActivitypubActor;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
@@ -72,7 +72,7 @@ class Explorer
      * @param bool  $try_online   whether to try online grabbing, defaults to true
      * @param Actor $on_behalf_of AP Actor on behalf of whom any remote lookups are to be performed, defaults to null.
      *                            If null, outgoing GET request(s) will not be http signed.
-     * 
+     *
      * @throws ClientExceptionInterface
      * @throws NoSuchActorException
      * @throws RedirectionExceptionInterface
@@ -311,9 +311,9 @@ class Explorer
      *
      * @param Actor  $on_behalf_of Actor on behalf of whom http GET requests are to be made, defaults to null.
      *                             If null, outgoing GET request(s) will not be http signed.
-     * @param string $uri          uri of remote resource, expected to return an Activity/Object of some kind.
-     * 
-     * @return ResponseInterface The http response, for further processing.
+     * @param string $uri          uri of remote resource, expected to return an Activity/Object of some kind
+     *
+     * @return ResponseInterface the http response, for further processing
      */
     public static function get(string $uri, ?Actor $on_behalf_of = null): ResponseInterface
     {
@@ -374,7 +374,7 @@ class Explorer
      */
     public static function getRemoteActorActivity(string $uri, ?Actor $on_behalf_of = null): string|null
     {
-        $response = Explorer::get($uri, $on_behalf_of);
+        $response = self::get($uri, $on_behalf_of);
         // If it was deleted
         if ($response->getStatusCode() == 410) {
             return null;
@@ -389,7 +389,7 @@ class Explorer
      *
      * @param string $path Path on *this instance*. Something like `/actor/1` or `/object/note/1`
      *
-     * @return Actor|null The actor corresponding to/owning the given uri, null if not found.
+     * @return null|Actor the actor corresponding to/owning the given uri, null if not found
      */
     public static function getLocalActorForPath(string $path): Actor|null
     {

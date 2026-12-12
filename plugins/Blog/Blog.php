@@ -40,8 +40,8 @@ class Blog extends Plugin
     }
 
     /**
-     * @param (array{actor: \App\Entity\Actor} & array<string, mixed>) $vars
-     * @param array<string> $res
+     * @param (array<string, mixed>&array{actor: \App\Entity\Actor}) $vars
+     * @param array<string>                                          $res
      */
     public function onAppendCardProfile(array $vars, array &$res): EventResult
     {

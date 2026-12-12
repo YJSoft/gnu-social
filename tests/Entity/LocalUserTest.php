@@ -22,9 +22,9 @@ declare(strict_types = 1);
 namespace App\Tests\Entity;
 
 use App\Entity\LocalUser;
+use App\Test\AssertThrows;
 use App\Util\GNUsocialTestCase;
 use Exception;
-use App\Test\AssertThrows;
 
 class LocalUserTest extends GNUsocialTestCase
 {

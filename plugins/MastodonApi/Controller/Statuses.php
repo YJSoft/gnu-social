@@ -30,7 +30,6 @@ use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
-use Component\Attachment\Entity\ActorToAttachment;
 use Component\Collection\Collection;
 use Component\Language\Entity\Language;
 use Component\Notification\Entity\Attention;
@@ -48,7 +47,6 @@ use Plugin\RepeatNote\Entity\NoteRepeat;
 use Plugin\RepeatNote\RepeatNote;
 
 /**
- *
  * @license https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 abstract class Statuses
@@ -124,8 +122,8 @@ abstract class Statuses
             $scope = VisibilityScope::LOCAL;
         }
 
-        $locale = $api->text('language');
-        $locale = \is_null($locale) ? null : DB::findOneBy(Language::class, ['locale' => str_replace('-', '_', $locale)], return_null: true)?->getLocale();
+        $locale   = $api->text('language');
+        $locale   = \is_null($locale) ? null : DB::findOneBy(Language::class, ['locale' => str_replace('-', '_', $locale)], return_null: true)?->getLocale();
         [, $note] = Posting::storeLocalNote(
             actor: $actor,
             content: $text,

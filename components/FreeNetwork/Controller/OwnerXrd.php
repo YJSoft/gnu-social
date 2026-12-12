@@ -27,9 +27,9 @@ namespace Component\FreeNetwork\Controller;
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */
 
+use App\Core\ActorLocalRoles;
 use App\Core\DB;
 use function App\Core\I18n\_m;
-use App\Core\ActorLocalRoles;
 use App\Entity\Actor;
 use App\Util\Common;
 use App\Util\Exception\ClientException;

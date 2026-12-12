@@ -96,7 +96,7 @@ abstract class Cache
                         $r->setOption($class::OPT_SERIALIZER, match (true) {
                             \defined("{$class}::SERIALIZER_MSGPACK")  => \constant("{$class}::SERIALIZER_MSGPACK"),
                             \defined("{$class}::SERIALIZER_IGBINARY") => \constant("{$class}::SERIALIZER_IGBINARY"),
-                            default                                  => $class::SERIALIZER_PHP,
+                            default                                   => $class::SERIALIZER_PHP,
                         });
                         // Persistent connection
                         $r->setOption($class::OPT_TCP_KEEPALIVE, true);
@@ -169,7 +169,7 @@ abstract class Cache
                     // @codeCoverageIgnoreStart
                     Log::info('Item "{key}" elected for early recomputation {delta}s before its expiration', [
                         'key'   => $key,
-                        'delta' => sprintf('%.1f', $expiry - microtime(true)),
+                        'delta' => \sprintf('%.1f', $expiry - microtime(true)),
                     ]);
                     // @codeCoverageIgnoreEnd
                 }
@@ -270,13 +270,13 @@ abstract class Cache
      * Retrieve a list from the cache, with a different implementation
      * for redis and others, trimming to $max_count if given
      *
-     * @param string $key Cache key
-     * @param callable(?CacheItem $item, bool &$save): (string|object|array<int,mixed>) $calculate
-     * @param string   $pool      Cache pool being used (between different cache managers (of the same or different systems))
-     * @param null|int $max_count When setting cache, it trims to max count
-     * @param null|int $left      Offset on Get
-     * @param null|int $right     Limit on Get
-     * @param float    $beta      Likelihood of recomputing value (1 to infinity)
+     * @param string                                                                    $key       Cache key
+     * @param callable(?CacheItem $item, bool &$save): (array<int,mixed>|object|string) $calculate
+     * @param string                                                                    $pool      Cache pool being used (between different cache managers (of the same or different systems))
+     * @param null|int                                                                  $max_count When setting cache, it trims to max count
+     * @param null|int                                                                  $left      Offset on Get
+     * @param null|int                                                                  $right     Limit on Get
+     * @param float                                                                     $beta      Likelihood of recomputing value (1 to infinity)
      */
     public static function getList(string $key, callable $calculate, string $pool = 'default', ?int $max_count = null, ?int $left = null, ?int $right = null, float $beta = 1.0): array
     {
@@ -461,7 +461,7 @@ abstract class Cache
      * Retrieve a hashmap from the cache, with a different implementation
      * for redis and others. Different from lists, works with string map_keys
      *
-     * @param callable(?CacheItem $item, bool &$save): (string|object|array<string,mixed>) $calculate
+     * @param callable(?CacheItem $item, bool &$save): (array<string,mixed>|object|string) $calculate
      */
     public static function getHashMap(string $map_key, callable $calculate, string $pool = 'default', float $beta = 1.0): array
     {

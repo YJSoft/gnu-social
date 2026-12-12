@@ -81,7 +81,7 @@ class GSFile
                     Event::handle('FileMetaAvailable', [&$event_map, $mimetype]);
                 }
                 // Always prefer specific encoders
-                /** @var array<callable(TemporaryFile|SymfonyFile &$file, string &$mimetype, int &$width, int &$height): bool> $encoders */
+                /** @var array<callable(SymfonyFile|TemporaryFile &$file, string &$mimetype, int &$width, int &$height): bool> $encoders */
                 $encoders = array_merge($event_map[$mimetype], $event_map[$major_mime]);
                 foreach ($encoders as $encoder) {
                     // These are all I/O params
@@ -234,14 +234,12 @@ class GSFile
             $id,
             Cache::get(
                 "file-info-{$id}",
-                function () use ($id) {
-                    return DB::dql(
-                        'select at.filename, at.mimetype '
+                fn () => DB::dql(
+                    'select at.filename, at.mimetype '
                         . 'from Component\Attachment\Entity\Attachment at '
                         . 'where at.id = :id',
-                        ['id' => $id],
-                    );
-                },
+                    ['id' => $id],
+                ),
             ),
         );
     }

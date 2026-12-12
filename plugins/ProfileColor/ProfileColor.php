@@ -52,12 +52,13 @@ class ProfileColor extends Plugin
      */
     public function onAddRoute(Router $r): EventResult
     {
-        $r->connect('settings_profile_color', 'settings/color', [Controller\ProfileColor::class, 'profileColorSettings']);
+        $r->connect('settings_profile_color', 'settings/color', [C\ProfileColor::class, 'profileColorSettings']);
         return Event::next;
     }
 
     /**
      * @param SettingsTabsType $tabs
+     *
      * @throws RedirectException
      * @throws ServerException
      */

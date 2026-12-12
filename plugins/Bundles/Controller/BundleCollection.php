@@ -23,14 +23,14 @@ declare(strict_types = 1);
 
 namespace Plugin\Bundles\Controller;
 
-use App\Util\Exception\ClientException;
-use function App\Core\I18n\_m;
-use Plugin\Bundles\Entity\BundleCollectionEntry;
-
 use App\Core\DB;
+use function App\Core\I18n\_m;
 use App\Core\Router;
+
+use App\Util\Exception\ClientException;
 use Component\Collection\Util\Controller\MetaCollectionController;
 use Plugin\Bundles\Entity\BundleCollection as BundleCollectionEntity;
+use Plugin\Bundles\Entity\BundleCollectionEntry;
 
 /**
  * @extends MetaCollectionController<BundleCollectionEntity>
