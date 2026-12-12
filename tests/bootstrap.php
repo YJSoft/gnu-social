@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Core\GNUsocial;
 use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
@@ -52,7 +53,9 @@ $name          = $params['dbname'];
 unset($params['dbname'], $params['path'], $params['url']);
 $tmpConnection = DriverManager::getConnection([...$params, 'dbname' => 'postgres']);
 if ($is_new = !\in_array($name, $tmpConnection->createSchemaManager()->listDatabases())) {
-    $tmpConnection->createSchemaManager()->createDatabase($name);
+    // The encoding of new ones depends on the server, and with some of them the length of text would be in bytes
+    $options = $tmpConnection->getDatabasePlatform() instanceof PostgreSQLPlatform ? " ENCODING 'UTF8' TEMPLATE template0" : '';
+    $tmpConnection->executeStatement('CREATE DATABASE ' . $tmpConnection->quoteSingleIdentifier($name) . $options);
 }
 $tmpConnection->close();
 
