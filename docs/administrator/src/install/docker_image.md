@@ -73,8 +73,8 @@ docker compose exec php social console app:config site name "Another name"
 
 ## With another web server
 
-If something else already uses the ports 80 and 443, such as nginx in the same machine, don't start `caddy`. Create
-`compose.override.yaml`:
+If something else already uses the ports 80 and 443, such as nginx in the same machine, don't start `caddy`. If it's
+already running, run `docker compose down` first. Then create `compose.override.yaml`:
 
 ```yaml
 services:
