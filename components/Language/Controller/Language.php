@@ -28,6 +28,7 @@ use App\Core\Controller;
 use App\Core\DB;
 use App\Core\Form;
 use function App\Core\I18n\_m;
+use App\Core\Router;
 use App\Util\Common;
 use App\Util\Exception\NoLoggedInUser;
 use App\Util\Exception\RedirectException;
@@ -52,7 +53,6 @@ class Language extends Controller
     public function settings(Request $request): FormInterface
     {
         $user = Common::ensureLoggedIn();
-        // TODO Add support missing settings
 
         $form = Form::create([
             FormFields::language($user->getActor(), context_actor: null, label: _m('Languages'), help: _m('The languages you understand, so you can see primarily content in those'), multiple: true, required: false, use_short_display: false),
@@ -88,7 +88,7 @@ class Language extends Controller
                 DB::flush();
                 unset($data['languages']);
 
-                throw new RedirectException('settings_sort_languages', ['_fragment' => null]); // TODO doesn't clear fragment
+                throw new RedirectException(url: Router::url('settings_sort_languages') . '#'); // An empty fragment, or browsers keep the current one
             }
         }
         return $form;

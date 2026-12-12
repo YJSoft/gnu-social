@@ -170,11 +170,13 @@ class Language extends Entity
         ksort($language_choices);
         if ($use_short_display ?? Common::config('posting', 'use_short_language_display')) {
             $key      = array_key_first($preferred_language_choices);
-            $language = $preferred_language_choices[$key];
+            $locale   = $preferred_language_choices[$key];
+            $language = self::getByLocale($locale);
             unset($preferred_language_choices[$key], $language_choices[$key]);
-            $short_display                              = $language->getShortDisplay();
-            $preferred_language_choices[$short_display] = ($locale = $language->getLocale());
-            $language_choices[$short_display]           = $locale;
+            $short_display = $language->getShortDisplay() ?? $key;
+            // The first option is the one selected by default
+            $preferred_language_choices = [$short_display => $locale, ...$preferred_language_choices];
+            $language_choices           = [$short_display => $locale, ...$language_choices];
         }
         return [$language_choices, $preferred_language_choices];
     }
