@@ -43,6 +43,7 @@ use Component\FreeNetwork\FreeNetwork;
 use Functional as F;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Twig\Environment;
@@ -166,8 +167,8 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     {
         $re_has_chrome = '/.*(?i)\bchrome\b.*/m';
         $re_has_gecko  = '/.*(?i)\bgecko\b.*/m';
-        return (preg_match(pattern: $re_has_chrome, subject: $this->request->headers->get('User-Agent')) !== 1)
-            && (preg_match(pattern: $re_has_gecko, subject: $this->request->headers->get('User-Agent')) === 1);
+        return (preg_match(pattern: $re_has_chrome, subject: $this->request?->headers->get('User-Agent') ?? '') !== 1)
+            && (preg_match(pattern: $re_has_gecko, subject: $this->request?->headers->get('User-Agent') ?? '') === 1);
     }
 
     public function isInstanceOf(mixed $value, string $type): bool
@@ -225,6 +226,11 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     /**
      * @codeCoverageIgnore
      */
+    public function onKernelException(ExceptionEvent $event): void
+    {
+        $this->request = $event->getRequest();
+    }
+
     public function onKernelRequest(RequestEvent $event): RequestEvent
     {
         // Request is not a service, can't find a better way to get it
@@ -237,6 +243,6 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
      */
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::REQUEST => 'onKernelRequest'];
+        return [KernelEvents::REQUEST => 'onKernelRequest', KernelEvents::EXCEPTION => ['onKernelException', 254]];
     }
 }

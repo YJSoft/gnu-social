@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ status_code }} {{ status_text }}{% endblock %}
+
+{% block body %}
+    <section class="section-widget">
+        <h1>{{ status_code }} {{ status_text }}</h1>
+        {% if message is not empty %}<p>{{ message }}</p>{% endif %}
+    </section>
+{% endblock %}

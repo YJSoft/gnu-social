@@ -63,6 +63,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Mailer\MailerInterface;
@@ -198,6 +199,27 @@ class GNUsocial implements EventSubscriberInterface
         return $event;
     }
 
+    public function onKernelRequestEarly(RequestEvent $event): void
+    {
+        $this->request = $event->getRequest();
+        $this->initialize();
+    }
+
+    /**
+     * If the request failed early (e.g. no route matches), we weren't initialized yet, but error pages need us to be
+     */
+    public function onKernelException(ExceptionEvent $event): void
+    {
+        if (!$event->getRequest()->attributes->has('_route')) {
+            $event->getRequest()->attributes->set('_route', 'error');
+        }
+        if (!$this->initialized) {
+            $this->request = $event->getRequest();
+            $this->initialize();
+            Event::handle('InitializeModule');
+        }
+    }
+
     /**
      * Event after everything is initialized when using the `bin/console` command
      *
@@ -269,7 +291,10 @@ class GNUsocial implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::REQUEST => 'onKernelRequest',
+            // After routing (32), but before the security firewall (8), which loads our users; modules only after that
+            KernelEvents::REQUEST => [['onKernelRequestEarly', 9], ['onKernelRequest', 0]],
+            // Before any other, as these need us initialized
+            KernelEvents::EXCEPTION => ['onKernelException', 255],
             'console.command'     => 'onCommand',
         ];
     }

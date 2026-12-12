@@ -37,6 +37,8 @@ use function App\Core\I18n\_m;
 use App\Util\Common;
 use App\Util\Exception\BugFoundException;
 use App\Util\Exception\ClientException;
+use App\Util\Exception\NotFoundException;
+use App\Util\Exception\NotImplementedException;
 use App\Util\Exception\RedirectException;
 use App\Util\Exception\ServerException;
 use Component\Collection\Util\Controller\FeedController;
@@ -47,6 +49,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -209,10 +213,6 @@ abstract class Controller extends AbstractController implements EventSubscriberI
     public function onKernelException(ExceptionEvent $event): ExceptionEvent
     {
         $except = $event->getThrowable();
-        if ($_ENV['APP_ENV'] !== 'dev') {
-            // TODO: This is where our custom exception pages could go
-            // $event->setResponse((new Response())->setStatusCode(455));
-        }
         do {
             if ($except instanceof RedirectException) {
                 if (($redir = $except->redirect_response) !== null) {
@@ -223,9 +223,73 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             }
         } while (($except = $except->getPrevious()) !== null);
 
+        if (!$event->hasResponse() && $_ENV['APP_ENV'] !== 'dev') {
+            $this->setErrorResponse($event);
+        }
+
         Event::handle('CleanupModule');
 
         return $event;
+    }
+
+    /**
+     * Render an error page (or JSON document) with the proper status code
+     *
+     * @codeCoverageIgnore
+     */
+    private function setErrorResponse(ExceptionEvent $event): void
+    {
+        $except  = $event->getThrowable();
+        $headers = [];
+        $message = null;
+        if ($except instanceof HttpExceptionInterface) {
+            $status  = $except->getStatusCode();
+            $headers = $except->getHeaders();
+        } elseif ($except instanceof NotFoundException) {
+            $status = 404;
+        } elseif ($except instanceof NotImplementedException) {
+            $status  = 501;
+            $message = _m('This feature is not available yet.');
+        } elseif ($except instanceof ClientException) {
+            $status  = $except->getCode() >= 400 && $except->getCode() < 500 ? $except->getCode() : 400;
+            $message = $except->getMessage();
+        } else {
+            $status = 500; // Never disclose details
+        }
+
+        if ($status >= 500 && $status !== 501) {
+            Log::critical('Uncaught exception: ' . $except->getMessage(), ['exception' => $except]);
+        }
+
+        $vars   = ['status_code' => $status, 'status_text' => Response::$statusTexts[$status] ?? 'Error', 'message' => $message];
+        try {
+            if (!\is_null($actor = Common::actor())) {
+                $vars['current_actor'] = $actor;
+            }
+        } catch (Throwable) {
+            // Not crucial
+        }
+        $accept = $event->getRequest()->getAcceptableContentTypes()[0] ?? 'text/html';
+        if (str_contains($accept, 'json')) {
+            $response = new JsonResponse(['error' => $message ?: $vars['status_text']]);
+        } else {
+            try {
+                try {
+                    $response = $this->render('error.html.twig', $vars);
+                } catch (Throwable) { // Panels use the route as context, and it may be what's wrong
+                    $event->getRequest()->attributes->set('_route', 'error');
+                    $response = $this->render('error.html.twig', $vars);
+                }
+            } catch (Throwable $e) {
+                Log::error("Can't render the error page: " . $e->getMessage(), ['exception' => $e]);
+                $response = new Response("{$status} {$vars['status_text']}", headers: ['content-type' => 'text/plain']);
+            }
+        }
+        $response->setStatusCode($status);
+        $response->headers->add($headers);
+        $response->headers->set('x-frame-options', 'SAMEORIGIN');
+        $event->allowCustomResponseCode();
+        $event->setResponse($response);
     }
 
     /**
