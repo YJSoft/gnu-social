@@ -171,8 +171,7 @@ class Security extends Controller
                     'nickname' => $nickname,
                     'is_local' => true,
                     'type'     => Actor::PERSON,
-                    // TODO: Operator may prefer users to start with Visitor and then have them being manually promoted
-                    'roles' => ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR, // Can view and participate
+                    'roles'    => ActorLocalRoles::VISITOR | (Common::config('new_users', 'can_participate') ? ActorLocalRoles::PARTICIPANT : ActorLocalRoles::NONE),
                 ]);
                 $user = LocalUser::create([
                     'nickname'       => $nickname,

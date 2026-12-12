@@ -147,6 +147,16 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             $this->vars['current_actor'] = $user->getActor();
         }
 
+        if ($user === null && Common::config('site', 'private')) {
+            $route = $request->attributes->get('_route') ?? '';
+            if (!str_starts_with($route, 'security_') && !str_starts_with($route, 'doc_')) {
+                if ($request->getMethod() === 'GET' && \in_array('text/html', $request->getAcceptableContentTypes())) {
+                    throw new RedirectException('security_login', ['next' => $request->getRequestUri()]);
+                }
+                throw new ClientException(_m('This site is private.'), 403);
+            }
+        }
+
         $event->stopPropagation();
         return $event;
     }

@@ -24,6 +24,8 @@ declare(strict_types = 1);
 namespace App\Entity;
 
 use App\Core\ActorLocalRoles;
+use function App\Core\I18n\_m;
+use App\Util\Exception\ClientException;
 use App\Core\Cache;
 use App\Core\DB;
 use App\Core\Entity;
@@ -481,6 +483,14 @@ class Actor extends Entity
         return $url;
     }
 
+    /**
+     * The name to show people, which is the full name if they have one
+     */
+    public function getBestName(): string
+    {
+        return $this->getFullname() ?: $this->getNickname();
+    }
+
     public function getAliases(): array
     {
         return array_keys($this->getAliasesWithIDs());
@@ -513,9 +523,20 @@ class Actor extends Entity
         return array_merge(...F\map($langs, fn ($l) => $l->toChoiceFormat()));
     }
 
+    /**
+     * Profiles are public, only their notes may be restricted, see Note::isVisibleTo
+     */
     public function isVisibleTo(null|LocalUser|self $other): bool
     {
-        return true; // TODO
+        return true;
+    }
+
+    /**
+     * Whether the operator allows this actor to post and interact with others
+     */
+    public function canParticipate(): bool
+    {
+        return ($this->getRoles() & (ActorLocalRoles::PARTICIPANT | ActorLocalRoles::MODERATOR | ActorLocalRoles::OPERATOR)) !== 0;
     }
 
     /**
@@ -547,6 +568,16 @@ class Actor extends Entity
             $canAdmin = false;
             Event::handle('FreeNetworkActorCanAdmin', [$this, $other, &$canAdmin]);
             return $canAdmin;
+        }
+    }
+
+    /**
+     * @throws ClientException if this actor isn't allowed to participate
+     */
+    public function ensureCanParticipate(): void
+    {
+        if (!$this->canParticipate()) {
+            throw new ClientException(_m('Your account has not been approved to participate yet.'), 403);
         }
     }
 

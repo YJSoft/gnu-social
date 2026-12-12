@@ -160,6 +160,14 @@ class Posting extends Component
     }
 
     /**
+     * Who can see notes if their author doesn't specify it
+     */
+    public static function defaultScope(): VisibilityScope
+    {
+        return Common::config('site', 'private') ? VisibilityScope::LOCAL : VisibilityScope::EVERYWHERE;
+    }
+
+    /**
      * Store the given note with $content and $attachments, created by
      * $actor_id, possibly as a reply to note $reply_to and with flag
      * $is_local. Sanitizes $content and $attachments
@@ -199,7 +207,10 @@ class Posting extends Component
         ?string $rendered = null,
         string $source = 'web',
     ): array {
-        $scope ??= VisibilityScope::EVERYWHERE; // TODO: If site is private, default to LOCAL
+        $scope ??= self::defaultScope();
+        if ($scope !== VisibilityScope::MESSAGE) {
+            $actor->ensureCanParticipate();
+        }
         $reply_to_id = \is_null($reply_to) ? null : (\is_int($reply_to) ? $reply_to : $reply_to->getId());
 
         /** @var array<int, array{ mentioned?: array<int, Actor|LocalUser> }> $mentions */

@@ -62,6 +62,7 @@ class Favourite extends NoteHandlerPlugin
      */
     public static function favourNote(int $note_id, int $actor_id, string $source = 'web'): ?Activity
     {
+        Actor::getById($actor_id)->ensureCanParticipate();
         $opts                  = ['note_id' => $note_id, 'actor_id' => $actor_id];
         $note_already_favoured = Cache::get(
             NoteFavourite::cacheKeys($note_id, $actor_id)['favourite'],

@@ -40,6 +40,7 @@ use App\Core\GSFile;
 use App\Core\HTTPClient;
 use App\Core\Log;
 use App\Core\Router;
+use App\Util\Common;
 use App\Entity\Actor as GSActor;
 use App\Util\Exception\ServerException;
 use App\Util\TemporaryFile;
@@ -91,8 +92,11 @@ class Actor extends Model
         switch ($object->get('type')) {
             case 'Application':
             case 'Person':
-                // TODO: Operator may prefer users to start with Visitor and then have them being manually promoted
-                $roles = ActorLocalRoles::PARTICIPANT | ActorLocalRoles::VISITOR; // Can view and participate
+                $roles = ActorLocalRoles::VISITOR; // Can view and send direct messages
+                // Keep what the operator decided for actors we already knew
+                if (isset($options['objects']['Actor']) ? $options['objects']['Actor']->canParticipate() : Common::config('new_users', 'remote_can_participate')) {
+                    $roles |= ActorLocalRoles::PARTICIPANT;
+                }
                 break;
             case 'Group':
             case 'Organisation':

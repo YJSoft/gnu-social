@@ -69,12 +69,12 @@ class Inbox extends Controller
      */
     public function onPost(Request $request, ?int $gsactor_id = null): TypeResponse
     {
-        $error = function (string $m, ?Exception $e = null): TypeResponse {
+        $error = function (string $m, ?Exception $e = null, int $status = 400): TypeResponse {
             Log::error('ActivityPub Error Answer: ' . ($json = json_encode(['error' => $m, 'exception' => var_export($e, true)])));
             if (\is_null($e)) {
-                return new TypeResponse($json, 400);
+                return new TypeResponse($json, $status);
             }
-            return new TypeResponse(json_encode(['error' => $m]), 400);
+            return new TypeResponse(json_encode(['error' => $m]), $status);
         };
         $path = Router::url('activitypub_inbox', type: Router::ABSOLUTE_PATH);
 
@@ -175,6 +175,10 @@ class Inbox extends Controller
         if ($verified !== 1) {
             Log::debug('ActivityPub Inbox: HTTP Signature: Invalid signature.');
             return $error('Invalid signature.');
+        }
+
+        if ($actor->isPerson() && !$actor->canParticipate()) {
+            return $error('This actor has not been approved to participate.', null, 403);
         }
 
         // HTTP signature checked out, make sure the "actor" of the activity matches that of the signature

@@ -29,7 +29,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * Create a local user, or change the password or operator role of an existing one.
- * There's no web password recovery yet, so this is the way to recover an account.
+ * This is the way to recover an account if sending emails is not enabled.
  */
 #[AsCommand(name: 'app:user', description: 'Create a local user, set their password or their operator role')]
 class UserCommand extends Command
@@ -45,6 +45,8 @@ class UserCommand extends Command
             ->addArgument('nickname', InputArgument::REQUIRED)
             ->addOption('create', null, InputOption::VALUE_REQUIRED, 'Create the user, with this email address')
             ->addOption('password', null, InputOption::VALUE_NONE, 'Set the password (asked for, or read from standard input if not interactive)')
+            ->addOption('approve', null, InputOption::VALUE_NONE, 'Allow the user to participate (post, favourite, ...). Accepts an actor ID too, for remote users')
+            ->addOption('silence', null, InputOption::VALUE_NONE, 'Opposite of --approve')
             ->addOption('operator', null, InputOption::VALUE_NONE, 'Make the user an operator')
             ->addOption('no-operator', null, InputOption::VALUE_NONE, 'Remove the operator and moderator roles');
     }
@@ -55,6 +57,20 @@ class UserCommand extends Command
         $nickname = $input->getArgument('nickname');
         $email    = $input->getOption('create');
         $user     = DB::findOneBy('local_user', ['nickname' => $nickname], return_null: true);
+
+        $approve = $input->getOption('approve');
+        if ($approve || $input->getOption('silence')) {
+            $actor = DB::findOneBy('actor', ['id' => $user?->getId() ?? (int) $nickname], return_null: true);
+            if (\is_null($actor)) {
+                $io->error("No such user: {$nickname}");
+                return Command::FAILURE;
+            }
+            $actor->setRoles($approve ? $actor->getRoles() | ActorLocalRoles::PARTICIPANT : $actor->getRoles() & ~ActorLocalRoles::PARTICIPANT);
+            DB::flush();
+            \App\Core\Cache::delete(Actor::cacheKeys($actor->getId())['id']);
+            $io->success("{$actor->getNickname()}: done");
+            return Command::SUCCESS;
+        }
 
         if (\is_null($email) && \is_null($user)) {
             $io->error("No such local user: {$nickname}");

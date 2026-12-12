@@ -402,7 +402,7 @@ class FreeNetwork extends Component
             }
             \assert($actor instanceof Actor);
 
-            $displayName = !empty($actor->getFullname()) ? $actor->getFullname() : $actor->getNickname() ?? $target; // TODO: we could do getBestName() or getFullname() here
+            $displayName = $actor->getBestName();
 
             $matches[$pos] = [
                 'mentioned' => [$actor],
@@ -473,7 +473,7 @@ class FreeNetwork extends Component
                         continue;
                     }
                 }
-                $displayName   = $actor->getFullname() ?? $actor->getNickname() ?? $target; // TODO: we could do getBestName() or getFullname() here
+                $displayName   = $actor->getBestName();
                 $matches[$pos] = [
                     'mentioned' => [$actor],
                     'type'      => 'mention',

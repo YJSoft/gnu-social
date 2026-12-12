@@ -17,6 +17,7 @@ parameters:
       brought_by:
       brought_by_url:
       closed: false
+      private: false # only logged in users can see the site
       register_type: public
       nickname: foo
       ssl: always
@@ -206,6 +207,8 @@ parameters:
       cutoff: 7776000
 
     new_users:
+      can_participate: true # if false, they can't post until promoted with `bin/console app:user --approve`
+      remote_can_participate: true # same, for people from other servers
       default_subscriptions:
       welcome_user:
 
