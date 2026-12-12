@@ -23,17 +23,18 @@ namespace App\Tests\Util\Form;
 
 use App\Entity\Actor;
 use App\Util\Form\ActorArrayTransformer;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Util\GNUsocialTestCase;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 
-class ActorArrayTransformerTest extends WebTestCase
+class ActorArrayTransformerTest extends GNUsocialTestCase
 {
     public function testTransform()
     {
         static::assertSame('', (new ActorArrayTransformer)->transform([]));
 
-        $user1 = Actor::create(['nickname' => 'user1']);
-        $user2 = Actor::create(['nickname' => 'user2']);
-        $user3 = Actor::create(['nickname' => 'user3']);
+        $user1 = Actor::create(['nickname' => 'user1', 'is_local' => true]);
+        $user2 = Actor::create(['nickname' => 'user2', 'is_local' => true]);
+        $user3 = Actor::create(['nickname' => 'user3', 'is_local' => true]);
 
         $testArr = [$user1, $user2, $user3];
 
@@ -42,7 +43,11 @@ class ActorArrayTransformerTest extends WebTestCase
 
     public function testReverseTransform()
     {
-        $testString = '';
-        static::assertSame([], (new ActorArrayTransformer)->reverseTransform($testString));
+        static::bootKernel();
+        static::assertSame([], (new ActorArrayTransformer)->reverseTransform(''));
+        $nicknames = array_map(fn (Actor $a) => $a->getNickname(), (new ActorArrayTransformer)->reverseTransform('taken_user, @some_user'));
+        static::assertSame(['taken_user', 'some_user'], $nicknames);
+        $this->expectException(TransformationFailedException::class);
+        (new ActorArrayTransformer)->reverseTransform('taken_user nobody_like_this');
     }
 }

@@ -34,32 +34,51 @@ declare(strict_types = 1);
 
 namespace App\Util\Form;
 
-use App\Entity\LocalUser;
+use App\Core\DB;
+use App\Entity\Actor;
+use App\Util\Common;
+use App\Util\Formatting;
+use Component\FreeNetwork\FreeNetwork;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 
 class ActorArrayTransformer extends ArrayTransformer
 {
     /**
-     * Transforms array of Actors into string of nicknames
+     * Transforms array of Actors into string of mentions
+     *
+     * @param Actor[] $a
      */
     public function transform($a)
     {
         return parent::transform(
             array_map(
-                fn ($actor) => $actor->getNickname(),
+                fn (Actor $actor) => $actor->getIsLocal()
+                    ? $actor->getNickname()
+                    : mb_substr(FreeNetwork::mentionTagToName($actor->getNickname(), $actor->getUri()), 1),
                 $a,
             ),
         );
     }
 
     /**
-     * Transforms string of nicknames into Actors
+     * Transforms string of nicknames or mentions (nickname, @nickname, nickname@example.com, ...) into Actors
+     *
+     * @return Actor[]
      */
     public function reverseTransform($s)
     {
-        // TODO support full mentions
-        return array_map(
-            fn ($nickmame) => LocalUser::getByNickname($nickmame),
-            parent::reverseTransform($s),
-        );
+        return array_map(function (string $mention): Actor {
+            $mention = ltrim($mention, '@');
+            $actor   = null;
+            if (!str_contains($mention, '@')) {
+                $actor = DB::findOneBy(Actor::class, ['nickname' => $mention, 'is_local' => true, 'type' => Actor::PERSON], return_null: true);
+            } else {
+                $sender = Common::actor();
+                if (!\is_null($sender)) {
+                    $actor = Formatting::findMentions("@{$mention}", $sender)[0]['mentioned'][0] ?? null;
+                }
+            }
+            return $actor ?? throw new TransformationFailedException("No such actor: {$mention}");
+        }, parent::reverseTransform($s));
     }
 }
