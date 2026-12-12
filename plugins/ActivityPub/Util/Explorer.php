@@ -32,6 +32,7 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util;
 
+use App\Core\ActorLocalRoles;
 use App\Core\Router;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 
@@ -248,7 +249,10 @@ class Explorer
 
         if ($res['type'] === 'OrderedCollection') { // It's a potential collection of actors!!!
             Log::debug('ActivityPub Explorer: Found a collection of actors for ' . $uri);
-            $this->travelCollection($res['first'], $on_behalf_of);
+            // The items might not be public, that's not an error
+            if (\is_string($res['first'] ?? null)) {
+                $this->travelCollection($res['first'], $on_behalf_of);
+            }
             return true;
         } else {
             try {
@@ -313,16 +317,36 @@ class Explorer
      */
     public static function get(string $uri, ?Actor $on_behalf_of = null): ResponseInterface
     {
-        $headers = [];
         if (!\is_null($on_behalf_of)) {
             // sign the http GET request
-            $headers = HTTPSignature::sign($on_behalf_of, $uri, body: false, addlHeaders: [], method: 'get');
-        } else {
-            // just do a bare request
-            $headers = ACTIVITYPUB::HTTP_CLIENT_HEADERS;
+            return self::signedGet($uri, $on_behalf_of);
         }
-        
-        return HTTPClient::get($uri, ['headers' => $headers]);
+
+        // just do a bare request
+        $response = HTTPClient::get($uri, ['headers' => ActivityPub::HTTP_CLIENT_HEADERS]);
+        // Some servers only answer to those who identify themselves
+        if (\in_array($response->getStatusCode(), [401, 403]) && !\is_null($actor = self::getDefaultSigner())) {
+            return self::signedGet($uri, $actor);
+        }
+        return $response;
+    }
+
+    private static function signedGet(string $uri, Actor $actor): ResponseInterface
+    {
+        return HTTPClient::get($uri, ['headers' => HTTPSignature::sign($actor, $uri, body: false, addlHeaders: [], method: 'get')]);
+    }
+
+    /**
+     * Who to sign requests with when they're not on behalf of someone in particular: who's
+     * logged in or, for things done in the background, the first operator of this instance
+     */
+    private static function getDefaultSigner(): ?Actor
+    {
+        return Common::actor() ?? DB::dql(
+            'SELECT a FROM actor a WHERE a.is_local = true AND a.type = :type AND BIT_AND(a.roles, :operator) > 0 ORDER BY a.id ASC',
+            ['type' => Actor::PERSON, 'operator' => ActorLocalRoles::OPERATOR],
+            ['limit' => 1],
+        );
     }
 
     /**

@@ -110,6 +110,17 @@ class Actor extends Model
                 $roles = ActorLocalRoles::NONE;
         }
 
+        // These might be decoded as either an array or an object, depending on whether they have a type
+        $inner = function (string $prop, string $key) use ($object): ?string {
+            $value = $object->has($prop) ? $object->get($prop) : null;
+            if ($value instanceof AbstractObject) {
+                $value = $value->has($key) ? $value->get($key) : null;
+            } else {
+                $value = \is_array($value) ? ($value[$key] ?? null) : null;
+            }
+            return \is_string($value) ? $value : null;
+        };
+
         // Actor
         $actor_map = [
             'nickname' => $object->get('preferredUsername'),
@@ -131,7 +142,7 @@ class Actor extends Model
         // ActivityPub Actor
         $ap_actor_map = [
             'inbox_uri'        => $object->get('inbox'),
-            'inbox_shared_uri' => ($object->has('endpoints') && isset($object->get('endpoints')['sharedInbox'])) ? $object->get('endpoints')['sharedInbox'] : null,
+            'inbox_shared_uri' => $inner('endpoints', 'sharedInbox'),
             'uri'              => $object->get('id'),
             'actor_id'         => $actor->getId(),
             'url'              => $object->get('url') ?? null,
@@ -146,7 +157,7 @@ class Actor extends Model
         // Public Key
         $ap_rsa_map = [
             'actor_id'   => $actor->getID(),
-            'public_key' => ($object->has('publicKey') && isset($object->get('publicKey')['publicKeyPem'])) ? $object->get('publicKey')['publicKeyPem'] : null,
+            'public_key' => $inner('publicKey', 'publicKeyPem'),
         ];
         if (isset($options['objects']['ActivitypubRsa'])) {
             $apRSA = ActivitypubRsa::createOrUpdate($options['objects']['ActivitypubRsa'], $ap_rsa_map);

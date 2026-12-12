@@ -32,6 +32,8 @@ declare(strict_types = 1);
 
 namespace Plugin\ActivityPub\Util\Model;
 
+use App\Entity\Actor as GSActor;
+
 use Plugin\ActivityPub\Entity\ActivitypubPendingReply;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 
@@ -207,28 +209,33 @@ class Note extends Model
 
         $explorer = new Explorer();
 
-        $attention_targets = [];
-        foreach ($to as $target) {
+        // Who the given target refers to
+        $get_targets = function (string $target) use ($explorer): array {
             if (\in_array($target, ActivityPub::PUBLIC_TO)) {
-                continue;
+                return [];
             }
             try {
-                try {
-                    $actor_targets = $explorer->lookup($target);
-                    foreach ($actor_targets as $actor) {
-                        $attention_targets[$actor->getId()] = $actor;
-                    }
-                } catch (Exception $e) {
-                    Log::debug('ActivityPub->Model->Note->fromJson->Attention->Explorer', [$e]);
+                if (preg_match('#^(.+)/(?:followers|subscribers)/?$#', $target, $matches) === 1) {
+                    // We only care about the ones here, which we know better than anyone, so don't go through the whole list
+                    $followed = Explorer::getOneFromUri($matches[1], try_online: false);
+                    return array_filter($followed->getSubscribers(), fn (GSActor $subscriber) => $subscriber->getIsLocal() && $subscriber->getId() !== $followed->getId());
                 }
-                $actor                              = Explorer::getOneFromUri($target);
-                $attention_targets[$actor->getId()] = $actor;
-                // If $to is a group and note is unlisted, set note's scope as Group
-                if ($actor->isGroup() && $map['scope'] === 'unlisted') {
-                    $map['scope'] = VisibilityScope::GROUP;
-                }
+                return $explorer->lookup($target);
             } catch (Exception $e) {
-                Log::debug('ActivityPub->Model->Note->fromJson->getActorByUri', [$e]);
+                Log::debug("ActivityPub->Model->Note->fromJson: Couldn't find who {$target} is", [$e]);
+                return [];
+            }
+        };
+
+        $attention_targets = [];
+        foreach ($to as $target) {
+            $actors = $get_targets($target);
+            foreach ($actors as $a) {
+                $attention_targets[$a->getId()] = $a;
+            }
+            // If $to is a group and note is unlisted, set note's scope as Group
+            if (\count($actors) === 1 && reset($actors)->isGroup() && $map['scope'] === 'unlisted') {
+                $map['scope'] = VisibilityScope::GROUP;
             }
         }
 
@@ -238,16 +245,8 @@ class Note extends Model
         }
 
         foreach ($cc as $target) {
-            if (\in_array($target, ActivityPub::PUBLIC_TO)) {
-                continue;
-            }
-            try {
-                $actor_targets = $explorer->lookup($target);
-                foreach ($actor_targets as $actor) {
-                    $attention_targets[$actor->getId()] = $actor;
-                }
-            } catch (Exception $e) {
-                Log::debug('ActivityPub->Model->Note->fromJson->Attention->Explorer', [$e]);
+            foreach ($get_targets($target) as $a) {
+                $attention_targets[$a->getId()] = $a;
             }
         }
 
@@ -314,8 +313,8 @@ class Note extends Model
                     try {
                         $mention_uris[] = $resource = $ap_tag->get('href');
                         $actor_targets  = $explorer->lookup($resource);
-                        foreach ($actor_targets as $actor) {
-                            $attention_targets[$actor->getId()] = $actor;
+                        foreach ($actor_targets as $a) {
+                            $attention_targets[$a->getId()] = $a;
                         }
                     } catch (Exception $e) {
                         Log::debug('ActivityPub->Model->Note->fromJson->Mention->Explorer', [$e]);
@@ -365,7 +364,7 @@ class Note extends Model
         }
         DB::persist($ap_obj);
 
-        if (\is_null($reply_to) && \is_string($parent_uri = $type_note->get('inReplyTo')) && $parent_uri !== '') {
+        if (\is_null($reply_to) && \is_string($parent_uri = $type_note->get('inReplyTo')) && $parent_uri !== '' && \strlen($parent_uri) <= 2000) {
             DB::persist(ActivitypubPendingReply::create(['note_id' => $obj->getId(), 'parent_uri' => $parent_uri]));
         }
         ActivitypubPendingReply::resolve($type_note->get('id'), $obj);
