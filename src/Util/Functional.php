@@ -37,32 +37,26 @@ use Stringable;
 abstract class Functional
 {
     /**
-     * TODO replace with \Functional\cartesian_product when it gets merged upstream
+     * Every combination of one element of each collection, joined by $separator. If
+     * given multiple separators, the result has the combinations with each of them
      *
      * @param array<array<string|Stringable>> $collections
+     * @param string|string[]                 $separator
+     *
+     * @return string[]
      */
     public static function cartesianProduct(array $collections, string|array $separator = ''): array
     {
-        $aggregation = [];
-        $left        = array_shift($collections);
-        while (true) {
-            $right = array_shift($collections);
+        $aggregation = array_map(fn ($element) => (string) $element, array_shift($collections) ?? []);
+        foreach ($collections as $collection) {
+            $left        = $aggregation;
+            $aggregation = [];
             foreach ($left as $l) {
-                foreach ($right as $r) {
-                    if (\is_string($separator)) {
-                        $aggregation[] = "{$l}{$separator}{$r}";
-                    } elseif (\is_array($separator)) {
-                        foreach ($separator as $sep) {
-                            $aggregation[] = "{$l}{$sep}{$r}";
-                        }
+                foreach ($collection as $r) {
+                    foreach ((array) $separator as $sep) {
+                        $aggregation[] = "{$l}{$sep}{$r}";
                     }
                 }
-            }
-            if (empty($collections)) {
-                break;
-            } else {
-                $left        = $aggregation;
-                $aggregation = [];
             }
         }
 
