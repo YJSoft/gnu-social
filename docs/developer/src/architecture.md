@@ -11,7 +11,7 @@ which is elaborated in [Database](./database.md);
 - [Cache](./cache.md);
 - [Routes and Controllers](./routes_and_controllers.md);
 - [Templates](./templates.md);
-- [Internationalization (i18n)](https://en.wikipedia.org/wiki/Internationalization_and_localization), elaborated in [Internationalization](internationalization.md);
+- [Internationalization (i18n)](https://en.wikipedia.org/wiki/Internationalization_and_localization), elaborated in [Internationalization](i18n.md);
 - [Exceptions](./exceptions.md);
 - [Log](./log.md);
 - [Queues](./queue.md);
@@ -84,7 +84,7 @@ For instructions on how to implement a plugin and use the core functionality che
 
 N.B.: "depend on" and "allowing to" have different implications. A plugin can throw an event and other plugins may
 handle such event. On the other hand, it's **wrong** if:
-* two plugins are inter-dependent in order to provide all of their useful functionality - consider adding [configuration to your plugin](./plugins/configuration.md);
+* two plugins are inter-dependent in order to provide all of their useful functionality - consider adding [configuration to your plugin](./modules/configuration.md);
 * a component depends on or handles events from plugins - consider throwing an event from your component replacement and
   then handling it from a plugin.
 

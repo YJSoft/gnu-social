@@ -21,7 +21,7 @@ The layout is subdivided in 4 distinct areas:
   - **Right panel**
 - **Current page content**
 
-![GNU social's basic page layout](../imgs/basic-layout.png "The basic layout of GNU social default theme")
+![GNU social's basic page layout](./imgs/basic-layout.png "The basic layout of GNU social default theme")
 
 Each one of these areas **are selectable** with CSS by **using a limited set of classes**. You can use whatever classes 
 you may want, but bear in mind that any external code made by someone else other than yourself may not account 

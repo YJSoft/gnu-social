@@ -11,8 +11,8 @@ like to create containers for. This way you can use services in the
 host machine, which may be useful if your host already has a
 webserver, for instance.
 
-If you elect to not use some service containers, check [Instal without
-Docker with shell access](./install/no_docker_shell.md) for details on
+If you elect to not use some service containers, check [Install without
+Docker with shell access](./no_docker_shell.md) for details on
 the configuration of each service.
 
 Please remember that for the installation `configure` script to use docker,
