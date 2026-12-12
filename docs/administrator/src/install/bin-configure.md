@@ -30,14 +30,36 @@ DATABASE_URL="postgresql://social:password@127.0.0.1:5432/social?serverVersion=1
 MAILER_DSN=sendmail://default
 ```
 
-and create the database and first operator with:
+The remaining settings are in `social.yaml`. Don't edit it, put the ones you want to
+change in `social.local.yaml` instead or use the administration panel.
+
+If not using docker, the address of Redis has to be there **before going on**, or every command fails with
+`Connection refused`:
+
+```yaml
+parameters:
+  locals:
+    gnusocial:
+      cache:
+        adapters:
+          default: redis://127.0.0.1 # or redis:///run/redis/redis-server.sock, or filesystem to not use Redis
+```
+
+Then, as the user that owns the files, install the dependencies and create the tables and the first operator. It asks for
+their password:
 
 ```sh
 composer install --no-dev
 php bin/console doctrine:schema:create
+php bin/console doctrine:migrations:sync-metadata-storage
+php bin/console doctrine:migrations:version --add --all --no-interaction
 php bin/console app:populate_initial_values
+bin/install_plugins.sh # Creates the keys for applications
 php bin/console app:user --create=admin@example.net --operator administrator
 ```
 
-The remaining settings are in `social.yaml`. Don't edit it, put the ones you want to
-change in `social.local.yaml` instead or use the administration panel.
+The two about migrations say that the tables are already up to date, so that only later changes are applied when
+[upgrading](../upgrading.md).
+
+After changing `.env.local` or `social.local.yaml`, run `php bin/console cache:clear` and restart the queue. If that also
+fails because the address of Redis was wrong, delete what's in `var/cache`.

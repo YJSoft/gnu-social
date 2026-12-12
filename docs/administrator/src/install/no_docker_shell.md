@@ -1,68 +1,41 @@
 # No Docker and shell installation
 
+The examples are for Debian and its derivatives, with the node in `/var/www/social`, running as its own `social` user.
+
 ## Prerequisites
 
-The following software packages are *required* for this software to
-run correctly.
-
- - PHP 8.2+
- - Postgres 10+/MariaDB 10.2+
- - Web server
- - Mail server
-
-Apache, lighttpd and nginx will all work. CGI mode is recommended and
-also some variant of 'suexec' (or a properly setup php-fpm pool)
-NOTE: mod_rewrite or its equivalent is extremely useful.
-
-The mail server is used for sending notifications and password resets,
-among other things.
+ - PHP 8.2 or later, with PHP-FPM. It's tested with 8.4
+ - PostgreSQL 10 or later, which is what's tested. MariaDB 10.5 or later may also work
+ - Redis, recommended. Without it, use another [cache](#configuration)
+ - [Composer](https://getcomposer.org) 2 and `git`
+ - A web server, such as Apache or nginx
+ - Something that keeps the [queue](#queues-and-daemons) running, such as systemd
+ - Optionally, a mail server, to recover passwords and to notify, and `ffmpeg`, for video and audio
 
 ### PHP modules
 
-Your PHP installation must include the following PHP extensions for a
-functional setup of GNU social:
+| Module | Used for |
+| --- | --- |
+| `ctype`, `curl`, `dom`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `simplexml`, `sodium`, `xml` | Required |
+| `pdo_pgsql` or `pdo_mysql` | The database |
+| `vips` | Images, by the ImageEncoder plugin |
+| `pcntl` | [Streaming](../streaming.md), only in the command line |
+| `redis` | The cache, if using Redis |
+| `opcache` | Performance, it makes a big difference |
 
- - bcmath     Arbitrary Precision Mathematics
- - ctype      Locale support
- - curl       Fetching files by HTTP.
- - exif       Exchangeable image information.
- - gd         Image manipulation (scaling).
- - gmp        For Salmon signatures (part of OStatus)
- - iconv      Locale support
- - intl       Internationalization support (transliteration et al).
- - json       For WebFinger lookups and more.
- - mbstring   String manipulation
- - mysql      The native driver for MariaDB connections.
- - opcache    Improved PHP performance by precompilation
- - openssl    (compiled in for Debian, enabled manually in Arch Linux)
- - pcre       Perl Compatible Regular Expression
- - readline   For interactive scripts
- - Session    User sessions
- - SimpleXML  XML parser
- - Tokenizer  Reflection and annotations
+In Debian 13, which has PHP 8.4:
 
-NOTE: Some distros require manual enabling in the relevant php.ini for
-some modules, even if they're included in the main PHP package.
+```sh
+apt install git unzip composer postgresql redis-server ffmpeg \
+    php8.4-{fpm,cli,curl,intl,mbstring,opcache,pgsql,redis,xml}
+```
 
-#### Better performance
+The `vips` module isn't in Debian. Get it from [PECL](https://pecl.php.net/package/vips) (`apt install php-pear php8.4-dev
+libvips-dev`, then `pecl install vips` and enable it), or from the [repository of Ondřej Surý](https://packages.sury.org/php/)
+as `php8.4-vips`.
 
-For some functionality, you will also need the following extensions:
-
- - opcache       Improves performance a _lot_. Included in PHP, must be
-                 enabled manually in php.ini for most distributions. Find
-                 and set at least:  opcache.enable=1
- - mailparse     Efficient parsing of email requires this extension.
-                 Submission by email or SMS-over-email uses this.
- - sphinx        A client for the sphinx server, an alternative to MySQL
-                 or Postgresql fulltext search. You will also need a
-                 Sphinx server to serve the search queries.
- - gettext       For multiple languages. Default on many PHP installs;
-                 will be emulated if not present.
- - exif          For thumbnails to be properly oriented.
-
-You may also experience better performance from your site if you configure
-a PHP cache/accelerator. Most distributions come with "opcache" support.
-Enable it in your php.ini where it is documented together with its settings.
+The limits of PHP also apply to what's uploaded, so set `upload_max_filesize` and `post_max_size` to something higher than
+the size of the files you want to allow.
 
 {{#include dns.md}}
 
@@ -70,96 +43,46 @@ Enable it in your php.ini where it is documented together with its settings.
 
 {{#include no_tls.md}}
 
-### Getting it up and running
+## Getting the code
 
-Installing the basic GNU Social web component is relatively easy,
-especially if you've previously installed PHP packages.
+```sh
+adduser --system --group --home /var/www/social social
+sudo -u social git clone -b v3 https://github.com/YJSoft/gnu-social.git /var/www/social
+cd /var/www/social
+```
 
- 1. Download and unpack the release tarball or clone the `git` repository on
-    your Web server. Usually a command like this will work:
+`public` is the only folder that the web server has to read. PHP and the queue write in `var` and `file`, so it's easier to
+run them as the owner of the files, with its own PHP-FPM pool, in `/etc/php/8.4/fpm/pool.d/social.conf`:
 
-    ```
-    tar zxf gnusocial-*.tar.gz
-    ```
+```ini
+[social]
+user = social
+group = social
+listen = /run/php/social.sock
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 12
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 4
+php_admin_value[memory_limit] = 512M
+php_admin_value[upload_max_filesize] = 16M
+php_admin_value[post_max_size] = 20M
+```
 
-   ...which will make a `gnusocial-x.y.z` directory in your current directory.
-   (If you don't have shell access on your Web server, you may have to unpack
-   the tarball on your local computer and FTP the files to the server. Checkout
-   [Instal without Docker with only web access](./install/no_docker_web.md))
+## Creating the database
 
- 2. Move the tarball to a directory of your choosing in your Web root
-    directory. Usually something like this will work:
+```sh
+sudo -u postgres createuser --pwprompt social
+sudo -u postgres createdb --owner=social --encoding=UTF8 --template=template0 social
+```
 
-    ```
-    mv gnusocial-x.y.z /var/www/gnusocial
-    ```
-
-    This will often make your GNU social instance available in the gnusocial
-    path of your server, like "http://example.net/gnusocial". "social" or
-    "blog" might also be good path names. If you know how to configure
-    virtual hosts on your web server, you can try setting up
-    "http://social.example.net/" or the like.
- 
-    You need "rewrite" support on your webserver. This is used for "Fancy URL"
-    support, which you can read more about further down in this
-    document.
- 
- 3. Make your target directory writeable by the Web server, please note however
-    that 'a+w' will give _all_ users write access and securing the webserver is
-    not within the scope of this document, but reading more on this subject is
-    recommended.
-
-    ```
-    chmod a+w /var/www/gnusocial/
-    ```
- 
-    On some systems, this will work as a more secure alternative:
-
-    ```
-    chgrp www-data /var/www/gnusocial/
-    chmod g+w /var/www/gnusocial/
-    ```
- 
-    If your Web server runs as another user besides "www-data", try
-    that user's default group instead. As a last resort, you can create
-    a new group like "gnusocial" and add the Web server's user to the group.
- 
- 4. Create a database to hold your site data. Something like this
-    should work (you will be prompted for your database password):
-
-    ```
-    mysqladmin -u "root" -p create social
-    ```
- 
-    Note that GNU social should have its own database; you should not share
-    the database with another program. You can name it whatever you want,
-    though.
-  
-    (If you don't have shell access to your server, you may need to use
-    a tool like phpMyAdmin to create a database. Check your hosting
-    service's documentation for how to create a new database.)
-  
- 5. Create a new database account that GNU social will use to access the
-    database. If you have shell access, this will probably work from the
-    MariaDB/PostgreSQL shell:
-  
-        GRANT ALL on social.*
-        TO 'social'@'localhost'
-        IDENTIFIED BY 'agoodpassword';
-  
-    You should change the user identifier 'social' and 'agoodpassword'
-    to your preferred new database username and password. You may want to
-    test logging in to MariaDB/PostgreSQL as this new user.
-  
- 6. Run `bin/configure`
+## Configuration
 
 {{#include bin-configure.md}}
-  
- 7. You should now be able to navigate to your social site's main directory
-    and see the "Public Feed", which will probably be empty. You can
-    now register new user, post some notices, edit your profile, etc.
 
-### Web server
+## Web server
 
 All the requests for files that don't exist should be handled by `public/index.php`. Only the
 `public` folder should be served, never the one above it, as it has passwords and private files.
@@ -183,7 +106,7 @@ For Apache, with PHP-FPM and the `rewrite`, `proxy_fcgi` and `setenvif` modules 
 
     SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
     <FilesMatch "^index\.php$">
-        SetHandler "proxy:unix:/run/php/php-fpm.sock|fcgi://localhost"
+        SetHandler "proxy:unix:/run/php/social.sock|fcgi://localhost"
     </FilesMatch>
 </VirtualHost>
 ```
@@ -208,7 +131,7 @@ server {
     location = /index.php {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        fastcgi_pass unix:/run/php/php-fpm.sock;
+        fastcgi_pass unix:/run/php/social.sock;
     }
 
     location ~ \.php$ {
@@ -216,6 +139,9 @@ server {
     }
 }
 ```
+
+To show what's
+new without reloading, also forward `/api/v1/streaming` to its service, see [Streaming](../streaming.md#web-server).
 
 If there's a proxy in front of the web server, make sure that it keeps the `Host` header and
 that the web server knows the real address of the visitors and that they're using HTTPS.
