@@ -6,7 +6,7 @@ set -e
 
 cd "$(dirname "$0")/../.."
 OUTPUT=$(realpath "${1:-.}")
-VERSION="3.0.0~dev$(git log -1 --format=%cd --date=format:%Y%m%d%H%M%S).$(git rev-parse --short HEAD)"
+VERSION="3.0.0~dev$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S).$(git rev-parse --short HEAD)"
 
 BUILD=$(mktemp -d)
 trap 'rm -rf "${BUILD}"' EXIT

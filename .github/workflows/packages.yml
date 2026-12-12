@@ -77,3 +77,21 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: output
+
+  repository:
+    name: Repository for apt
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Debian *
+          path: packages
+      - name: Build it with a temporary key # .github/workflows/pages.yml publishes it with the real one
+        run: |
+          sudo apt-get install -qy apt-utils > /dev/null
+          gpg --batch --quiet --passphrase '' --quick-generate-key 'Test <test@example.org>' ed25519 sign never
+          dist/debian/repository.sh repository 'bookworm=packages/Debian 12' 'trixie=packages/Debian 13'
+          find repository -type f | sort
+      - run: dist/debian/ci-repository.sh repository bookworm trixie

@@ -1,13 +1,11 @@
-name: Documentation
+# The documentation, and the repository for apt in its `apt` folder. They're together since a deployment replaces everything
+name: Pages
 
 on:
-  push:
+  workflow_run: # So that it has the packages of that commit
+    workflows: [Packages]
+    types: [completed]
     branches: [v3]
-    paths: # What the page uses
-      - docs/**
-      - public/assets/icons/logo.svg.twig
-      - public/favicon.ico
-      - .github/workflows/docs.yml
   workflow_dispatch:
 
 permissions:
@@ -18,13 +16,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
+    # Not for pull requests, that can come from a branch with the same name in another repository
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment: # Only v3 can use it, and has the key that signs the packages
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     env:
       MDBOOK_VERSION: 0.5.4
       MDBOOK_SHA256: 3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: v3
       - name: Install mdBook
         run: |
           curl -sSfL -o "$RUNNER_TEMP/mdbook.tar.gz" "https://github.com/rust-lang/mdBook/releases/download/v$MDBOOK_VERSION/mdbook-v$MDBOOK_VERSION-x86_64-unknown-linux-gnu.tar.gz"
@@ -32,21 +42,28 @@ jobs:
           mkdir "$RUNNER_TEMP/bin"
           tar -xzf "$RUNNER_TEMP/mdbook.tar.gz" -C "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Build
+      - name: Build the documentation
         run: python3 docs/build.py "$RUNNER_TEMP/site"
+      - name: Get the packages
+        # If those of the last commit failed, the ones before that remain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/packages.yml/runs?branch=v3&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          echo "From https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/packages" --pattern 'Debian *'
+          find "$RUNNER_TEMP/packages" -type f
+      - name: Build the repository for apt
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          sudo apt-get install -qy apt-utils > /dev/null
+          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --quiet --import
+          dist/debian/repository.sh "$RUNNER_TEMP/site/apt" "bookworm=$RUNNER_TEMP/packages/Debian 12" "trixie=$RUNNER_TEMP/packages/Debian 13"
+          cp dist/debian/repository.html "$RUNNER_TEMP/site/apt/index.html"
+      - run: dist/debian/ci-repository.sh "$RUNNER_TEMP/site/apt" bookworm trixie
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
