@@ -251,6 +251,10 @@ class Conversation extends Component
         Cache::delete(Note::cacheKeys($note->getId())['replies']);
         DB::wrapInTransaction(fn () => F\each($note->getReplies(), fn (Note $note) => $note->setReplyTo(null)));
         Cache::delete(Note::cacheKeys($note->getId())['replies']);
+        if (!\is_null($note->getReplyTo())) {
+            Cache::delete(Note::cacheKeys($note->getReplyTo())['replies']);
+            Cache::delete(Note::cacheKeys($note->getReplyTo())['replies-count']);
+        }
         return Event::next;
     }
 

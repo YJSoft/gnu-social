@@ -296,7 +296,7 @@ class Note extends Model
 
         // Update replies cache
         if (!\is_null($reply_to)) {
-            Cache::incr(GSNote::cacheKeys($reply_to)['replies-count']);
+            Cache::delete(GSNote::cacheKeys($reply_to)['replies-count']);
             if (Cache::exists(GSNote::cacheKeys($reply_to)['replies'])) {
                 Cache::listPushRight(GSNote::cacheKeys($reply_to)['replies'], $obj);
             }

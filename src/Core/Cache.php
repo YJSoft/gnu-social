@@ -23,14 +23,10 @@ declare(strict_types = 1);
 
 namespace App\Core;
 
-use App\Entity\Actor;
-use App\Entity\LocalUser;
-use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ConfigurationException;
 use App\Util\Exception\NotImplementedException;
 use Functional as F;
-use InvalidArgumentException;
 use Memcached;
 use Redis;
 use RedisCluster;
@@ -188,10 +184,21 @@ abstract class Cache
         }
     }
 
-    public static function incr(string $key, string $pool = 'default')
+    /**
+     * Increment a counter, starting from 0
+     *
+     * N.B.: Counters aren't serialized, so a given key can only be used either with this or with the other methods
+     *
+     * @param null|int $ttl seconds until it's reset, counting from the first increment
+     */
+    public static function incr(string $key, string $pool = 'default', ?int $ttl = null)
     {
         if (isset(self::$redis[$pool])) {
-            return self::$redis[$pool]->incr($key);
+            $value = self::$redis[$pool]->incr($key);
+            if ($value === 1 && !\is_null($ttl)) {
+                self::$redis[$pool]->expire($key, $ttl);
+            }
+            return $value;
         } else {
             return self::$pools[$pool]->set($key, 1 + self::$pools[$pool]->get($key, fn ($i) => 0), \INF);
         }
@@ -254,7 +261,6 @@ abstract class Cache
     /**
      * Retrieve a list from the cache, with a different implementation
      * for redis and others, trimming to $max_count if given
-     * TODO(hugo): $calculate = [] is the same as false miss
      *
      * @param string $key Cache key
      * @param callable(?CacheItem $item, bool &$save): (string|object|array<int,mixed>) $calculate
@@ -291,13 +297,8 @@ abstract class Cache
                  */
                 function () use ($pool, $key, $left, $right, $max_count) {
                     $res = self::$redis[$pool]->lRange($key, $left ?? 0, ($right ?? $max_count ?? 0) - 1);
-                    if ($res === false) {
-                        // Empty lists are not supported by redis, but MSGPACK stores them as a
-                        // string, so check if they exist
-                        return self::$redis[$pool]->get($key);
-                    } else {
-                        return $res;
-                    }
+                    // Empty lists are not supported by redis, so they're stored as a string
+                    return $res ?: [];
                 },
                 pool: $pool,
                 beta: $beta,
@@ -453,8 +454,6 @@ abstract class Cache
      * for redis and others. Different from lists, works with string map_keys
      *
      * @param callable(?CacheItem $item, bool &$save): (string|object|array<string,mixed>) $calculate
-     *
-     * @TODO cleanup
      */
     public static function getHashMap(string $map_key, callable $calculate, string $pool = 'default', float $beta = 1.0): array
     {
@@ -479,7 +478,7 @@ abstract class Cache
     }
 
     /**
-     * Set the list
+     * Set the hashmap
      */
     public static function setHashMap(string $map_key, array $value, string $pool = 'default'): void
     {
@@ -524,63 +523,5 @@ abstract class Cache
         } else {
             throw new NotImplementedException;
         }
-    }
-
-    /**
-     * Create a cached stream of Notes, paged
-     *
-     * Note: the number of notes per page may not always be the same,
-     * because of scoping. This would make this even more complicated
-     * and is left as an exercise to the reader :^)
-     * TODO Ensure same number of notes per page
-     *
-     * @return Note[]
-     */
-    public static function pagedStream(string $key, string $query, array $query_args, LocalUser|Actor|null $actor = null, int $page = 1, ?int $per_page = null, string $pool = 'default', ?int $max_count = null, float $beta = 1.0): array
-    {
-        $max_count ??= Common::config('cache', 'max_note_count');
-        if ($per_page > $max_count) {
-            throw new InvalidArgumentException;
-        }
-
-        if (\is_null($per_page)) {
-            $per_page = Common::config('feeds', 'entries_per_page');
-        }
-
-        $filter_scope = fn (Note|Actor $o) => $o->isVisibleTo($actor);
-
-        $getter = fn (int $offset, int $length) => DB::dql($query, $query_args, options: ['offset' => $offset, 'limit' => $length]);
-
-        $requested_left               = $offset = $per_page * ($page - 1);
-        $requested_right              = $requested_left + $per_page;
-        [$stored_left, $stored_right] = F\map(
-            explode(':', self::get("{$key}-bounds", fn () => "{$requested_left}:{$requested_right}")),
-            fn (string $v) => (int) $v,
-        );
-        $length = $stored_right - $stored_left;
-
-        if (!\is_null($max_count) && $length > $max_count) {
-            $length          = $max_count;
-            $requested_right = $requested_left + $max_count;
-        }
-
-        if ($stored_left > $requested_left || $stored_right < $requested_right) {
-            $res = $getter($stored_left, $stored_right);
-            self::setList($key, value: $res, pool: $pool, max_count: $max_count, beta: $beta);
-            self::set("{$key}-bounds", "{$stored_left}:{$stored_right}");
-            return F\filter($res, $filter_scope);
-        }
-
-        return F\filter(
-            self::getList(
-                $key,
-                fn () => $getter($requested_left, $length),
-                max_count: $max_count,
-                left: $requested_left,
-                right: $requested_right,
-                beta: $beta,
-            ),
-            $filter_scope,
-        );
     }
 }

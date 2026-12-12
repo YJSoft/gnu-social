@@ -248,7 +248,7 @@ class Posting extends Component
 
         // Update replies cache
         if (!\is_null($reply_to_id)) {
-            Cache::incr(Note::cacheKeys($reply_to_id)['replies-count']);
+            Cache::delete(Note::cacheKeys($reply_to_id)['replies-count']);
             // Not having them cached doesn't mean replies don't exist, but don't push it to the
             // list, as that means they need to be re-fetched, or some would be missed
             if (Cache::exists(Note::cacheKeys($reply_to_id)['replies'])) {

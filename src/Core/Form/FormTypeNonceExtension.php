@@ -20,6 +20,9 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 class FormTypeNonceExtension extends AbstractTypeExtension implements EventSubscriberInterface
 {
+    // How long to remember used tokens for. They're also not valid after the session expires
+    private const NONCE_TTL = 7 * 24 * 3600;
+
     public function __construct(
         public CsrfTokenManagerInterface $token_manager,
         public ServerParams $serverParams = new ServerParams(),
@@ -60,7 +63,7 @@ class FormTypeNonceExtension extends AbstractTypeExtension implements EventSubsc
             $token_value = \is_string($data['_token'] ?? null) ? $data['_token'] : null;
             $csrf_token  = new CsrfToken($token_id, $token_value);
 
-            if (null === $token_value || !$this->token_manager->isTokenValid($csrf_token) || Cache::incr("nonce:{$token_value}") !== 1) { // TODO add TTL
+            if (null === $token_value || !$this->token_manager->isTokenValid($csrf_token) || Cache::incr("nonce:{$token_value}", ttl: self::NONCE_TTL) !== 1) {
                 $form->addError(new FormError(_m('Invalid nonce'), null, [], null, $csrf_token));
             }
         }
