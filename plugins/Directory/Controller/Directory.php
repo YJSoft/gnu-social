@@ -124,9 +124,7 @@ class Directory extends CircleController
             'activity' => $count_query_fn(table: 'activity', join_field: 'actor_id'),
 
             // select by actors with most/least subscribers/members
-            'subscribers' => $count_query_fn(table: 'actor_subscription', join_field: 'subscribed_id'),
-
-            default => throw new BugFoundException("Unknown order by found, but should have been validated: {$order_by_field}"),
+            default => $count_query_fn(table: 'actor_subscription', join_field: 'subscribed_id'),
         };
         // -------- *** --------
 

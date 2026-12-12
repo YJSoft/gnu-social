@@ -30,8 +30,8 @@ use App\Core\Log;
 use App\Core\Modules\Plugin;
 use App\Entity\Note;
 use App\Util\Common;
-use App\Util\Exception\ClientException;
 use App\Util\Exception\DuplicateFoundException;
+use App\Util\Exception\FileNotAllowedException;
 use App\Util\Exception\ServerException;
 use App\Util\Exception\TemporaryFileException;
 use App\Util\TemporaryFile;
@@ -102,7 +102,7 @@ class StoreRemoteMedia extends Plugin
 
         // Have we handled it already?
         $attachment_to_link = DB::find(
-            'attachment_to_link',
+            AttachmentToLink::class,
             ['link_id' => $link->getId()],
         );
 
@@ -165,7 +165,7 @@ class StoreRemoteMedia extends Plugin
                 $temp_file->write($media);
                 try {
                     $attachment = GSFile::storeFileAsAttachment($temp_file);
-                } catch (ClientException $e) {
+                } catch (FileNotAllowedException $e) {
                     Log::info("Not storing {$link->getUrl()} in StoreRemoteMedia->onNewLinkFromNote: {$e->getMessage()}");
                     return Event::next;
                 }

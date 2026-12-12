@@ -217,7 +217,7 @@ class PersonSettings extends Controller
      * @throws NoLoggedInUser
      * @throws ServerException
      *
-     * @return ControllerResultType[]
+     * @return array<string, array{title: string, desc: string, id: string, form: \Symfony\Component\Form\FormView}>
      */
     private static function notifications(Request $request): array
     {
@@ -275,7 +275,7 @@ class PersonSettings extends Controller
             // Show the current values instead of the defaults
             $prefs = UserNotificationPrefs::getByUserAndTransport($user->getId(), $transport_name);
             foreach ($f as $name => $def) {
-                if (\is_string($name) && !\is_null($prefs)) {
+                if (\is_string($name) && !\is_null($prefs)) { // @phpstan-ignore function.alreadyNarrowedType (others add them)
                     $f[$name][2]['data'] = $prefs->{'get' . ucfirst(Formatting::snakeCaseToCamelCase($name))}();
                 }
             }

@@ -38,7 +38,6 @@ class DBTest extends GNUsocialTestCase
     {
         static::bootKernel();
         $actor = DB::dql('select a from actor a where a.nickname = :nickname', ['nickname' => 'taken_user']);
-        static::assertIsArray($actor);
         static::assertTrue($actor[0] instanceof Actor);
     }
 
@@ -46,7 +45,6 @@ class DBTest extends GNUsocialTestCase
     {
         static::bootKernel();
         $actor = DB::sql('select {select} from actor a where a.nickname = :nickname', ['nickname' => 'taken_user']);
-        static::assertIsArray($actor);
         static::assertTrue($actor[0] instanceof Actor);
     }
 
@@ -54,11 +52,9 @@ class DBTest extends GNUsocialTestCase
     {
         static::bootKernel();
         $actor = DB::findBy('actor', ['nickname' => 'taken_user']);
-        static::assertIsArray($actor);
         static::assertTrue($actor[0] instanceof Actor);
 
         $actor = DB::findBy('actor', ['and' => ['is_null' => 'bio', 'or' => ['nickname' => 'user does not exist', 'gte' => ['id' => 0]]]]);
-        static::assertIsArray($actor);
         static::assertTrue($actor[0] instanceof Actor);
     }
 

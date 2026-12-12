@@ -48,7 +48,7 @@ use InvalidArgumentException;
 
 abstract class Formatting
 {
-    private static ?\Twig\Environment $twig;
+    private static \Twig\Environment $twig;
     public static function setTwig(\Twig\Environment $twig)
     {
         self::$twig = $twig;

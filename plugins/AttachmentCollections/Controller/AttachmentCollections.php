@@ -73,7 +73,7 @@ class AttachmentCollections extends MetaCollectionController
             $note       = Note::getById($entry->getNoteId());
             $attachment = DB::findOneBy(Attachment::class, ['id' => $entry->getAttachmentId()], return_null: true);
             // Whoever is looking at the collection might not have access to everything its owner does
-            if (!\is_null($note) && !\is_null($attachment) && $note->isVisibleTo($actor)) {
+            if (!\is_null($attachment) && $note->isVisibleTo($actor)) {
                 $attachments[] = $attachment;
                 $notes[]       = $note;
             }

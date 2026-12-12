@@ -36,6 +36,9 @@ use App\Util\Formatting;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Exception\TransformationFailedException;
 
+/**
+ * @implements DataTransformerInterface<array, string>
+ */
 class ArrayTransformer implements DataTransformerInterface
 {
     /**

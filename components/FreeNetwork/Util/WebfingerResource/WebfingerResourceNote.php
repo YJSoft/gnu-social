@@ -7,6 +7,7 @@ namespace Component\FreeNetwork\Util\WebfingerResource;
 use App\Core\Event;
 use App\Entity\Note;
 use Component\FreeNetwork\Util\WebfingerResource;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use XRD\Document as XRDDocument;
 use XRD\Element\Link as XRDLink;
 
@@ -21,6 +22,7 @@ use XRD\Element\Link as XRDLink;
  *
  * @see      http://status.net/
  */
+#[Exclude] // It isn't a service
 class WebfingerResourceNote extends WebfingerResource
 {
     public function __construct(?Note $object = null)

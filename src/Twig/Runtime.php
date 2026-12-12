@@ -184,8 +184,8 @@ class Runtime implements RuntimeExtensionInterface, EventSubscriberInterface
     {
         $re_has_chrome = '/.*(?i)\bchrome\b.*/m';
         $re_has_gecko  = '/.*(?i)\bgecko\b.*/m';
-        return (preg_match(pattern: $re_has_chrome, subject: $this->request?->headers->get('User-Agent') ?? '') !== 1)
-            && (preg_match(pattern: $re_has_gecko, subject: $this->request?->headers->get('User-Agent') ?? '') === 1);
+        return (preg_match(pattern: $re_has_chrome, subject: $this->request->headers->get('User-Agent') ?? '') !== 1)
+            && (preg_match(pattern: $re_has_gecko, subject: $this->request->headers->get('User-Agent') ?? '') === 1);
     }
 
     public function isInstanceOf(mixed $value, string $type): bool

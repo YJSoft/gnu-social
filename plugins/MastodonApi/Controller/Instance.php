@@ -71,6 +71,7 @@ abstract class Instance
 
     private static function streaming(): ?string
     {
+        /** @var ?string $url */
         $url = null;
         Event::handle('GetStreamingUrl', [&$url]);
         return $url;

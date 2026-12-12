@@ -342,7 +342,7 @@ class AttachmentThumbnail extends Entity
         $left  = 0;
         $right = \count($allowed_aspect_ratios) - 1;
         while ($left < $right) {
-            $mid = floor($left + ($right - $left) / 2);
+            $mid = intdiv($left + $right, 2);
 
             // Comparing absolute distances with middle value and right value
             if (abs($existing_aspect_ratio - $allowed_aspect_ratios[$mid]) < abs($existing_aspect_ratio - $allowed_aspect_ratios[$right])) {

@@ -687,6 +687,7 @@
 "Update existing": "변경 내용 저장"
 "Use PHP-FFMpeg for some more audio support.": "PHP-FFMpeg으로 더 많은 오디오 형식을 지원합니다."
 "Use PHP-FFMpeg for some more video support.": "PHP-FFMpeg으로 더 많은 동영상 형식을 지원합니다."
+"Files of this type are not allowed: {mimetype}": "허용되지 않는 형식의 파일입니다: {mimetype}"
 "Use VIPS for some additional image support.": "VIPS로 더 많은 이미지 형식을 지원합니다."
 "Use canonical": "비슷한 태그 포함"
 "Use the language of the visitor's browser": "방문자의 브라우저 언어 사용"

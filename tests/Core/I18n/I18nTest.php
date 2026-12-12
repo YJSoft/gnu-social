@@ -103,7 +103,7 @@ class I18nTest extends GNUsocialTestCase
 
     public function testGetNiceList()
     {
-        static::assertIsArray(I18n::getNiceLanguageList());
+        static::assertNotEmpty(I18n::getNiceLanguageList());
     }
 
     public function testClientPreferredLanguage()

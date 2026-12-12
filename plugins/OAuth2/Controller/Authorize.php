@@ -71,8 +71,9 @@ class Authorize extends Controller
             $psr17Factory   = new Psr17Factory();
             $psrHttpFactory = new PsrHttpFactory($psr17Factory, $psr17Factory, $psr17Factory, $psr17Factory);
             $authRequest    = $server->validateAuthorizationRequest($psrHttpFactory->createRequest($request));
-            $client         = $authRequest->getClient();
-            $scopes         = array_map(fn (ScopeEntityInterface $scope) => $scope->getIdentifier(), $authRequest->getScopes());
+            /** @var \Plugin\OAuth2\Entity\Client $client */
+            $client = $authRequest->getClient();
+            $scopes = array_map(fn (ScopeEntityInterface $scope) => $scope->getIdentifier(), $authRequest->getScopes());
             foreach ($scopes as $scope) {
                 if (!Scopes::include(Scopes::split($client->getScopes()), $scope)) {
                     throw OAuthServerException::invalidScope($scope, $authRequest->getRedirectUri());
@@ -118,7 +119,9 @@ class Authorize extends Controller
                 },
             );
             // For what doesn't depend on which button it was, it's better not to allow it
-            $authRequest->setAuthorizationApproved($form->get('allow_application')->isClicked());
+            /** @var \Symfony\Component\Form\SubmitButton $allow */
+            $allow = $form->get('allow_application');
+            $authRequest->setAuthorizationApproved($allow->isClicked());
 
             $response = $httpFoundationFactory->createResponse($server->completeAuthorizationRequest($authRequest, $response));
             if (str_starts_with($redirect_uri, 'urn:')) {

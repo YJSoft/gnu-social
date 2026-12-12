@@ -79,7 +79,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 abstract class Form
 {
-    private static ?FormFactoryInterface $form_factory;
+    private static FormFactoryInterface $form_factory;
     public static function setFactory(FormFactoryInterface $ff): void
     {
         self::$form_factory = $ff;
@@ -149,7 +149,7 @@ abstract class Form
      * @param null|object $target          Must be a persistent DB object
      * @param array       $extra_args      If specified, is used as $target->set($data[$key], $extra_args[$key])
      *
-     * @throws \Doctrine\ORM\ORMException
+     * @throws \Doctrine\ORM\Exception\ORMException
      * @throws ServerException
      *
      * @see self::create and inserts the submitted values into the database

@@ -44,6 +44,8 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Provides a response in application/ld+json to GSActivity
  *
+ * @extends GSOrderedCollection<mixed>
+ *
  * @copyright 2021 Free Software Foundation, Inc http://www.fsf.org
  * @license   https://www.gnu.org/licenses/agpl.html GNU AGPL v3 or later
  */

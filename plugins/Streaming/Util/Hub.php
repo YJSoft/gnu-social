@@ -152,7 +152,8 @@ class Hub
     private function authenticate(Connection $connection): bool
     {
         $request = self::request();
-        $user    = null;
+        /** @var ?LocalUser $user */
+        $user = null;
         if ($connection->token !== '') {
             Event::handle('AuthenticateToken', [$connection->token, $request, &$user]);
         }
@@ -271,7 +272,7 @@ class Hub
         }
 
         $statuses = [];
-        $json     = function (?Actor $actor) use (&$statuses, $note): ?string {
+        $json     = function (?Actor $actor) use (&$statuses, $note): string {
             return $statuses[$actor?->getId() ?? 0] ??= json_encode(Present::statuses([$note], $actor, self::request())[0] ?? null, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
         };
         foreach ($connections as $connection) {

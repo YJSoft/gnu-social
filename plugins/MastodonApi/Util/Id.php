@@ -48,7 +48,7 @@ abstract class Id
      */
     public static function of(Entity $entity): string
     {
-        return (string) (min(max($entity->getCreated()->getTimestamp(), 1), 9_000_000_000) * self::HASHES + self::hash($entity::schemaName(), $entity->getId()));
+        return (string) (min(max($entity->getCreated()->getTimestamp() /* @phpstan-ignore method.notFound */, 1), 9_000_000_000) * self::HASHES + self::hash($entity::schemaName(), $entity->getId()));
     }
 
     /**

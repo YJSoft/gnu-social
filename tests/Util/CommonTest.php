@@ -78,8 +78,8 @@ class CommonTest extends GNUsocialTestCase
         $user = DB::findOneBy(LocalUser::class, ['nickname' => 'taken_user']);
         try {
             $client->loginUser($user);
-            static::assertSame($user->getId(), Common::user()->getId());
-            static::assertSame($user->getId(), Common::actor()->getId());
+            static::assertSame($user->getId(), Common::user()?->getId()); // @phpstan-ignore method.nonObject
+            static::assertSame($user->getId(), Common::actor()?->getId()); // @phpstan-ignore method.nonObject
             static::assertSame('taken_user', Common::userNickname());
             static::assertSame($user->getId(), Common::userId());
             static::assertSame($user->getId(), Common::ensureLoggedIn()->getId());

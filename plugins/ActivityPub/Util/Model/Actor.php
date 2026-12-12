@@ -249,7 +249,7 @@ class Actor extends Model
     /**
      * Get a JSON
      *
-     * @param null|int $options PHP JSON options
+     * @param int $options PHP JSON options
      *
      * @throws ServerException
      */

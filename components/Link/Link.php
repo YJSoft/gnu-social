@@ -189,6 +189,9 @@ class Link extends Component
         return $schemes;
     }
 
+    /**
+     * @param self::URL_SCHEME_COLON_COORDINATES|self::URL_SCHEME_COLON_DOUBLE_SLASH|self::URL_SCHEME_NO_DOMAIN|self::URL_SCHEME_SINGLE_COLON $filter
+     */
     private function schemesRegex(int $filter): string
     {
         $schemes = array_map(fn (string $scheme) => preg_quote($scheme, '#'), $this->URLSchemes($filter));

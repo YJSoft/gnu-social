@@ -13,6 +13,7 @@ use App\Util\Common;
 use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Exception\WebfingerReconstructionException;
 use Component\FreeNetwork\Util\WebfingerResource;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use XRD\Document as XRDDocument;
 use XRD\Element\Link as XRDLink;
 
@@ -26,11 +27,12 @@ use XRD\Element\Link as XRDLink;
  * @copyright 2013, 2021 Free Software Foundation, Inc.
  * @license   http://www.fsf.org/licensing/licenses/agpl-3.0.html AGPL 3.0
  */
+#[Exclude] // It isn't a service
 class WebfingerResourceActor extends WebfingerResource
 {
     public const PROFILEPAGE = 'http://webfinger.net/rel/profile-page';
 
-    public function __construct(?Actor $object = null)
+    public function __construct(Actor $object)
     {
         // The type argument above verifies that it's our class
         parent::__construct($object);
@@ -44,7 +46,7 @@ class WebfingerResourceActor extends WebfingerResource
             // Try to create an acct: URI if we're dealing with a profile
             $aliases[] = $this->reconstructAcct();
         } catch (WebfingerReconstructionException $e) {
-            Log::debug("WebFinger reconstruction for Profile failed (id={$this->object->getID()})");
+            Log::debug("WebFinger reconstruction for Profile failed (id={$this->object->getId()})");
         }
 
         return array_merge($aliases, parent::getAliases());
@@ -69,7 +71,7 @@ class WebfingerResourceActor extends WebfingerResource
             }
             $host = $this->object->getIsLocal() ? Common::config('site', 'server') : parse_url($this->object->getUri(Router::ABSOLUTE_URL), \PHP_URL_HOST);
             if (empty($this->object->getNickname()) || empty($host)) {
-                throw new WebfingerReconstructionException(print_r($this->object, true));
+                throw new WebfingerReconstructionException();
             }
             $acct = mb_strtolower(\sprintf('acct:%s@%s', $this->object->getNickname(), $host));
 

@@ -36,7 +36,6 @@ namespace Component\FreeNetwork\Exception;
 
 use function App\Core\I18n\_m;
 use App\Util\Exception\ServerException;
-use Throwable;
 
 /**
  * Class for an exception when a WebFinger acct: URI can not be constructed
@@ -52,7 +51,7 @@ use Throwable;
  */
 class WebfingerReconstructionException extends ServerException
 {
-    public function __construct(string $message = '', int $code = 500, ?Throwable $previous = null)
+    public function __construct()
     {
         // We could log an entry here with the search parameters
         parent::__construct(_m('WebFinger URI generation failed.'));

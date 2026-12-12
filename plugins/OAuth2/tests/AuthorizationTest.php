@@ -64,7 +64,7 @@ class AuthorizationTest extends GNUsocialTestCase
             static::assertCount(2, $crawler->filter('.oauth2-scopes li'));
             static::assertSame(0, DB::count(Entity\AuthCode::class, ['client_id' => $id]));
             $client->request('POST', '/oauth/authorize?' . http_build_query($query), ['allow_application' => '']);
-            static::assertSame(0, DB::count(Entity\AuthCode::class, ['client_id' => $id]));
+            static::assertSame(0, DB::count(Entity\AuthCode::class, ['client_id' => $id])); // @phpstan-ignore staticMethod.alreadyNarrowedType
             $client->submit($crawler->selectButton('Deny')->form());
             static::assertStringContainsString('error=access_denied', $client->getResponse()->headers->get('location'));
             static::assertSame(0, DB::count(Entity\AuthCode::class, ['client_id' => $id]));

@@ -53,7 +53,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  */
 class Security implements EventSubscriberInterface //implements AuthenticatorInterface
 {
-    private static ?SymfonySecurity $security;
+    private static SymfonySecurity $security;
     public static function setHelper(SymfonySecurity $sec): void
     {
         self::$security = $sec;

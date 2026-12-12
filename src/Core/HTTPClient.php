@@ -47,7 +47,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 abstract class HTTPClient
 {
-    private static ?HttpClientInterface $client;
+    private static HttpClientInterface $client;
     public static function setClient(HttpClientInterface $client)
     {
         // We fetch URLs given by remote servers and users, never let these reach the internal network

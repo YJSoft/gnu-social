@@ -39,16 +39,16 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class Webfinger extends XrdController
 {
-    protected $resource; // string with the resource URI
-    protected $target; // object of the WebFingerResource class
+    protected string $resource; // the URI
+    protected ?WebfingerResource $target = null;
 
     public function handle(Request $request): array
     {
         $this->resource = Discovery::normalize($this->string('resource') ?: throw new ClientException(_m('The resource parameter is required')));
 
         try {
-            if (Event::handle('StartGetWebFingerResource', [$this->resource, &$this->target, $this->params()]) !== Event::stop) {
-                Event::handle('EndGetWebFingerResource', [$this->resource, &$this->target, $this->params()]);
+            if (Event::handle('StartGetWebFingerResource', [$this->resource, &$this->target, $request->query->all()]) !== Event::stop) {
+                Event::handle('EndGetWebFingerResource', [$this->resource, &$this->target, $request->query->all()]);
             }
         } catch (NoSuchActorException $e) {
             throw new ClientException($e->getMessage(), 404);

@@ -92,6 +92,7 @@ use Plugin\ActivityPub\Util\Validator\contentLangModelValidator;
 use Plugin\ActivityPub\Util\Validator\manuallyApprovesFollowersModelValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
@@ -415,7 +416,7 @@ class ActivityPub extends Plugin
      *
      * @throws Exception
      */
-    public function onControllerResponseInFormat(string $route, array $accept_header, array $vars, ?TypeResponse &$response = null): EventResult
+    public function onControllerResponseInFormat(string $route, array $accept_header, array $vars, ?Response &$response = null): EventResult
     {
         if (\count(array_intersect(self::$accept_headers, $accept_header)) === 0) {
             return Event::next;
@@ -849,10 +850,9 @@ class ActivityPub extends Plugin
                         throw new BugFoundException('ActivityPub cannot generate an URI for a stored note.', [$object, $known_object]);
                     }
                 }
-                break;
+                // no break
             case Actor::class:
                 return $object->getUri();
-                break;
             case Activity::class:
                 // Try known remote activities
                 $known_activity = DB::findOneBy(ActivitypubActivity::class, ['activity_id' => $object->getId()], return_null: true);
@@ -861,7 +861,7 @@ class ActivityPub extends Plugin
                 } else {
                     return Router::url('activity_view', ['activity_id' => $object->getPublicId()], Router::ABSOLUTE_URL);
                 }
-                break;
+                // no break
             default:
                 throw new InvalidArgumentException('ActivityPub::getUriByObject found a limitation with: ' . var_export($object, true));
         }

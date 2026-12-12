@@ -131,10 +131,11 @@ class AccessToken extends Token implements AccessTokenEntityInterface
     // @codeCoverageIgnoreEnd
     // }}} Autocode
 
-    private CryptKeyInterface $private_key;
+    /**
+     * Required by the interface, but they aren't signed
+     */
     public function setPrivateKey(CryptKeyInterface $privateKey): void
     {
-        $this->private_key = $privateKey;
     }
 
     /**

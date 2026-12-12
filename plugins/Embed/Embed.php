@@ -56,6 +56,7 @@ use App\Util\Exception\ServerException;
 use App\Util\Formatting;
 use App\Util\TemporaryFile;
 use Component\Attachment\Entity\Attachment;
+use Component\Attachment\Entity\AttachmentToLink;
 use Component\Link\Entity\Link;
 use Component\Link\Link as LinkComponent;
 use Embed\Embed as LibEmbed;
@@ -171,7 +172,7 @@ class Embed extends Plugin
         }
 
         // If an attachment already exist, do not create an Embed for it. Some other plugin must have done things
-        $attachment_to_link = DB::find('attachment_to_link', ['link_id' => $link->getId()]);
+        $attachment_to_link = DB::find(AttachmentToLink::class, ['link_id' => $link->getId()]);
         if (!\is_null($attachment_to_link)) {
             $attachment_id = $attachment_to_link->getAttachmentId();
             try {
@@ -258,7 +259,7 @@ class Embed extends Plugin
         $root_url                  = "{$root_url['scheme']}://{$root_url['host']}";
         $metadata['author_url']    = $info->authorUrl ? (string) $info->authorUrl : $root_url;
         $metadata['provider_name'] = $info->providerName;
-        $metadata['provider_url']  = (string) ($info->providerUrl ?? $root_url);
+        $metadata['provider_url']  = (string) $info->providerUrl;
 
         if (!\is_null($info->image)) {
             $thumbnail_url = (string) $info->image;

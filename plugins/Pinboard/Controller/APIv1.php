@@ -68,7 +68,7 @@ class APIv1 extends Controller
         } elseif ($format === 'xml') {
             // $encoder = new XmlEncoder();
             // $xml = $encoder->encode($result, 'xml');
-            [$tag_names, $keys] = F\zip(...F\map(array_keys($result), fn (string $k) => explode('_', $k)));
+            [$tag_names, $keys] = F\zip(...array_values(F\map(array_keys($result), fn (string $k) => explode('_', $k))));
             $xml                = new SimpleXMLElement('<' . $tag_names[0] . '/>');
             // dd($tag_names, $keys, $result, $xml, (string) $xml);
             // $xml->addChild();

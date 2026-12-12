@@ -76,7 +76,7 @@ class StreamingTest extends GNUsocialTestCase
 
     private function say(Connection $connection, mixed $socket, array $message): void
     {
-        $json = json_encode($message);
+        $json = json_encode($message, \JSON_THROW_ON_ERROR);
         $mask = 'abcd';
         fwrite($socket, \chr(0x81) . \chr(0x80 | \strlen($json)) . $mask . ($json ^ str_pad('', \strlen($json), $mask)));
         foreach ($connection->read() as $received) {

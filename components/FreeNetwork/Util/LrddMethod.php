@@ -28,7 +28,7 @@ use XRD\Document as XRDDocument;
  */
 abstract class LrddMethod
 {
-    protected $xrd;
+    protected XRDDocument $xrd;
 
     public function __construct()
     {
@@ -44,7 +44,7 @@ abstract class LrddMethod
      */
     abstract public function discover($uri);
 
-    protected function fetchUrl($url, $method = 'get'): ResponseInterface
+    protected function fetchUrl(string $url, string $method = 'get'): ResponseInterface
     {
         // If we have a blacklist enabled, let's check against it
         Event::handle('UrlBlacklistTest', [$url]);

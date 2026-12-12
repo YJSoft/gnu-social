@@ -62,6 +62,9 @@ use Functional as F;
  * it only returns a proxy to the object. (https://www.doctrine-project.org/projects/doctrine-orm/en/2.10/reference/unitofwork.html)
  * @method static ?T getReference(string $class, array<string, mixed> $values)
  *
+ * Forgets about all the entities, so that they're read again.
+ * @method static void clear()
+ *
  * Removes an entity instance.
  * @method static void remove(object $entity)
  *
@@ -81,15 +84,15 @@ use Functional as F;
  * @method static mixed wrapInTransaction(callable $func)
  *
  * Refetch the given entity
- * @method static T                refetch(T $entity)
- * @method static QueryBuilder     createQueryBuilder()
- * @method static Connection       getConnection()
- * @method static EntityRepository getRepository(string $table)
- * @method static ClassMetadata<T> getClassMetadata(string $table)
+ * @method static T                   refetch(T $entity)
+ * @method static QueryBuilder        createQueryBuilder()
+ * @method static Connection          getConnection()
+ * @method static EntityRepository<T> getRepository(string $table)
+ * @method static ClassMetadata<T>    getClassMetadata(string $table)
  */
 class DB
 {
-    private static null|\Doctrine\ORM\EntityManagerInterface|\Doctrine\Persistence\ObjectManager $em;
+    private static EntityManagerInterface|\Doctrine\Persistence\ObjectManager $em;
     public static function setManager(EntityManagerInterface|\Doctrine\Persistence\ObjectManager $m): void
     {
         self::$em = $m;
@@ -164,14 +167,14 @@ class DB
                 // results into groups of the same class
                 return F\partition(
                     $results,
-                    ...F\map(
+                    ...array_values(F\map(
                         // partition partitions into one more array than we want (those that don't pass any predicate),
                         // so drop the last
                         F\but_last($entities),
                         // Map into a list of callables that each check if the given object is an instance of the class
                         // in $aliases
                         fn ($p) => (fn ($o) => $o instanceof $aliases[$p]),
-                    ),
+                    )),
                 );
             } elseif (($options['limit'] ?? null) === 1) {
                 return $results[0] ?? null;
@@ -234,11 +237,9 @@ class DB
         $expressions = [];
         foreach ($criteria as $op => $exp) {
             if ($op == 'or' || $op == 'and') {
-                $method = "{$op}X";
-                $expr   = self::buildExpression($eb, $exp);
-                if (\is_array($expr)) {
-                    $expressions[] = $eb->{$method}(...$expr);
-                }
+                $method        = "{$op}X";
+                $expr          = self::buildExpression($eb, $exp);
+                $expressions[] = $eb->{$method}(...$expr);
             } elseif ($op == 'is_null') {
                 $expressions[] = $eb->isNull($exp);
             } else {

@@ -31,9 +31,9 @@ class ClassFromTableNameDynamicStaticMethodReturnTypeExtension implements Dynami
     }
 
     /**
-     * For calls to DB::find and such, if the first argument is a
-     * constant string, it's a table name, so convert it to the
-     * corresponding entity. Only run if the environment variable
+     * For calls to DB::find and such, the first argument says which
+     * entity it returns, either as `Entity::class` or as the name of its
+     * table. The later only works if the environment variable
      * PHPSTAN_BOOT_KERNEL is defined
      */
     public function getTypeFromStaticMethodCall(
@@ -41,7 +41,10 @@ class ClassFromTableNameDynamicStaticMethodReturnTypeExtension implements Dynami
         StaticCall $staticCall,
         Scope $scope,
     ): \PHPStan\Type\Type {
-        if (isset($_ENV['PHPSTAN_BOOT_KERNEL']) && \count($staticCall->args) >= 1 && ($arg = $staticCall->args[0]->value) instanceof String_) {
+        $class = \count($staticCall->getArgs()) >= 1 ? $scope->getType($staticCall->getArgs()[0]->value) : null;
+        if (\in_array($methodReflection->getName(), ['find', 'getReference']) && $class?->isClassString()->yes() && $class->getClassStringObjectType()->getObjectClassNames() !== []) {
+            return \PHPStan\Type\TypeCombinator::addNull($class->getClassStringObjectType());
+        } elseif (GNUsocialProvider::shouldBoot() && \count($staticCall->args) >= 1 && ($arg = $staticCall->args[0]->value) instanceof String_) {
             // If called with the first argument as a string, it's a table name
             return new UnionType([
                 $scope->resolveTypeByName(new Name(DB::filterTableName($staticCall->name->toString(), [$arg->value]))),

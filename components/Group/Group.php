@@ -116,7 +116,7 @@ class Group extends Component
     }
 
     /**
-     * @param Actor[] $targets
+     * @param array<string, int|string> $targets
      */
     public function onPostingFillTargetChoices(Request $request, Actor $actor, array &$targets): EventResult
     {

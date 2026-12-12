@@ -554,11 +554,7 @@ class Note extends Model
                 // Anyone can quote it, see FEP-044f
                 $attr['interactionPolicy'] = ['canQuote' => ['automaticApproval' => ['https://www.w3.org/ns/activitystreams#Public']]];
                 foreach ($attentions as $target) {
-                    if ($object->getScope() === VisibilityScope::GROUP && $target->isGroup()) {
-                        $attr['to'][] = $target->getUri(Router::ABSOLUTE_URL);
-                    } else {
-                        $attr['cc'][] = $target->getUri(Router::ABSOLUTE_URL);
-                    }
+                    $attr['cc'][] = $target->getUri(Router::ABSOLUTE_URL);
                 }
                 break;
             case VisibilityScope::LOCAL:
@@ -580,11 +576,7 @@ class Note extends Model
                 $attr['to'] = [];
                 $attr['cc'] = ['https://www.w3.org/ns/activitystreams#Public'];
                 foreach ($attentions as $target) {
-                    if ($object->getScope() === VisibilityScope::GROUP && $target->isGroup()) {
-                        $attr['to'][] = $target->getUri(Router::ABSOLUTE_URL);
-                    } else {
-                        $attr['cc'][] = $target->getUri(Router::ABSOLUTE_URL);
-                    }
+                    $attr['cc'][] = $target->getUri(Router::ABSOLUTE_URL);
                 }
                 break;
             default:

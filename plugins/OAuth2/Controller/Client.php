@@ -107,9 +107,10 @@ class Client extends Controller
      */
     public function verifyCredentials(Request $request): JsonResponse
     {
-        $token = $request->attributes->get(OAuth2::TOKEN_ATTRIBUTE);
-        return $token instanceof Entity\AccessToken
-            ? new JsonResponse(self::describe($token->getClient()))
+        $token  = $request->attributes->get(OAuth2::TOKEN_ATTRIBUTE);
+        $client = $token instanceof Entity\AccessToken ? $token->getClient() : null;
+        return $client instanceof Entity\Client
+            ? new JsonResponse(self::describe($client))
             : new JsonResponse(['error' => 'The access token is invalid'], 401);
     }
 }

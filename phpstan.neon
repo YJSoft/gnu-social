@@ -1,6 +1,6 @@
 parameters:
     level: 6
-    tmpDir: /var/www/social/var/cache/phpstan
+    tmpDir: var/phpstan
     inferPrivatePropertyTypeFromConstructor: true
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false
@@ -12,9 +12,7 @@ parameters:
         - components
         - plugins
     excludePaths:
-        - plugins/ActivityPub
-        - plugins/Poll
-        - components/FreeNetwork
+        - plugins/ActivityPub/Test
         - tests/CodeCeption/_support/
     earlyTerminatingMethodCalls:
         App\Core\Log:
@@ -22,7 +20,7 @@ parameters:
     typeAliases:
         ControllerResultType: '(array{_template: string} | array{_redirect: string}) & array<string, mixed>'
         CacheKeysType: 'array<string, string>'
-        SettingsTabsType: 'array<array{title: string, desc: string, id: string, controller: ControllerResultType}>'
+        SettingsTabsType: 'array<array{title: string, desc: string, id: string, controller: mixed}>'
         OrderByType: "'ASC' | 'DESC' | 'asc' | 'desc'"
         ModuleVersionType: 'array{name: string, version: string, author: string, rawdescription: string}'
 
@@ -76,6 +74,12 @@ parameters:
             paths:
                 - plugins/AttachmentCollections/Controller/AttachmentCollections.php
                 - plugins/Bundles/Controller/BundleCollection.php
+
+        -   # It isn't a collection of things of a type
+            identifier: missingType.iterableValue
+            paths:
+                - components/FreeNetwork/*
+                - plugins/ActivityPub/*
 
         -
             message: '/has parameter \$.+ with no type specified./'

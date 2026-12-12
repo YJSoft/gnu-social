@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace Component\FreeNetwork\Util;
 
-use App\Core\Entity;
+use App\Entity\Actor;
+use App\Entity\Note;
 use App\Util\Common;
-use App\Util\Exception\ServerException;
 use XRD\Document as XRDDocument;
 
 /**
@@ -22,21 +22,15 @@ use XRD\Document as XRDDocument;
  */
 abstract class WebfingerResource
 {
-    protected $identities = [];
+    protected Actor|Note $object;
 
-    protected $object;
-    protected $type;
-
-    public function __construct(Entity $object)
+    public function __construct(Actor|Note $object)
     {
         $this->object = $object;
     }
 
-    public function getObject()
+    public function getObject(): Actor|Note
     {
-        if ($this->object === null) {
-            throw new ServerException('Object is not set');
-        }
         return $this->object;
     }
 
@@ -45,7 +39,7 @@ abstract class WebfingerResource
      */
     public function getAliases(): array
     {
-        $aliases = $this->object->getAliasesWithIDs();
+        $aliases = $this->object instanceof Actor ? $this->object->getAliasesWithIDs() : [];
 
         // Some sites have changed from http to https and still want
         // (because remote sites look for it) verify that they are still

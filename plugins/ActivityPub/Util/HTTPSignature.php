@@ -110,7 +110,7 @@ class HTTPSignature
     /**
      * Return a canonical array of http headers, ready to be signed.
      *
-     * @param string      $uri    uri of destination
+     * @param string      $url    uri of destination
      * @param bool|string $digest digest of the request body to add to the `Digest` header (optional)
      * @param string      $method http method (GET, POST, etc) that the request will use.
      *                            This will be used in the `(request-target)` part of the signature.

@@ -139,7 +139,7 @@ class Tag extends Component
 
     public function onRenderPlainTextNoteContent(string &$text, ?string $locale = null): EventResult
     {
-        $text = preg_replace_callback(self::TAG_REGEX, fn ($m) => $m[1] . self::tagLink($m[2], $locale), $text);
+        $text = preg_replace_callback(self::TAG_REGEX, fn ($m) => $m[1] . self::tagLink($m[2], $locale), $text) ?? $text;
         return Event::next;
     }
 

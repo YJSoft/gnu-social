@@ -47,9 +47,11 @@ class GNUsocialTestCase extends WebTestCase
     public static function createClient(array $options = [], array $server = []): KernelBrowser
     {
         global $APP_KERNEL;
+        /** @var KernelBrowser $client */
         $client = $APP_KERNEL->getContainer()->get('test.client');
         $client->setServerParameters($server);
-        return self::getClient($client);
+        self::getClient($client);
+        return $client;
     }
 
     public static function bootKernel(array $options = []): KernelInterface

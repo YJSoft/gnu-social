@@ -47,6 +47,7 @@ class TokenAuthenticator extends AbstractAuthenticator
         if (preg_match('/^Bearer\s+(\S+)$/Di', $request->headers->get('Authorization') ?? '', $matches) !== 1) {
             return false;
         }
+        /** @var ?LocalUser $user */
         $user = null;
         Event::handle('AuthenticateToken', [$matches[1], $request, &$user]);
         $request->attributes->set('_token_user', $user);

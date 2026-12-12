@@ -203,9 +203,10 @@ abstract class Controller extends AbstractController implements EventSubscriberI
         }
 
         // Respond in the most preferred acceptable content type
-        $route              = $request->attributes->get('_route');
-        $accept             = $request->getAcceptableContentTypes() ?: ['text/html']; // Assume html if not specified, */* is considered specified
-        $format             = $request->getFormat($accept[0]);
+        $route  = $request->attributes->get('_route');
+        $accept = $request->getAcceptableContentTypes() ?: ['text/html']; // Assume html if not specified, */* is considered specified
+        $format = $request->getFormat($accept[0]);
+        /** @var ?Response $potential_response */
         $potential_response = null;
         if (Event::handle('ControllerResponseInFormat', [
             'route'         => $route,
@@ -369,10 +370,9 @@ abstract class Controller extends AbstractController implements EventSubscriberI
             case 'string':
                 if ($this->request->query->has($args[0])) {
                     return match ($method) {
-                        'int'    => $this->request->query->getInt($args[0]),
-                        'bool'   => $this->request->query->getBoolean($args[0]),
-                        'string' => $this->request->query->get($args[0]),
-                        default  => throw new BugFoundException('Inconsistent switch/match spotted'), // @phpstan-ignore-line
+                        'int'   => $this->request->query->getInt($args[0]),
+                        'bool'  => $this->request->query->getBoolean($args[0]),
+                        default => $this->request->query->get($args[0]),
                     };
                 }
 

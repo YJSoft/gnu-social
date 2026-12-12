@@ -59,9 +59,7 @@ class CacheTest extends GNUsocialTestCase
     // Needs to return something to conform to the interface
     public function notCalled(mixed $i): array
     {
-        static::assertFalse('should not be called');
-        static::markTestIncomplete('This should not be called.');
-        return []; // @phpstan-ignore-line
+        static::fail('This should not be called');
     }
 
     private function doTest(array $adapters, $result_pool, $throws = null, $recompute = \INF)

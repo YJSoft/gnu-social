@@ -35,7 +35,6 @@ use App\Util\Exception\ServerException;
 use Component\FreeNetwork\FreeNetwork;
 use Component\Notification\Controller\Feed;
 use EventResult;
-use Exception;
 use Throwable;
 
 class Notification extends Component
@@ -178,7 +177,7 @@ class Notification extends Component
                     'target_id'   => $target->getId(),
                     'reason'      => $reason,
                 ])));
-            } catch (Exception|Throwable $e) {
+            } catch (Throwable $e) { // @phpstan-ignore catch.neverThrown
                 // We do our best not to record duplicate notifications, but it's not insane that can happen
                 Log::error('It was attempted to record an invalid notification!', [$e]);
             }

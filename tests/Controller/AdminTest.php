@@ -29,6 +29,7 @@ use App\Entity\LocalUser;
 use App\Util\Common;
 use App\Util\Form\SiteSettings;
 use App\Util\GNUsocialTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\Yaml\Yaml;
 
 class AdminTest extends GNUsocialTestCase
@@ -52,7 +53,13 @@ class AdminTest extends GNUsocialTestCase
             $form    = $crawler->filter("form[name=save_site_{$category}]")->form();
             foreach ($input as $key => $value) {
                 $field = $form["save_site_{$category}[{$key}]"];
-                \is_array($value) ? array_map(fn ($box, $on) => $on ? $box->tick() : $box->untick(), $field, $value) : (\is_bool($value) ? ($value ? $field->tick() : $field->untick()) : $field->setValue($value));
+                foreach (\is_array($field) ? array_map(null, $field, $value) : [[$field, $value]] as [$one, $to]) {
+                    if ($one instanceof ChoiceFormField && \is_bool($to)) {
+                        $to ? $one->tick() : $one->untick();
+                    } else {
+                        $one->setValue($to);
+                    }
+                }
             }
             $client->submit($form);
             if (\is_null($expected)) {
@@ -77,7 +84,8 @@ class AdminTest extends GNUsocialTestCase
             file_put_contents($file, $original);
             @unlink($file . '.orig');
             foreach ($old as $key => $value) {
-                Common::setConfig(...[...explode('-', $key), $value], transient: true);
+                [$section, $setting] = explode('-', $key);
+                Common::setConfig($section, $setting, $value, transient: true);
             }
         }
     }

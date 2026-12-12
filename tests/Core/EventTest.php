@@ -31,16 +31,18 @@ class EventTest extends GNUsocialTestCase
     public function testEvent()
     {
         parent::bootKernel();
-        Event::addHandler('foo-bar', function () {
-            static::assertTrue(true);
+        $called = 0;
+        Event::addHandler('foo-bar', function () use (&$called) {
+            ++$called;
             return Event::next;
         });
         static::assertSame(Event::next, Event::handle('foo-bar'));
-        Event::addHandler('foo-bar2', function () {
-            static::assertTrue(true);
+        Event::addHandler('foo-bar2', function () use (&$called) {
+            ++$called;
             return Event::stop;
         });
         static::assertSame(Event::stop, Event::handle('foo-bar2'));
+        static::assertSame(2, $called);
 
         static::assertTrue(Event::hasHandler('foo-bar'));
         static::assertTrue(Event::hasHandler('foo-bar', plugin: self::class));

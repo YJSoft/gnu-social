@@ -60,7 +60,7 @@ class AttachmentThumbnailTest extends GNUsocialTestCase
 
         static::assertSame($attachment, $thumb->getAttachment());
         $thumb->setAttachment(null);
-        static::assertSame($attachment, $thumb->getAttachment());
+        static::assertSame($attachment, $thumb->getAttachment()); // @phpstan-ignore staticMethod.alreadyNarrowedType
 
         $actual = $attachment->getThumbnails();
         static::assertSame(\count($expected), \count($actual));

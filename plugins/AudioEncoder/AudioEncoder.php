@@ -55,7 +55,7 @@ class AudioEncoder extends Plugin
     }
 
     /**
-     * @param array<string, callable> $event_map
+     * @param array<string, callable[]> $event_map
      */
     public function onFileMetaAvailable(array &$event_map, string $mimetype): EventResult
     {

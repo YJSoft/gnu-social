@@ -21,12 +21,12 @@ declare(strict_types = 1);
 
 namespace App\Util\Exception;
 
-use InvalidArgumentException;
+use function App\Core\I18n\_m;
 
-class FileNotAllowedException extends InvalidArgumentException
+class FileNotAllowedException extends ClientException
 {
     public function __construct(string $mimetype)
     {
-        parent::__construct("File mimetype not allowed: '{$mimetype}'.");
+        parent::__construct(_m('Files of this type are not allowed: {mimetype}', ['{mimetype}' => $mimetype]));
     }
 }

@@ -36,7 +36,6 @@ use App\Core\Event;
 use App\Entity\Actor;
 use App\Entity\Note;
 use App\Util\Common;
-use Functional as F;
 
 /**
  * @template T
@@ -50,11 +49,9 @@ abstract class FeedController extends OrderedCollection
      * notes or actors the user specified, as well as format the raw
      * list of notes into a usable format
      *
-     * @template NA of Note|Actor
+     * @param array<string, mixed> $result
      *
-     * @param NA[] $result
-     *
-     * @return NA[]
+     * @return array<string, mixed>
      */
     protected function postProcess(array $result): array
     {
@@ -75,6 +72,6 @@ abstract class FeedController extends OrderedCollection
      */
     private static function enforceScope(array &$notes, ?Actor $actor, ?Actor $in = null): void
     {
-        $notes = F\select($notes, fn (Note $n) => $n->isVisibleTo($actor, $in));
+        $notes = array_filter($notes, fn (Note $n) => $n->isVisibleTo($actor, $in));
     }
 }

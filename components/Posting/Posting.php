@@ -50,7 +50,6 @@ use Component\Conversation\Conversation;
 use Component\Language\Entity\Language;
 use Component\Notification\Entity\Attention;
 use EventResult;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -68,7 +67,7 @@ class Posting extends Component
      * HTML render event handler responsible for adding and handling
      * the result of adding the note submission form, only if a user is logged in
      *
-     * @param array{post_form?: FormInterface} $res
+     * @param array<string, mixed> $res
      *
      * @throws BugFoundException
      * @throws ClientException
@@ -335,7 +334,7 @@ class Posting extends Component
     }
 
     /**
-     * @param array<int, Actor> $mentions
+     * @param array<mixed> $mentions
      */
     public function onRenderNoteContent(string $content, string $content_type, ?string &$rendered, Actor $author, ?string $language = null, array &$mentions = []): EventResult
     {

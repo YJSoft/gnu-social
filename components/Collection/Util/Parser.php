@@ -92,11 +92,17 @@ class Parser
         return self::combine(CompositeExpression::TYPE_AND, $result);
     }
 
+    /**
+     * @phpstan-impure
+     */
     private function peek(): ?string
     {
         return $this->tokens[$this->position][0] ?? null;
     }
 
+    /**
+     * @phpstan-impure
+     */
     private function next(): ?string
     {
         return $this->tokens[$this->position++][1] ?? null;
@@ -147,9 +153,11 @@ class Parser
      */
     private function parseTerm(string $term): array
     {
-        $term      = str_replace('"', '', $term);
-        $eb        = Criteria::expr();
-        $note_res  = null;
+        $term = str_replace('"', '', $term);
+        $eb   = Criteria::expr();
+        /** @var null|Expression|Expression[] $note_res */
+        $note_res = null;
+        /** @var null|Expression|Expression[] $actor_res */
         $actor_res = null;
         Event::handle('CollectionQueryCreateExpression', [$eb, $term, $this->locale, $this->actor, &$note_res, &$actor_res]);
         // It's okay if no one claimed responsibility for the term. Arrays are alternatives

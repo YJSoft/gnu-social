@@ -85,7 +85,7 @@ class Api extends Controller
 
         $response = new JsonResponse($request->attributes->get('_api_handler')($this));
         $response->headers->set('Cache-Control', 'private, no-store');
-        if ($this->links !== []) {
+        if ($this->links !== []) { // @phpstan-ignore notIdentical.alwaysFalse (the handler may add them)
             $url   = $request->getSchemeAndHttpHost() . $request->getPathInfo();
             $query = array_diff_key($request->query->all(), array_flip(['max_id', 'min_id', 'since_id', 'offset']));
             $response->headers->set('Link', implode(', ', array_map(

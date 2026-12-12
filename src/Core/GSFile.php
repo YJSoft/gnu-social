@@ -58,6 +58,7 @@ class GSFile
      * IMPORTANT: A new attachment is stored with 1 live, a known attachment has its lives incremented
      *
      * @throws DuplicateFoundException
+     * @throws FileNotAllowedException
      * @throws TemporaryFileException
      */
     public static function storeFileAsAttachment(TemporaryFile|SymfonyFile $file, bool $check_is_supported_mimetype = true): Attachment

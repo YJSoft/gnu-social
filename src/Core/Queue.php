@@ -38,7 +38,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 abstract class Queue
 {
-    private static ?MessageBusInterface $message_bus;
+    private static MessageBusInterface $message_bus;
 
     public static function setMessageBus(MessageBusInterface $mb): void
     {

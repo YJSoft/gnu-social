@@ -72,6 +72,7 @@ class Scope implements ScopeRepositoryInterface
         ?string $authCodeId = null,
     ): array {
         // Without permission from anyone, so it can't be more than what it was registered with
+        /** @var \Plugin\OAuth2\Entity\Client $clientEntity */
         $allowed = Scopes::split($clientEntity->getScopes());
         foreach ($scopes as $scope) {
             if (!Scopes::include($allowed, $scope->getIdentifier())) {

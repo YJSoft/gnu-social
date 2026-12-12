@@ -42,6 +42,7 @@ class Posting
         $in_targets = [];
         Event::handle('PostingFillTargetChoices', [$request, $actor, &$in_targets]);
 
+        /** @var ?Actor $context_actor */
         $context_actor = null;
         Event::handle('PostingGetContextActor', [$request, $actor, &$context_actor]);
 

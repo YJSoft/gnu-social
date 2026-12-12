@@ -60,7 +60,7 @@ class ProfileColor
         $actor    = Common::actor();
         $actor_id = $actor->getId();
 
-        $current_profile_color = DB::find('profile_color', ['actor_id' => $actor_id]);
+        $current_profile_color = DB::find(Entity\ProfileColor::class, ['actor_id' => $actor_id]);
 
         $form = Form::create([
             ['background_color',   ColorType::class, [

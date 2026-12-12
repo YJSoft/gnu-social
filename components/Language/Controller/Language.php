@@ -128,7 +128,7 @@ class Language extends Controller
             $data = array_keys($data); // This keeps the order and gives us a unique number for each
             foreach ($data as $order => $locale) {
                 $lang       = LangEntity::getByLocale($locale);
-                $actor_lang = DB::getReference('actor_language', ['actor_id' => $user->getId(), 'language_id' => $lang->getId()]);
+                $actor_lang = DB::getReference(ActorLanguage::class, ['actor_id' => $user->getId(), 'language_id' => $lang->getId()]);
                 $actor_lang->setOrdering($order + 1);
             }
             DB::flush();

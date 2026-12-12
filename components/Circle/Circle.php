@@ -101,7 +101,7 @@ class Circle extends Component
     }
 
     /**
-     * @param Actor[] $targets
+     * @param array<string, mixed> $targets
      */
     public function onPostingFillTargetChoices(Request $request, Actor $actor, array &$targets): EventResult
     {

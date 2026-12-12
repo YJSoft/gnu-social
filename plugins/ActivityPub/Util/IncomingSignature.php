@@ -159,6 +159,7 @@ class IncomingSignature
         if (preg_match_all(self::INPUT_REGEX, $join('signature-input'), $inputs, \PREG_SET_ORDER) < 1) {
             throw new InvalidArgumentException('Invalid Signature-Input header.');
         }
+        [$label, $raw, $components, $params] = ['', '', '', []];
         // There may be others from proxies, which have nothing to do with who sends it
         foreach ($inputs as [, $label, $raw, $components, $raw_params]) {
             preg_match_all('/;([a-z*][a-z0-9_\-.*]*)(?:=("[^"]*"|[^;]+))?/', $raw_params, $matches, \PREG_SET_ORDER);

@@ -36,6 +36,7 @@ namespace Plugin\Embed\Entity;
 
 use App\Core\DB;
 use App\Core\Entity;
+use Component\Attachment\Entity\Attachment;
 use DateTimeInterface;
 
 /**
@@ -181,7 +182,7 @@ class AttachmentEmbed extends Entity
     public function getImageHTMLAttributes(): array
     {
         $attr       = ['class' => 'u-photo embed', 'has_attachment' => false];
-        $attachment = DB::find('attachment', ['id' => $this->getAttachmentId()]);
+        $attachment = DB::find(Attachment::class, ['id' => $this->getAttachmentId()]);
         if (!\is_null($attachment) && !\is_null($attachment->getWidth()) && !\is_null($attachment->getHeight())) {
             $thumbnail = $attachment->getThumbnail('medium');
             if (!\is_null($thumbnail)) {

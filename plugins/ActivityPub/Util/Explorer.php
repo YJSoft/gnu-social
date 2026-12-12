@@ -267,8 +267,6 @@ class Explorer
                 return false;
             }
         }
-
-        return false;
     }
 
     /**

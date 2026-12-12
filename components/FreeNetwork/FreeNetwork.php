@@ -121,7 +121,7 @@ class FreeNetwork extends Component
         return Event::next;
     }
 
-    public function onStartGetProfileAcctUri(Actor $profile, &$acct): EventResult
+    public function onStartGetProfileAcctUri(Actor $profile, ?string &$acct): EventResult
     {
         $wfr = new WebfingerResourceActor($profile);
         try {
@@ -258,8 +258,8 @@ class FreeNetwork extends Component
         $headers['Content-Type'] = $mimeType;
 
         $response = match ($mimeType) {
-            Discovery::XRD_MIMETYPE                              => new Response(content: $vars['xrd']->to('xml'), headers: $headers),
-            Discovery::JRD_MIMETYPE, Discovery::JRD_MIMETYPE_OLD => new JsonResponse(data: $vars['xrd']->to('json'), headers: $headers, json: true),
+            Discovery::XRD_MIMETYPE => new Response(content: $vars['xrd']->to('xml'), headers: $headers),
+            default                 => new JsonResponse(data: $vars['xrd']->to('json'), headers: $headers, json: true),
         };
 
         $response->headers->set('cache-control', 'no-store, no-cache, must-revalidate');
@@ -370,9 +370,7 @@ class FreeNetwork extends Component
      *   Profile link: @param Actor $sender
      *
      * @param string $text     input markup text
-     * @param        $mentions
-     *
-     * @return bool hook return value
+     * @param array  $mentions output
      *
      * @example.com/mublog/user
      */
@@ -523,6 +521,6 @@ class FreeNetwork extends Component
             'rawdescription' => _m('WebFinger and LRDD support'),
         ];
 
-        return true;
+        return Event::next;
     }
 }

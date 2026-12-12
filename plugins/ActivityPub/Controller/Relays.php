@@ -82,7 +82,9 @@ class Relays extends Controller
             ]);
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
-                $remove = $form->get("remove_relay_{$id}")->isClicked();
+                /** @var \Symfony\Component\Form\SubmitButton $button */
+                $button = $form->get("remove_relay_{$id}");
+                $remove = $button->isClicked();
                 if ($in_use) {
                     $relay->disable();
                 } elseif (!$remove) {

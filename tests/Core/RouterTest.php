@@ -78,8 +78,8 @@ class RouterTest extends GNUsocialTestCase
         parent::bootKernel();
         $note = DB::findBy(Note::class, [], limit: 1)[0];
         static::assertSame(
-            expected: "/object/note/{$note->getUuid()}/attachment/42/thumbnail/big",
-            actual: Router::url('note_attachment_thumbnail', [
+            "/object/note/{$note->getUuid()}/attachment/42/thumbnail/big",
+            Router::url('note_attachment_thumbnail', [
                 'note_id'       => $note->getId(),
                 'attachment_id' => 42,
                 'size'          => 'big',

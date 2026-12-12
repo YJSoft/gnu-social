@@ -54,7 +54,7 @@ class Attachment extends Component
      */
     public function onHashFile(string $filename, ?string &$out_hash): EventResult
     {
-        $out_hash = hash_file(E\Attachment::FILEHASH_ALGO, $filename);
+        $out_hash = hash_file(E\Attachment::FILEHASH_ALGO, $filename) ?: null;
         return Event::stop;
     }
 

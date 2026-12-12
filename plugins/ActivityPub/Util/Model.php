@@ -101,9 +101,10 @@ abstract class Model
         }
 
         // Add our own extensions
+        /** @var array<string, class-string> $validators */
         $validators = [];
         if (Event::handle('ActivityPubValidateActivityStreamsTwoData', [$attributes['type'], &$validators]) === Event::next) {
-            foreach ($validators as $name => $class) {
+            foreach ($validators as $name => $class) { // @phpstan-ignore foreach.emptyArray (handlers add them)
                 Type::addValidator($name, $class);
                 $type->extend($name);
             }

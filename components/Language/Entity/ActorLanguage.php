@@ -99,7 +99,7 @@ class ActorLanguage extends Entity
         $langs = DB::dql('select l.locale, al.ordering, l.id from language l join actor_language al with l.id = al.language_id where al.actor_id = :id order by al.ordering ASC', ['id' => $actor->getId()]);
         usort($langs, fn ($l, $r) => [$l['ordering'], $l['locale']] <=> [$r['ordering'], $r['locale']]);
         foreach ($langs as $order => $l) {
-            $actor_lang = DB::getReference('actor_language', ['actor_id' => $actor->getId(), 'language_id' => $l['id']]);
+            $actor_lang = DB::getReference(self::class, ['actor_id' => $actor->getId(), 'language_id' => $l['id']]);
             $actor_lang->setOrdering($order + 1);
         }
     }

@@ -34,7 +34,6 @@ use Doctrine\Common\Collections\ExpressionBuilder;
 use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\QueryBuilder;
 use EventResult;
-use Functional as F;
 use Symfony\Component\HttpFoundation\Request;
 
 class Language extends Component
@@ -53,7 +52,7 @@ class Language extends Component
         if (\is_null($actor)) {
             return Event::next;
         }
-        $notes = F\select(
+        $notes = array_filter(
             $notes,
             fn (Note $n) => \is_null($n->getLanguageId()) || \in_array($n->getLanguageId(), ActorLanguage::getActorRelatedLanguagesIds($actor)),
         );

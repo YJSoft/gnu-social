@@ -49,7 +49,7 @@ abstract class SelfTagsForm
             }
         }
 
-        if (!\is_null($existing_form) && $request->getMethod() === 'POST' && $request->request->has($existing_form_name ?? '')) {
+        if (!\is_null($existing_form) && $request->getMethod() === 'POST' && $request->request->has($existing_form_name)) {
             $existing_form->handleRequest($request);
             if ($existing_form->isSubmitted() && $existing_form->isValid()) {
                 $handle_existing($existing_form, $form_definition);

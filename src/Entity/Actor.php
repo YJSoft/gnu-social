@@ -613,7 +613,7 @@ class Actor extends Entity
      * Get the most appropriate language for $this to use when
      * referring to $context (a reply or a group, for instance)
      *
-     * @return Language[]
+     * @return array<string, string> locales, by name
      */
     public function getPreferredLanguageChoices(?self $context = null): array
     {

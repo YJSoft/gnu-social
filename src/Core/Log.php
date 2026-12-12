@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
  */
 abstract class Log
 {
-    private static ?LoggerInterface $logger;
+    private static LoggerInterface $logger;
 
     public static function setLogger(LoggerInterface $l): void
     {

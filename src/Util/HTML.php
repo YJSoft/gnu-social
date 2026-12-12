@@ -49,7 +49,7 @@ abstract class HTML
         'onratechange', 'ontoggle', 'onscroll', 'actiontype', 'dirname', 'srcdoc',
     ];
     public const SELF_CLOSING_TAG = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
-    private static ?HtmlSanitizerInterface $sanitizer;
+    private static HtmlSanitizerInterface $sanitizer;
 
     public static function setSanitizer(HtmlSanitizerInterface $sanitizer): void
     {

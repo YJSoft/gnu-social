@@ -43,7 +43,7 @@ use Symfony\Component\DependencyInjection\Reference;
 /**
  * Register a new ORM driver to allow use to use the old (and better) schemaDef format
  */
-class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
+class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface // @phpstan-ignore class.extendsFinalByPhpDoc
 {
     /**
      * Register `app.schemadef_driver` (this class instantiated with argument src/Entity) as a metadata driver
@@ -93,7 +93,7 @@ class SchemaDefDriver extends StaticPHPDriver implements CompilerPassInterface
      *
      * @phpstan-ignore-next-line
      *
-     * @param \Doctrine\ORM\Mapping\ClassMetadata $metadata the ORM's one is the real type, but we need to override the method
+     * @param \Doctrine\ORM\Mapping\ClassMetadata<object> $metadata the ORM's one is the real type, but we need to override the method
      */
     public function loadMetadataForClass(string $class_name, ClassMetadata $metadata): void
     {
