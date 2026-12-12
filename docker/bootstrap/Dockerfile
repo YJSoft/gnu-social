@@ -1,16 +1,6 @@
-FROM nginx:alpine
+FROM alpine:3.24
 
-RUN echo "Installing bootstrap utils"
+RUN apk add --no-cache busybox-extras certbot openssl
 
-RUN apk add curl certbot openssl > /dev/null
-
-RUN echo '                                  \
-server {                                    \
-    listen [::]:80;                         \
-    listen 80;                              \
-    server_name %hostname%;                 \
-    location /.well-known/acme-challenge/ { \
-        root /var/www/certbot;              \
-    }                                       \
-}                                           \
-' > /etc/nginx/conf.d/challenge.conf
+COPY bootstrap.sh /usr/local/bin/bootstrap
+CMD ["bootstrap"]

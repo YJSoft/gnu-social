@@ -1,0 +1,48 @@
+name: Docker
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install and use
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: |
+          mkdir ~/fake && cp tests/whiptail ~/fake/ && export PATH="$HOME/fake:$PATH"
+          bin/configure
+          cp .env.local ~/env && bin/configure && diff ~/env .env.local # Configuring again keeps the passwords
+          docker compose config
+      - run: docker compose build
+      - run: docker image ls gnu-social-php
+      - run: docker compose up -d
+      - name: Use it
+        run: >-
+          tests/smoke.py https://localhost --user boss --password 'a "strange" pa$$word' --wait 240 --streaming
+          --console 'docker compose exec -T -u www-data php php bin/console'
+      - name: Start it again, which also upgrades it
+        run: |
+          docker compose up -d --force-recreate
+          sleep 10 && tests/smoke.py https://localhost --user boss --password 'a "strange" pa$$word' --wait 300 --streaming
+          docker compose logs php | grep 'is up to date'
+          docker compose ps --all
+      - run: docker compose logs
+        if: failure()
+
+  tooling:
+    name: Run the tests with the containers for development
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make tooling-docker-up
+      - run: docker compose -f docker/tooling/docker-compose.yaml exec -T php vendor/bin/phpunit
+      - run: docker compose -f docker/tooling/docker-compose.yaml logs
+        if: failure()

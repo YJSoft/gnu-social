@@ -2,15 +2,12 @@
 
 # ------------ Find the root folder where social is installed --------------
 INSTALL_DIR="${PWD}"
-while true; do
-    if [ ! -f "${INSTALL_DIR}/social.yaml" ]; then
-        INSTALL_DIR="$(dirname "${INSTALL_DIR}")"
-    elif [ "${INSTALL_DIR}" = '/' ]; then
-        echo "The current folder and it's parents don't seem to contain a valid GNU social installation, exiting"
+while [ ! -f "${INSTALL_DIR}/social.yaml" ]; do
+    if [ "${INSTALL_DIR}" = '/' ]; then
+        echo "The current folder and its parents don't seem to contain a valid GNU social installation, exiting"
         exit 1
-    else
-        break
     fi
+    INSTALL_DIR="$(dirname "${INSTALL_DIR}")"
 done
 cd "${INSTALL_DIR}" || exit 1
 # --------------------------------------------------------------------------
@@ -27,421 +24,294 @@ else
     exit 1
 fi
 
+# The answers are in standard error, so swap it with standard output.
 # whiptail/dialog exits with 1 when cancelling through the UI, or 255 on ^C
-validate_exit () {
-    case $1 in
-        1|255) printf "Canceling...\n" && exit 2 ;;
+ask () {
+    TITLE="$1"
+    shift
+    ${WHIPTAIL} --title "GNU social ${TITLE}" --clear --backtitle 'GNU social' "$@" 3>&1 1>&2 2>&3
+}
+
+cancel () {
+    printf 'Canceling...\n' >&2
+    exit 2
+}
+
+# ask_text title question [default]: ask until there's an answer
+ask_text () {
+    ANSWER=''
+    while [ -z "${ANSWER}" ]; do
+        ANSWER=$(ask "$1" --inputbox "\n$2" 0 0 "$3") || return 1
+    done
+    echo "${ANSWER}"
+}
+
+ask_password () {
+    ANSWER=''
+    while [ -z "${ANSWER}" ]; do
+        ANSWER=$(ask "$1" --passwordbox "\n$2" 0 0) || return 1
+    done
+    echo "${ANSWER}"
+}
+
+# ask_yes_no title question: the exit code is the answer
+ask_yes_no () {
+    ask "$1" --yesno "\n$2" 0 0
+    case $? in
+        0) return 0 ;;
+        1) return 1 ;;
+        *) cancel ;;
     esac
+}
+
+has_service () {
+    echo "${DOCKER}" | grep -Fq "\"$1\""
+}
+
+# The characters that can't be in an URL
+url_encode () {
+    printf '%s' "$1" | od -An -v -tx1 | tr -d ' \n' | sed 's/../%&/g'
+}
+
+# As a value for docker-compose, which replaces variables in them
+env_quote () {
+    printf '"%s"' "$(printf '%s' "$1" | sed 's/[\\"$]/\\&/g')"
+}
+
+# As a string in YAML
+yaml_quote () {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"
+}
+
+random_secret () {
+    od -An -v -tx1 -N32 /dev/urandom | tr -d ' \n'
 }
 # --------------------------------------------------------------------------
 
 
+
 # If not using the nginx container, see docs/administrator/src/install/no_docker_shell.md for the web server configuration
-# ------------ Pick which services to configure through docker-compose and which to configure externally --------------
-SERVICES=$(${WHIPTAIL} --title 'GNU social' --clear --backtitle 'GNU social' \
-                       --menu "\nWelcome to the GNU social configurator. This program will help configure your GNU social node.\n\n\
+# ------------ Pick which services to configure through docker and which to configure externally --------------
+SERVICES=$(ask 'services' \
+               --menu "\nWelcome to the GNU social configurator. This program will help configure your GNU social node.\n\n\
 Choose whether you prefer social to handle all the services it needs though docker,\nor if you'd rather use and configure your own:" 0 0 0 \
-                       docker 'Docker service configuration' \
-                       mixed 'Mixed docker/external service configuration' \
-                       external 'External service configuration' \
-                       3>&1 1>&2 2>&3)
-validate_exit $?
+               docker 'Docker service configuration' \
+               mixed 'Mixed docker/external service configuration' \
+               external 'External service configuration') || cancel
 case ${SERVICES} in
-    'docker') DOCKER='"nginx" "certbot" "php" "db" "redis" "worker"' ;; # "mail" isn't ready for use
+    'docker') DOCKER='"nginx" "certbot" "php" "db" "redis" "worker"' ;;
     'mixed')
-        DOCKER=$(${WHIPTAIL} --title 'GNU social Docker services' --clear --backtitle 'GNU social' \
-                             --checklist "\nPick which of the following services you'd like to add to docker-compose.\n* indicates a service that has extra configuration" 0 0 0 \
-                             nginx 'Configure NGINX' on \
-                             certbot "Configure CertBot (automatic certificate renewing)" on \
-                             php 'Configure PHP' on \
-                             db 'Configure a DBMS*' on \
-                             redis 'Configure Redis (optional, recommended)' on \
-                             mail 'Confugure a mail server*' on \
-                             worker 'Confugure container with worker queues' on \
-                             3>&1 1>&2 2>&3)
-        validate_exit $?
+        DOCKER=$(ask 'Docker services' \
+                     --checklist "\nPick which of the following services you'd like to handle with docker" 0 0 0 \
+                     nginx 'NGINX, the web server' on \
+                     certbot 'CertBot (automatic certificate renewing)' on \
+                     php 'PHP' on \
+                     db 'PostgreSQL, the database' on \
+                     redis 'Redis, the cache' on \
+                     worker 'The queue and streaming' on) || cancel
+        # dialog doesn't quote them
+        DOCKER=$(echo "${DOCKER}" | tr -d '"' | sed -E 's/([a-z]+)/"\1"/g')
         ;;
     'external') DOCKER='' ;;
 esac
-# --------------------------------------------------------------------------
 
-
-
-# ------------ If the user requested the use of docker services, ensure we have `docker` and `docker-compose` --------------
-case ${SERVICES} in
-    'mixed'|'docker')
-        if ! (command -v docker > /dev/null 2>&1 && command -v docker-compose > /dev/null 2>&1); then
-            echo "docker/docker-compose are not available, can't proceed"
-            exit 1
-        fi
-        ;;
-esac
-# --------------------------------------------------------------------------
-
-
-
-# ------------ Regarless of whether using a docker container for the DBMS or not, we need to know which we're using, and it's settings --------------
-DBMS=$(${WHIPTAIL} --title 'GNU social DBMS' --clear --backtitle 'GNU social' \
-                   --radiolist "\nPick which DBMS you'd like to use" 0 0 0 \
-                   postgres 'Use PostgreSQL' on \
-                   mariadb 'Use MariaDB' off \
-                   3>&1 1>&2 2>&3)
-validate_exit $?
-
-while true; do
-    DB_NAME=$(${WHIPTAIL} --title 'GNU social DB name' --clear --backtitle 'GNU social' \
-                          --inputbox "\nEnter a name for the database to be used by social" 0 0 "social" \
-                          3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${DB_NAME}" ]; then break; fi
-done
-
-if [ "${DBMS}" = 'postgres' ]; then DB_USER="postgres"; else DB_USER="social"; fi
-if echo "${DOCKER}" | grep -Fvq '"db"'; then
-    while true; do
-        DB_USER=$(${WHIPTAIL} --title 'GNU social DB user' --clear --backtitle 'GNU social' \
-                              --inputbox "\nEnter a user name for social to connect to the database under" 0 0 "${DB_USER}" \
-                              3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${DB_USER}" ]; then break; fi
-    done
-fi
-while true; do
-    DB_PASSWORD=$(${WHIPTAIL} --title 'GNU social DB password' --clear --backtitle 'GNU social' \
-                              --passwordbox "\nEnter a password for social to connect to the database with" 0 0 \
-                              3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${DB_PASSWORD}" ]; then break; fi
-done
-
-if [ "${DBMS}" = 'postgres' ]; then DB_DSN="postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}";
-else                                DB_DSN="mysql://${DB_USER}:${DB_PASSWORD}@db:3306/${DB_NAME}"; fi
-if echo "${DOCKER}" | grep -Fvq '"db"'; then
-    while true; do
-        DB_DSN=$(${WHIPTAIL} --title 'GNU social DB DSN' --clear --backtitle 'GNU social' \
-                             --inputbox "\nEnter the DSN/URL for social to connect to the database with" 0 0 \
-                             3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${DB_DSN}" ]; then break; fi
-    done
-fi
-
-if [ "${DBMS}" != 'postgres' ] && echo "${DOCKER}" | grep -Fq '"db"'; then
-    while true; do
-        DB_ROOT_PASSWORD=$(${WHIPTAIL} --title 'GNU social DB root user password' --clear --backtitle 'GNU social' \
-                                       --passwordbox "\nEnter a password for the database root user" 0 0 \
-                                       3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${DB_ROOT_PASSWORD}" ]; then break; fi
-    done
+if [ -n "${DOCKER}" ]; then
+    if docker compose version > /dev/null 2>&1; then
+        COMPOSE='docker compose'
+    elif command -v docker-compose > /dev/null 2>&1; then
+        COMPOSE='docker-compose'
+    else
+        echo "docker and its compose plugin are not available, can't proceed"
+        exit 1
+    fi
+    if ! docker info > /dev/null 2>&1; then
+        echo "Can't connect to docker. Make sure that it's running and that this user can use it"
+        exit 1
+    fi
 fi
 # --------------------------------------------------------------------------
 
 
-# -------------------------------- PHP -------------------------------------
-if echo "${DOCKER}" | grep -Fq '"php"'; then
-    ${WHIPTAIL} --title "Build PHP container locally?" --clear --backtitle 'GNU social' \
-                --yesno "\nDo you want to compile the needed PHP extensions and build the container locally? (May provide better performance but requires more than 1GiB of RAM)" 0 0 \
-                --defaultno \
-                3>&1 1>&2 2>&3
-    BUILD_PHP=$((1-$?)) # Invert output
+
+# ---------------------------- Database ------------------------------------
+if has_service db; then
+    DB_NAME=$(ask_text 'database name' 'Enter a name for the database to be used by social' 'social') || cancel
+    # It's only used by the containers, so there's no need to know it. Keep that of the existing database
+    DB_PASSWORD=$(sed -n 's/^POSTGRES_PASSWORD=//p' docker/db/db.env 2> /dev/null)
+    DB_PASSWORD=${DB_PASSWORD:-$(random_secret)}
+    if has_service php; then DB_HOST='db'; else DB_HOST='127.0.0.1'; fi
+    DB_DSN="postgresql://postgres:$(url_encode "${DB_PASSWORD}")@${DB_HOST}:5432/$(url_encode "${DB_NAME}")?serverVersion=17&charset=utf8"
+else
+    DB_DSN=$(ask_text 'database' "Enter the URL of the PostgreSQL database, which has to exist. The special characters of the password have to be encoded.\
+\nFrom a container, the address of this machine is host.docker.internal" \
+                      'postgresql://social:password@host.docker.internal:5432/social?serverVersion=17&charset=utf8') || cancel
+    # Otherwise, it has to connect to the database to do anything at all
+    case ${DB_DSN} in
+        *serverVersion=*) ;;
+        *\?*) DB_DSN="${DB_DSN}&serverVersion=15" ;;
+        *) DB_DSN="${DB_DSN}?serverVersion=15" ;;
+    esac
 fi
 # --------------------------------------------------------------------------
+
 
 
 # ------------------------ Network configuration ----------------------------
-while true; do
-    DOMAIN_ROOT=$(${WHIPTAIL} --title 'GNU social domain root' --clear --backtitle 'GNU social' \
-                              --inputbox "\nEnter the root domain from where social will be served" 0 0 \
-                              3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${DOMAIN_ROOT}" ]; then break; fi
-done
-
+DOMAIN_ROOT=$(ask_text 'domain root' 'Enter the root domain from where social will be served') || cancel
 # Subdomain is optional
-SUBDOMAIN=$(${WHIPTAIL} --title 'GNU social subdomain' --clear --backtitle 'GNU social' \
-                        --inputbox "\nEnter the subdomain from where social will be served, if any" 0 0 \
-                        3>&1 1>&2 2>&3)
-validate_exit $?
+SUBDOMAIN=$(ask 'subdomain' --inputbox "\nEnter the subdomain from where social will be served, if any" 0 0) || cancel
 if [ -z "${SUBDOMAIN}" ]; then
     DOMAIN="${DOMAIN_ROOT}"
 else
     DOMAIN="${SUBDOMAIN}.${DOMAIN_ROOT}"
 fi
 
-${WHIPTAIL} --title "Use Let's Encrypt certificate?" --clear --backtitle 'GNU social' \
-            --yesno "\nDo you want to use a certificate signed by Let's Encrypt? A self signed certificate will be created, \
-as one is required, but you may provide your own" 0 0 \
-            3>&1 1>&2 2>&3
-LE_CERT=$((1-$?)) # Invert output
-
-if [ $LE_CERT -ne 0 ]; then
-    while true; do
-        EMAIL=$(${WHIPTAIL} --title 'GNU social admin email' --clear --backtitle 'GNU social' \
-                            --inputbox "\nEnter the email to register the admin user under" 0 0 \
-                            3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${EMAIL}" ]; then break; fi
-    done
+LE_CERT=0
+if has_service nginx; then
+    if ask_yes_no 'certificate' "Do you want to use a certificate signed by Let's Encrypt? A self signed certificate will be created otherwise, \
+as one is required, but you may provide your own"; then
+        LE_CERT=1
+        EMAIL=$(ask_text 'certificate email' "Enter the email to register in Let's Encrypt") || cancel
+    fi
+    NGINX_HTTP_PORT=$(ask_text 'HTTP port' "Which port should NGINX use for HTTP traffic ('host:port' is also valid)" '80') || cancel
+    NGINX_HTTPS_PORT=$(ask_text 'HTTPS port' "Which port should NGINX use for HTTPS traffic ('host:port' is also valid)" '443') || cancel
 fi
-
-while true; do
-    NODE_NAME=$(${WHIPTAIL} --title 'GNU social node name' --clear --backtitle 'GNU social' \
-                            --inputbox "\nEnter the name for this GNU social node" 0 0 \
-                            3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${NODE_NAME}" ]; then break; fi
-done
-
-while true; do
-    NGINX_HTTP_PORT=$(${WHIPTAIL} --title 'GNU social HTTP port' --clear --backtitle 'GNU social' \
-                                  --inputbox "\nWhich port should NGINX use for HTTP traffic ('host:port' is also valid)" 0 0 "80" \
-                                  3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${NGINX_HTTP_PORT}" ]; then break; fi
-done
-
-while true; do
-    NGINX_HTTPS_PORT=$(${WHIPTAIL} --title 'GNU social HTTPS port' --clear --backtitle 'GNU social' \
-                                   --inputbox "\nWhich port should NGINX use for HTTPS traffic ('host:port' is also valid)" 0 0 "443" \
-                                   3>&1 1>&2 2>&3)
-    validate_exit $?
-    if [ -n "${NGINX_HTTPS_PORT}" ]; then break; fi
-done
 
 PHP_PORT=9000
-if echo "${DOCKER}" | grep -Fvq '"php"'; then
-    while true; do
-        PHP_PORT=$(${WHIPTAIL} --title 'GNU social PHP service port' --clear --backtitle 'GNU social' \
-                               --inputbox "\nWhich port should be used for PHP" 0 0 "9000" \
-                               3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${PHP_PORT}" ]; then break; fi
-    done
+if [ -n "${DOCKER}" ] && { ! has_service php || ! has_service nginx; }; then
+    PHP_PORT=$(ask_text 'PHP service port' 'Which port should be used for PHP' '9000') || cancel
 fi
 # --------------------------------------------------------------------------
 
 
 
-PROFILE=$(${WHIPTAIL} --title 'GNU social site profile' --clear --backtitle 'GNU social' \
-                      --menu "\nPick one of the following node visibility presets:" 0 0 0 \
-                      public 'Make this node publicly accessible, with open registration' \
-                      community 'Make this node publicly accessible, but with invite-only registration' \
-                      isolated 'Make this node publicly accessible, with open registration but do not federate' \
-                      private 'Make this node publicly accessible, but with invite-only registration, only registered users can see feeds' \
-                      single_user 'Like public, but only allows registering one user' \
-                      3>&1 1>&2 2>&3)
-validate_exit $?
+# ------------------------------ The node ----------------------------------
+NODE_NAME=$(ask_text 'node name' 'Enter the name for this GNU social node') || cancel
 
+PROFILE=$(ask 'site profile' \
+              --menu "\nPick one of the following node visibility presets:" 0 0 0 \
+              public 'Make this node publicly accessible, with open registration' \
+              community 'Make this node publicly accessible, but with closed registration' \
+              private 'With closed registration, and only registered users can see it') || cancel
 
+MAILER_DSN=$(ask_text 'mail server' "Enter the address of the mail server, such as smtp://user:password@mail.example.net:587, \
+used to recover passwords and to notify. Leave it as it is to not send any" 'null://null') || cancel
 
-# ------------ Admin user --------------
-ADMIN_NICK=$(${WHIPTAIL} --title 'GNU social admin nickname' --clear --backtitle 'GNU social' \
-                         --inputbox "\nEnter the nickname of the admin user (optional, can be empty)" 0 0 \
-                         3>&1 1>&2 2>&3)
-validate_exit $?
-if [ -n "${ADMIN_NICK}" ]; then
-    while true; do
-        ADMIN_PASSWORD=$(${WHIPTAIL} --title 'GNU social admin password' --clear --backtitle 'GNU social' \
-                                     --passwordbox "\nEnter a password for the admin user" 0 0 \
-                                     3>&1 1>&2 2>&3)
-        validate_exit $?
-        if [ -n "${ADMIN_PASSWORD}" ]; then break; fi
-    done
-    while [ -z "${EMAIL}" ]; do
-        EMAIL=$(${WHIPTAIL} --title 'GNU social admin email' --clear --backtitle 'GNU social' \
-                            --inputbox "\nEnter the email to register the admin user under" 0 0 \
-                            3>&1 1>&2 2>&3)
-        validate_exit $?
-    done
-fi
-# --------------------------------------------------------------------------
-
-
-
-# ------------ Mail server --------------
-MAILER_DSN='sendmail://localhost'
-if false; then
-    if echo "${DOCKER}" | grep -Fvq '"mail"'; then
-        while true; do
-            MAILER_DSN=$(${WHIPTAIL} --title 'GNU social mail server DSN' --clear --backtitle 'GNU social' \
-                                     --inputbox "\nEnter a DSN/URL social will use to connect to the mail server" 0 0 "${MAILER_DSN}" \
-                                     3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAILER_DSN}" ]; then break; fi
-        done
-        while true; do
-            MAIL_DOMAIN=$(${WHIPTAIL} --title 'GNU social mail server domain' --clear --backtitle 'GNU social' \
-                                      --inputbox "\nEnter the domain social will use to serve mail" 0 0 "${DOMAIN_ROOT}" \
-                                      3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAIL_DOMAIN}" ]; then break; fi
-        done
+# It's created by docker/php/entrypoint.sh
+if has_service php; then
+    ADMIN_NICK=$(ask 'admin nickname' --inputbox "\nEnter the nickname of the admin user (optional, can be empty)" 0 0) || cancel
+    if [ -n "${ADMIN_NICK}" ]; then
+        ADMIN_PASSWORD=$(ask_password 'admin password' 'Enter a password for the admin user, with at least 6 characters') || cancel
+        ADMIN_EMAIL=$(ask_text 'admin email' 'Enter the email to register the admin user under' "${EMAIL}") || cancel
     fi
+fi
+# --------------------------------------------------------------------------
 
-    if echo "${DOCKER}" | grep -Fq '"mail"'; then
-        while true; do
-            MAIL_DOMAIN_ROOT=$(${WHIPTAIL} --title 'GNU social mail server domain' --clear --backtitle 'GNU social' \
-                                           --inputbox "\nEnter the root domain social will use to serve mail" 0 0 "${DOMAIN_ROOT}" \
-                                           3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAIL_DOMAIN_ROOT}" ]; then break; fi
-        done
 
-        MAIL_SUBDOMAIN=$(${WHIPTAIL} --title 'GNU social mail server subdomain' --clear --backtitle 'GNU social' \
-                                     --inputbox "\nEnter a subdomain social will send email from (optional, can be empty)" 0 0 \
-                                     3>&1 1>&2 2>&3)
-        validate_exit $?
 
-        if [ -z "${MAIL_SUBDOMAIN}" ]; then
-            MAIL_DOMAIN="${MAIL_DOMAIN_ROOT}"
-        else
-            MAIL_DOMAIN="${MAIL_SUBDOMAIN}.${MAIL_DOMAIN_ROOT}"
+# ------------------- Write the configuration of the node ------------------
+umask 077 # There are passwords in these files
+
+touch .env.local
+APP_SECRET=$(sed -n 's/^APP_SECRET=//p' .env.local | tail -1)
+sed -i.orig -E '/^(APP_ENV|APP_SECRET|DATABASE_URL|MAILER_DSN|CONFIG_DOMAIN|CONFIG_NODE_NAME)=/d' .env.local && rm -f .env.local.orig
+cat >> .env.local <<EOF
+APP_ENV=prod
+APP_SECRET=${APP_SECRET:-$(random_secret)}
+DATABASE_URL="${DB_DSN}"
+MAILER_DSN="${MAILER_DSN}"
+EOF
+
+if [ -f social.local.yaml ]; then
+    echo "The settings in social.local.yaml were kept. To change them use the site, or the command 'bin/console app:config'"
+else
+    {
+        cat <<EOF
+parameters:
+  locals:
+    gnusocial:
+      site:
+        server: $(yaml_quote "${DOMAIN}")
+        name: $(yaml_quote "${NODE_NAME}")
+EOF
+        [ "${PROFILE}" != 'public' ] && echo '        closed: true'
+        [ "${PROFILE}" = 'private' ] && echo '        private: true'
+        if has_service redis; then
+            if has_service php; then REDIS_HOST='redis'; else REDIS_HOST='127.0.0.1'; fi
+            cat <<EOF
+      cache:
+        adapters:
+          default: redis://${REDIS_HOST}
+EOF
         fi
-
-        while true; do
-            MAIL_SENDER_USER=$(${WHIPTAIL} --title 'GNU social mail sender user' --clear --backtitle 'GNU social' \
-                                           --inputbox "\nEnter the user emails should be sent from (email without @domain)" 0 0 \
-                                           3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAIL_SENDER_USER}" ]; then break; fi
-        done
-
-        while true; do
-            MAIL_SENDER_NAME=$(${WHIPTAIL} --title 'GNU social mail sender name' --clear --backtitle 'GNU social' \
-                                           --inputbox "\nEnter the name emails should be sent from" 0 0 "${NODE_NAME}" \
-                                           3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAIL_SENDER_NAME}" ]; then break; fi
-        done
-
-        while true; do
-            MAIL_PASSWORD=$(${WHIPTAIL} --title 'GNU social mail password' --clear --backtitle 'GNU social' \
-                                        --passwordbox "\nEnter a password for the user in the mail server" 0 0 \
-                                        3>&1 1>&2 2>&3)
-            validate_exit $?
-            if [ -n "${MAIL_PASSWORD}" ]; then break; fi
-        done
-    fi
+        if has_service worker; then
+            cat <<EOF
+    streaming:
+      address: 0.0.0.0:4040 # Only other containers can connect to it
+EOF
+        fi
+    } > social.local.yaml
 fi
+# --------------------------------------------------------------------------
+
+if [ -z "${DOCKER}" ]; then
+    echo "The configuration is ready. Next, install the dependencies and the database:
+https://yjsoft.github.io/gnu-social/administrator/install/no_docker_shell.html"
+    exit 0
+fi
+
+
+
+# ------------------- Configure the docker containers ----------------------
+mkdir -p docker/social
+if has_service db; then
+    cat > docker/db/db.env <<EOF
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=${DB_PASSWORD}
+POSTGRES_DB=${DB_NAME}
+EOF
+fi
+
+cat > docker/social/social.env <<EOF
+SOCIAL_ADMIN_NICK=$(env_quote "${ADMIN_NICK}")
+SOCIAL_ADMIN_PASSWORD=$(env_quote "${ADMIN_PASSWORD}")
+SOCIAL_ADMIN_EMAIL=$(env_quote "${ADMIN_EMAIL}")
+EOF
+
+# The name of these are expected by docker/*/docker-compose.fragment.sh
+export DOCKER DOMAIN NGINX_HTTP_PORT NGINX_HTTPS_PORT PHP_PORT
+{
+    echo '# Generated by bin/configure. To change something, use docker-compose.override.yaml'
+    echo 'services:'
+    for SERV in ${DOCKER}; do
+        SERV=$(echo "${SERV}" | tr -d '"')
+        sh "docker/${SERV}/docker-compose.fragment.sh"
+    done
+    if has_service db; then
+        printf 'volumes:\n    database:\n'
+    fi
+} > docker-compose.yaml
 # --------------------------------------------------------------------------
 
 
 
-# --------------- Ensure we have the needed certificates -------------------
-mkdir -p "${INSTALL_DIR}/docker/bootstrap"
-cat > "${INSTALL_DIR}/docker/bootstrap/bootstrap.env" <<EOF
-#!/bin/sh
-DOMAIN_ROOT=${DOMAIN_ROOT}
+# --------------- Ensure we have the needed certificate --------------------
+if has_service nginx; then
+    cat > docker/bootstrap/bootstrap.env <<EOF
 WEB_DOMAIN=${DOMAIN}
-MAIL_DOMAIN=${MAIL_DOMAIN}
+EMAIL=${EMAIL}
 SIGNED=${LE_CERT}
 RSA_KEY_SIZE=${RSA_KEY_SIZE:-4096}
 SELF_SIGNED_CERTIFICATE_TTL=${SELF_SIGNED_CERTIFICATE_TTL:-365}
 EOF
-[ -n "${EMAIL}" ] && echo EMAIL="${EMAIL}" >> "${INSTALL_DIR}/docker/bootstrap/bootstrap.env"
-
-chmod +x ./docker/bootstrap/bootstrap.env
-docker-compose -f docker/bootstrap/bootstrap.yaml up
-validate_exit $?
-# --------------------------------------------------------------------------
-
-
-
-# ------------ Configure parameters for the creation of docker containers --------------
-mkdir -p "${INSTALL_DIR}/docker/db"
-if [ "${DBMS}" = 'postgres' ]; then
-    cat > "${INSTALL_DIR}/docker/db/db.env" <<EOF
-DBMS=${DBMS}
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=${DB_PASSWORD}
-EOF
-else
-    cat > "${INSTALL_DIR}/docker/db/db.env" <<EOF
-DBMS=${DBMS}
-MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
-MYSQL_DATABASE=${DB_NAME}
-MYSQL_USER=${DB_USER}
-MYSQL_PASSWORD=${DB_PASSWORD}
-EOF
-fi
-
-touch .env.local
-sed -ri 's/DATABASE_URL=.*//' .env.local
-echo "DATABASE_URL=${DB_DSN}" >> .env.local
-sed -ri 's/MAILER_DSN=.*//' .env.local
-echo "MAILER_DSN=${MAILER_DSN}" >> .env.local
-
-mkdir -p "${INSTALL_DIR}/docker/social"
-cat > "${INSTALL_DIR}/docker/social/social.env" <<EOF
-SOCIAL_DBMS=${DBMS}
-SOCIAL_DB=${DB_NAME}
-SOCIAL_USER=${DB_USER}
-SOCIAL_PASSWORD=${DB_PASSWORD}
-CONFIG_DOMAIN=${DOMAIN}
-CONFIG_NODE_NAME=${NODE_NAME}
-SOCIAL_ADMIN_EMAIL=${EMAIL}
-SOCIAL_SITE_PROFILE=${PROFILE}
-MAILER_DSN=${MAILER_DSN}
-EOF
-# --------------------------------------------------------------------------
-
-# The admin user is created by docker/social/install.sh
-if [ -n "${ADMIN_NICK}" ]; then
-    {
-        echo "SOCIAL_ADMIN_NICK=${ADMIN_NICK}"
-        echo "SOCIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
-    } >> "${INSTALL_DIR}/docker/social/social.env"
-    chmod 600 "${INSTALL_DIR}/docker/social/social.env"
-fi
-
-
-
-# --------------- Write mail configuration, and setup ----------------------
-mkdir -p "${INSTALL_DIR}/docker/mail"
-
-HASHED_PASSWORD="{SHA512-CRYPT}"$(echo "${MAIL_PASSWORD}" | openssl passwd -6 -in -)
-
-cat > "${INSTALL_DIR}/docker/mail/mail.env" <<EOF
-MAIL_DOMAIN=${MAIL_DOMAIN}
-MAIL_DOMAIN_ROOT=${MAIL_DOMAIN_ROOT}
-MAIL_USER=${MAIL_SENDER_USER}
-MAIL_NAME=${MAIL_SENDER_NAME}
-MAIL_ADDRESS=${MAIL_SENDER_USER}@${MAIL_DOMAIN}
-SSL_CERT=/etc/letsencrypt/live/${MAIL_DOMAIN}/fullchain.pem
-SSL_KEY=/etc/letsencrypt/live/${MAIL_DOMAIN}/privkey.pem
-HASHED_PASSWORD=${HASHED_PASSWORD}
-EOF
-# --------------------------------------------------------------------------
-
-
-
-# ------------------- Write docker-compose config file ---------------------
-cat > "${INSTALL_DIR}/docker-compose.yaml" <<EOF
-version: '3'
-
-services:
-EOF
-
-export DOCKER="${DOCKER}"
-export NGINX_HTTP_PORT="${NGINX_HTTP_PORT}"
-export NGINX_HTTPS_PORT="${NGINX_HTTPS_PORT}"
-export PHP_PORT="${PHP_PORT}"
-export DBMS="${DBMS}"
-export BUILD_PHP="${BUILD_PHP}"
-export LE_CERT="${LE_CERT}"
-
-for SERV in ${DOCKER}; do
-    SERV=$(echo "${SERV}" | sed -r 's/"([^"]*)"/\1/')
-    sh "${INSTALL_DIR}/docker/${SERV}/docker-compose.fragment.sh" >> "${INSTALL_DIR}/docker-compose.yaml"
-done
-
-if echo "${DOCKER}" | grep -Fq '"db"'; then
-    cat >> "${INSTALL_DIR}/docker-compose.yaml" <<EOF
-volumes:
-    database:
-EOF
+    if [ "${LE_CERT}" -eq 1 ]; then PORTS='--service-ports'; else PORTS=''; fi
+    ${COMPOSE} -f docker/bootstrap/bootstrap.yaml build || exit 1
+    # shellcheck disable=SC2086
+    if ! ${COMPOSE} -f docker/bootstrap/bootstrap.yaml run --rm ${PORTS} bootstrap; then
+        echo "Couldn't get a certificate. Check that ${DOMAIN} is the address of this machine, and that its port 80 can be reached and isn't being used"
+        exit 1
+    fi
 fi
 # --------------------------------------------------------------------------
 
-cd "${OLDPWD}" || exit 1
+echo "Everything is ready. Start it with '${COMPOSE} up -d', and see how it's going with '${COMPOSE} logs -f'"

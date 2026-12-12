@@ -1,24 +1,24 @@
-FROM php:8.4-fpm-alpine
+# The packages of Alpine have everything we need, so there's nothing to compile
+FROM alpine:3.24 AS base
 
-RUN apk update && apk add git autoconf make gcc g++ file gettext-dev icu-dev zlib-dev libpng-dev gmp-dev \
-        mariadb-dev mariadb-client postgresql-dev postgresql-client vips-dev composer ffmpeg > /dev/null
+RUN apk add --no-cache composer ffmpeg git openssl su-exec tzdata vips vips-heif \
+        php85 php85-fpm php85-ctype php85-curl php85-dom php85-ffi php85-fileinfo php85-iconv php85-intl php85-mbstring \
+        php85-openssl php85-pcntl php85-pdo_pgsql php85-pecl-apcu php85-pecl-msgpack php85-pecl-redis \
+        php85-phar php85-posix php85-session php85-simplexml php85-sodium php85-tokenizer php85-xml php85-xmlreader php85-xmlwriter \
+    && ln -sf php85 /usr/bin/php \
+    && adduser -S -D -H -u 82 -h /var/www/social -s /sbin/nologin -G www-data www-data \
+    && rm /etc/php85/php-fpm.d/www.conf
 
-ARG MAKEFLAGS="-j$(cat /proc/cpuinfo | grep processor | wc -l)"
+COPY php.ini /etc/php85/conf.d/99_social.ini
+COPY php-fpm.conf /etc/php85/php-fpm.d/social.conf
+COPY entrypoint.sh /usr/local/bin/social
 
-RUN apk add --virtual .phpize-deps $PHPIZE_DEPS
-
-RUN docker-php-ext-install bcmath exif gd gettext gmp intl mysqli opcache pdo pdo_mysql mysqli pdo_pgsql pgsql
-
-RUN cd /tmp && git clone https://github.com/krakjoe/apcu         && cd apcu         && phpize && ./configure --enable-apcu && make install
-RUN cd /tmp && git clone https://github.com/msgpack/msgpack-php  && cd msgpack-php  && phpize && ./configure && make install
-RUN cd /tmp && git clone https://github.com/lz4/lz4              && cd lz4          && make install
-RUN cd /tmp && git clone https://github.com/phpredis/phpredis    && cd phpredis     && phpize && ./configure --enable-redis-msgpack --enable-redis-lz4 --with-liblz4=yes && make install
-RUN cd /tmp && git clone https://github.com/libvips/php-vips-ext && cd php-vips-ext && phpize && ./configure && make install
-
-RUN apk add --no-cache ocaml && cd /tmp && git clone https://github.com/dlitz/texvc.git && cd texvc && make && cp texvc /usr/local/bin/texvc
-
-RUN docker-php-ext-enable opcache msgpack redis apcu vips
-
-RUN rm -rf /usr/share/php7 && rm -rf /tmp/* && apk del .phpize-deps gcc g++ autoconf > /dev/null
-
+ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer
 WORKDIR /var/www/social
+ENTRYPOINT ["social"]
+
+# With what is needed to run the tests, see docker/tooling
+FROM base AS tooling
+RUN apk add --no-cache openssh-client-default php85-gd php85-pecl-pcov runuser sshpass
+
+FROM base

@@ -1,0 +1,25 @@
+#!/bin/sh
+
+# Stands for the real one to try bin/configure, which always gives the title first
+
+answer () { echo "$1" >&2; }
+
+case "$2" in
+    'GNU social services') answer docker ;;
+    'GNU social database name') answer social ;;
+    'GNU social domain root') answer localhost ;;
+    'GNU social subdomain') answer '' ;;
+    'GNU social certificate') exit 1 ;; # No, a self signed one
+    'GNU social HTTP port') answer 80 ;;
+    'GNU social HTTPS port') answer 443 ;;
+    'GNU social node name') answer "It's a: \"test\"" ;;
+    'GNU social site profile') answer public ;;
+    'GNU social mail server') answer 'null://null' ;;
+    'GNU social admin nickname') answer boss ;;
+    'GNU social admin password') answer 'a "strange" pa$$word' ;;
+    'GNU social admin email') answer boss@example.org ;;
+    *)
+        echo "Unexpected question: $*" > /dev/tty
+        exit 255
+        ;;
+esac

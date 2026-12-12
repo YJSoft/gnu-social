@@ -1,52 +1,36 @@
-#!/usr/bin/sh
+#!/bin/sh
+
+if echo "${DOCKER}" | grep -Fq '"php"'; then
+    PHP_ADDRESS='php:9000'
+else
+    PHP_ADDRESS="host.docker.internal:${PHP_PORT}"
+fi
 
 cat <<EOF
     nginx:
-        image: nginx:alpine
+        image: nginx:stable-alpine
+        restart: always
+        # Reload it from time to time, as the certificate may have been renewed
+        command: /bin/sh -c 'while :; do sleep 6h & wait \$\$!; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g "daemon off;"'
+        environment:
+            - WEB_DOMAIN=${DOMAIN}
+            - PHP_ADDRESS=${PHP_ADDRESS}
+        ports:
+            - "${NGINX_HTTP_PORT}:80"
+            - "${NGINX_HTTPS_PORT}:443"
+        volumes:
+            - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+            - ./docker/certbot/www:/var/www/certbot:ro
+            - ./docker/certbot/.files:/etc/letsencrypt:ro
+            - ./public:/var/www/social/public:ro
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
 EOF
 
-# If the user wants a PHP docker container
 if echo "${DOCKER}" | grep -Fq '"php"'; then
     cat <<EOF
         depends_on:
             - php
 EOF
 fi
-
-cat <<EOF
-        restart: always
-        tty: false
-        ports:
-            - "${NGINX_HTTP_PORT}:80"
-            - "${NGINX_HTTPS_PORT}:443"
-        volumes:
-            # Nginx
-            - ./docker/nginx/nginx.conf:/var/nginx/social.conf
-            - ./docker/nginx/domain.sh:/var/nginx/domain.sh
-            # Certbot
-            - ./docker/certbot/www:/var/www/certbot
-            - ./docker/certbot/.files:/etc/letsencrypt
-            # social
-            - ./public:/var/www/social/public
-        env_file:
-            - ./docker/bootstrap/bootstrap.env
-            - ./docker/db/db.env
-EOF
-
-# If the user wants a Certbot docker container
-if echo "${DOCKER}" | grep -Fq '"certbot"'; then
-    cat <<EOF
-        command: /bin/sh -c '/var/nginx/domain.sh;
-                             while :; do
-                                 sleep 6h & wait \$\${!};
-                                 nginx -s reload;
-                             done &
-                             nginx -g "daemon off;"'
-
-EOF
-else
-    cat <<EOF
-        command: 'nginx -g \"daemon off;\"'
-
-EOF
-fi
+echo

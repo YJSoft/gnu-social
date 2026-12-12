@@ -1,7 +1,5 @@
 #!/usr/bin/env sh
 
-root="$(git rev-parse --show-toplevel)"
-
 # get the list of changed files that didn't get only partially added
 staged_files="$(git status --porcelain | sed -rn "s/^[^ ][ ] (.*)/\1/p")"
 

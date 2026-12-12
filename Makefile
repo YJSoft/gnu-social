@@ -1,7 +1,8 @@
 
-DIR=$(strip $(notdir $(CURDIR))) # Seems a bit hack-ish, but `basename` works differently
+# docker-compose is the name of the old version
+COMPOSE = $(shell docker compose version > /dev/null 2>&1 && echo docker compose || echo docker-compose)
+TOOLING = cd docker/tooling && $(COMPOSE)
 
-translate-container-name = $$(if docker container inspect $(1) > /dev/null 2>&1; then echo $(1); else echo $(1) | sed 'y/_/-/' ; fi)
 args = `arg="$(filter-out $@,$(MAKECMDGOALS))" && echo $${arg:-${1}}`
 
 %:
@@ -11,45 +12,45 @@ args = `arg="$(filter-out $@,$(MAKECMDGOALS))" && echo $${arg:-${1}}`
 	@if ! docker info > /dev/null; then echo "Docker does not seem to be running"; exit 1; fi
 
 up: .PHONY
-	docker-compose up -d
+	$(COMPOSE) up -d
 
 down: .PHONY
-	docker-compose down
+	$(COMPOSE) down
 
 redis-shell:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_redis_1) sh -c 'redis-cli'
+	$(COMPOSE) exec redis sh -c 'redis-cli'
 
 php-shell: .PHONY
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) sh -c 'cd /var/www/social; sh'
+	$(COMPOSE) exec php sh -c 'cd /var/www/social; sh'
 
 psql-shell: .PHONY
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_db_1) sh -c "psql -U postgres social"
+	$(COMPOSE) exec db sh -c "psql -U postgres social"
 
 database-force-nuke:
-	docker stop $(call translate-container-name,$(strip $(DIR))_worker_1) \
-	&& docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) sh -c "cd /var/www/social; bin/console doctrine:database:drop --force && bin/console doctrine:database:create && bin/console doctrine:schema:update --dump-sql --force && bin/console app:populate_initial_values" \
-	&& docker-compose up -d
+	$(COMPOSE) stop worker streaming \
+	&& $(COMPOSE) exec php sh -c "cd /var/www/social; su-exec www-data php bin/console doctrine:database:drop --force && su-exec www-data php bin/console doctrine:database:create && social install" \
+	&& $(COMPOSE) up -d
 
 database-force-schema-update:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) sh -c "/var/www/social/bin/console doctrine:schema:update --dump-sql --force"
+	$(COMPOSE) exec php sh -c "/var/www/social/bin/console doctrine:schema:update --dump-sql --force"
 
 tooling-docker-up: .PHONY
-	@sh -c 'if [ ! docker container inspect $(call translate-container-name,tooling_php_1) > /dev/null 2>&1 ]; then cd docker/tooling && docker-compose up -d --build > /dev/null 2>&1; fi'
+	@$(TOOLING) up -d --build --wait php db redis
 
 tooling-docker-down: .PHONY
-	cd docker/tooling && docker-compose down
+	$(TOOLING) down
 
 test: tooling-docker-up
-	@docker exec $(call translate-container-name,tooling_php_1) /var/tooling/coverage.sh $(call args,'')
+	@$(TOOLING) exec php /var/tooling/coverage.sh $(call args,'')
 
 test-database-force-nuke: tooling-docker-up
-	docker exec -it $(call translate-container-name,tooling_php_1) sh -c 'cd /var/www/social; bin/console doctrine:database:drop --force'
+	$(TOOLING) exec php sh -c 'cd /var/www/social; bin/console doctrine:database:drop --force'
 
 tooling-php-shell: tooling-docker-up
-	docker exec -it $(call translate-container-name,tooling_php_1) sh
+	$(TOOLING) exec php sh
 
 test-accesibility: tooling-docker-up
-	cd docker/tooling && docker-compose run pa11y /accessibility.sh
+	$(TOOLING) run pa11y /accessibility.sh
 
 cs-fixer: tooling-docker-up
 	@bin/php-cs-fixer $${CS_FIXER_FILE}
@@ -67,21 +68,21 @@ remove-file:
 	sudo rm -rf file/*
 
 flush-redis-cache:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_redis_1) sh -c 'redis-cli flushall'
+	$(COMPOSE) exec redis sh -c 'redis-cli flushall'
 
 install-plugins:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) /var/www/social/bin/install_plugins.sh
+	$(COMPOSE) exec php /var/www/social/bin/install_plugins.sh
 
 update-dependencies:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) sh -c 'cd /var/www/social && composer update'
+	$(COMPOSE) exec php sh -c 'cd /var/www/social && composer update'
 
 update-autocode:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) sh -c 'cd /var/www/social && bin/update_autocode'
+	$(COMPOSE) exec php sh -c 'cd /var/www/social && bin/update_autocode'
 
 backup-actors:
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_db_1) \
+	$(COMPOSE) exec db \
 	sh -c 'su postgres -c "mkdir -p /tmp/backup"' && \
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) \
+	$(COMPOSE) exec php \
 	sh -c "cd /var/www/social && bin/console doctrine:query:sql \"\
 	copy actor to '/tmp/backup/actor.csv';\
 	copy local_user to '/tmp/backup/local_user.csv';\
@@ -97,12 +98,12 @@ backup-actors:
 	copy (SELECT 'ALTER SEQUENCE ' || c.relname || ' RESTART WITH ' || nextval(c.relname::regclass) || ';'\
 	FROM pg_class c WHERE c.relkind = 'S') to '/tmp/backup/sequences';\"" && \
 	mkdir -p /tmp/social-sql-backup && \
-	docker cp $(call translate-container-name,$(strip $(DIR))_db_1):/tmp/backup/. /tmp/social-sql-backup
+	$(COMPOSE) cp db:/tmp/backup/. /tmp/social-sql-backup
 
 restore-actors:
-	docker cp /tmp/social-sql-backup/. $(call translate-container-name,$(strip $(DIR))_db_1):/tmp/backup
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_db_1) sh -c 'chown postgres /tmp/backup' && \
-	docker exec -it $(call translate-container-name,$(strip $(DIR))_php_1) \
+	$(COMPOSE) cp /tmp/social-sql-backup/. db:/tmp/backup
+	$(COMPOSE) exec db sh -c 'chown postgres /tmp/backup' && \
+	$(COMPOSE) exec php \
 	sh -c "cd /var/www/social && bin/console doctrine:query:sql \"\
 	copy actor from '/tmp/backup/actor.csv';\
 	copy local_user from '/tmp/backup/local_user.csv';\

@@ -1,5 +1,5 @@
 #!/bin/sh
 
-. bin/translate_container_name.sh
+. bin/tooling_exec.sh
 
-docker exec "$(translate_container_name tooling_php_1)" /var/tooling/phpstan.sh "$@"
+tooling_exec /var/tooling/phpstan.sh "$@"
