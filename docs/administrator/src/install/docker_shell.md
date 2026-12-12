@@ -20,16 +20,15 @@ it is necessary that the executing user is in the docker group.
 
 ## Prerequisites
 
-In order to host your GNU social instance, you'll need a domain:
- - DNS domain
+In order to host your GNU social instance, you'll need:
+ - A domain
  - `docker`
- - `docker-compose` 
+ - `docker-compose`. With version 2, which is `docker compose`, install its
+   [standalone](https://docs.docker.com/compose/install/standalone/) form or create a
+   `docker-compose` that calls it, as the provided files use that name
 
-If you don't have a fixed public IP, for local hosting or development,
-or if you're behind a NAT, use a dynamic DNS solutions. Search for
-`GnuDIP host` or `dynamic dns`. To use GnuDIP, [clone](https://notabug.org/someonewithpc/gnudip.git), then inspect and run
-the `./install.sh` script. This allows you to have a domain that
-dynamically points to your IP address.
+If you don't have a fixed public IP or if you're behind a NAT, use a dynamic DNS service,
+so that your domain follows your IP address.
 
 If you want to install locally for development or experimenting purposes,
 you can use `localhost` as the `root domain` while configuring the installation.

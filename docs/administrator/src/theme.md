@@ -1,23 +1,62 @@
 # Themes
 
-As of right now, your ability change the theme is limited to CSS
-stylesheets and some image files; you can't change the HTML output,
-like adding or removing menu items, without the help of a plugin.
+There's a single theme, with light and dark variants that follow the system of each visitor. It's made of the stylesheets
+in `public/assets/default_theme`, and nearly everything in it derives from the variables in `root.css`.
 
-You can choose a theme using the $config['site']['theme'] element in
-the config.php file. See below for details.
+Each user can change the colours for themselves in *Settings › Colours*, with the Oomox plugin.
 
-You can add your own theme by making a sub-directory of the 'theme'
-subdirectory with the name of your theme. Each theme can have the
-following files:
+## Changing it for everyone
 
-display.css: a CSS2 file for "default" styling for all browsers.
-logo.png: a logo image for the site.
-default-avatar-profile.png: a 96x96 pixel image to use as the avatar for
-users who don't upload their own.
-default-avatar-stream.png: Ditto, but 48x48. For streams of notices.
-default-avatar-mini.png: Ditto ditto, but 24x24. For subscriptions
-listing on profile pages.
+Don't edit the files of the theme, since they'd conflict when upgrading. Create a plugin that adds a stylesheet after
+those instead. `plugins/MyTheme/MyTheme.php`:
 
-You may want to start by copying the files from the default theme to
-your own directory.
+```php
+<?php
+
+declare(strict_types = 1);
+
+namespace Plugin\MyTheme;
+
+use App\Core\Event;
+use App\Core\Modules\Plugin;
+use EventResult;
+
+class MyTheme extends Plugin
+{
+    public function onEndShowStyles(array &$styles, string $route): EventResult
+    {
+        $styles[] = 'plugins/MyTheme/theme.css';
+        return Event::next;
+    }
+}
+```
+
+And `public/plugins/MyTheme/theme.css`:
+
+```css
+@media (prefers-color-scheme: light) {
+    :root {
+        --accent: #1d5fa8;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --accent: #8cc2f5;
+    }
+}
+```
+
+Then run `php bin/console cache:clear`. The [Designer's handbook](../designer/) has the list of variables and how pages are
+laid out.
+
+Plugins can also replace a template, by handling the `OverrideTemplate` event, or add things to pages, see the
+[Developer's handbook](../developer/templates.html).
+
+## Images
+
+ - `public/assets/icons/logo.svg.twig` is the logo at the top of the page
+ - `public/favicon.ico` is the icon in browsers
+ - `public/assets/default-avatar.svg` is the avatar of who doesn't have one
+
+These can't be changed without editing the files, so keep a copy of yours.

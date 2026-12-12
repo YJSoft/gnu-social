@@ -27,8 +27,6 @@
 ###< phpunit/phpunit ###
 
 
-DOCUMENTATION/database/*
-!DOCUMENTATION/database/database.pdf
 
 docker/certbot/.files
 docker/certbot/www

@@ -30,8 +30,8 @@ DATABASE_URL="postgresql://social:password@127.0.0.1:5432/social?serverVersion=1
 MAILER_DSN=sendmail://default
 ```
 
-The remaining settings are in `social.yaml`. Don't edit it, put the ones you want to
-change in `social.local.yaml` instead or use the administration panel.
+The remaining settings are in `social.local.yaml` and in *Site settings*, in the menu of operators. See
+[Configuration](../configuration.md).
 
 If not using docker, the address of Redis has to be there **before going on**, or every command fails with
 `Connection refused`:

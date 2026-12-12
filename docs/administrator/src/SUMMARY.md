@@ -3,7 +3,7 @@
 - [Installation](./installation.md)
     - [Install with Docker with shell access](./install/docker_shell.md)
     - [Install without Docker with shell access](./install/no_docker_shell.md)
-- [Configure]()
+- [Configuration](./configuration.md)
     - [Queue](./queue.md)
     - [Streaming](./streaming.md)
     - [Theme](./theme.md)

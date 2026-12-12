@@ -1,5 +1,8 @@
-GNU social
-=====
+# Installing GNU social
 
-GNU social is a federated social network. For documentation, visit
-https://docs.gnusocial.rocks/ or view the files under docs/
+See the System Administrator's handbook:
+
+ - Online: https://yjsoft.github.io/gnu-social/administrator/installation.html
+ - In this repository: [docs/administrator/src/installation.md](docs/administrator/src/installation.md)
+
+There's a summary in [README.md](README.md), and in Korean in [README.ko.md](README.ko.md).

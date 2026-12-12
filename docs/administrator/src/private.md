@@ -1,30 +1,26 @@
-### Private
+# Private node
 
-A GNU social node can be configured as "private", which means it will not
-federate with other nodes in the network. It is not a recommended method
-of using GNU social and we cannot at the current state of development
-guarantee that there are no leaks (what a public network sees as features,
-private sites will likely see as bugs).
+With *Private site*, in *Site settings › Access and registration*, or in `social.local.yaml`:
 
-Private nodes are however an easy way to easily setup collaboration and
-image sharing within a workgroup or a smaller community where federation
-is not a desired feature. Also, it is possible to change this setting and
-instantly gain full federation features.
+```yaml
+parameters:
+  locals:
+    gnusocial:
+      site:
+        private: true
+```
 
-Access to file attachments can also be restricted to logged-in users only:
+ - Visitors have to log in to see anything, other than the pages about the node. Applications and other servers get an error
+ - Files can only be seen by those who have logged in as well, since the web server doesn't have access to them
+ - Notes can't be public: they're for this server only, or for the people they mention
 
-1. Add a directory outside the web root where your file uploads will be
-   stored. Use this command as an initial guideline to create it:
+So, it doesn't federate: people from other servers can't look for yours, subscribe to them nor see what they post.
 
-       mkdir /var/www/gnusocial-files
+It's a simple way of having a place to collaborate and to share things in a small group. However, GNU social is made for
+the opposite, so what's a feature in a public node may be a leak in a private one. Don't rely on it for anything that
+would be a problem if it was seen.
 
-2. Make the file uploads directory writeable by the web server. An
-   insecure way to do this is (to do it properly, read up on UNIX file
-   permissions and configure your webserver accordingly):
+It's independent from registration. To choose who can join, also set *Close registration* and create the accounts with
+[`bin/console app:user`](./configuration.md#users), or unset *New users can post right away* to approve them.
 
-       chmod a+x /var/www/gnusocial-files
-
-3. Tell GNU social to use this directory for file uploads. Add a line
-   like this to your config.php:
-
-       $config['attachments']['dir'] = '/var/www/gnusocial-files';
+If it's undone, new notes federate as usual. The ones that were posted before are still only for this server.
