@@ -130,7 +130,9 @@ class Poll extends NoteHandlerPlugin
             $form = Form::create($formOptions);
 
             $formView = $form->createView();
-            $ret      = self::noteActionHandle($request, $form, $note, 'pollresponse', /** TODO needs documentation */ function ($note, $data) {
+            // Store the chosen option, when this form is submitted. The first field is the option and the second
+            // the note ID, see $formOptions. Redirects if successful, so that reloading doesn't submit it again
+            $ret = self::noteActionHandle($request, $form, $note, 'pollresponse', function ($note, $data) {
                 $user = Common::ensureLoggedIn();
 
                 try {
@@ -143,7 +145,7 @@ class Poll extends NoteHandlerPlugin
                     return Event::next;
                 }
 
-                $selection = array_values($data)[1];
+                $selection = $data['Options' . $poll->getId()] ?? null;
                 if (!$poll->isValidSelection($selection)) {
                     throw new InvalidFormException();
                 }
