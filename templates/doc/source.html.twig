@@ -1,22 +1,41 @@
 {% extends 'doc/privacy.html.twig' %}
 
-{% block title %}Source{% endblock %}
+{% block title %}{% trans %}Source{% endtrans %}{% endblock %}
 
 {% block body %}
     {{ parent() }}
 {% endblock %}
 
 {% block markdown %}
+    {% if app.request.locale starts with 'ko' %}
+    {% apply markdown_to_html %}
+        ## 소스 코드
+
+        이 사이트는 자유 소프트웨어인 GNU social을 고쳐서 쓰고 있습니다. GNU social은 네트워크 서비스를 위한 자유 소프트웨어 라이선스인 GNU Affero General Public License 버전 3.0으로 배포됩니다.
+
+        이 사이트에서 실행 중인 소스 코드는 [https://github.com/YJSoft/gnu-social](https://github.com/YJSoft/gnu-social)의 `v3` 브랜치에서 받을 수 있습니다. 여기에는 원본 GNU social에서 바뀐 내용이 모두 들어 있습니다.
+
+        사이트가 사용하는 다른 라이브러리와 소프트웨어의 목록은 저장소의 `composer.json`과 `composer.lock` 파일에 있습니다.
+
+        ## 참고
+
+        - 이 사이트의 소스 코드: [https://github.com/YJSoft/gnu-social](https://github.com/YJSoft/gnu-social)
+        - GNU social 프로젝트: [https://gnu.io/social](https://gnu.io/social)
+    {% endapply %}
+    {% else %}
     {% apply markdown_to_html %}
         ## Source
 
-        This service uses a Free microblogging tool called GNU social. GNU social is available under the GNU Affero General Public License Version 3.0, a Free Software license for network services.
+        This site runs a modified version of GNU social, a Free microblogging tool available under the GNU Affero General Public License Version 3.0, a Free Software license for network services.
 
-        You can get a copy of the software by following links from the GNU social main site¹. The version of the software that runs on this site is unmodified from that version. The site also depends on certain libraries and other software; these are all bundled in the GNU social repository² and release archive files.
+        The source code this site runs is available at [https://github.com/YJSoft/gnu-social](https://github.com/YJSoft/gnu-social), in the `v3` branch. It includes every change made to the original GNU social.
+
+        The libraries and other software the site depends on are listed in the `composer.json` and `composer.lock` files of the repository.
 
         ## References
 
-        - GNU social main site, https://gnu.io
-        - GNU social repository, https://notabug.org/gnu/gnu-social
+        - Source code of this site: [https://github.com/YJSoft/gnu-social](https://github.com/YJSoft/gnu-social)
+        - GNU social project: [https://gnu.io/social](https://gnu.io/social)
     {% endapply %}
+    {% endif %}
 {% endblock %}
