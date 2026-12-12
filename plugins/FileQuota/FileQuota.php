@@ -72,12 +72,11 @@ class FileQuota extends Plugin
         if ($max_user_quota !== false) { // If not disabled
             $cache_key_user_total = "FileQuota-total-user-{$user_id}";
             $user_total           = Cache::get($cache_key_user_total, fn () => DB::dql($query, ['actor_id' => $user_id])[0]['total']);
-            Cache::set($cache_key_user_total, $user_total + $filesize);
-
             if ($user_total + $filesize > $max_user_quota) {
                 // TRANS: Message given if an upload would exceed user quota.
                 throw new ClientException(_m('A file this large would exceed your user quota of {quota} bytes.', ['quota' => $max_user_quota]));
             }
+            Cache::set($cache_key_user_total, $user_total + $filesize);
         }
 
         $query .= ' AND MONTH(at.modified) = MONTH(CURRENT_DATE())'
@@ -85,14 +84,13 @@ class FileQuota extends Plugin
 
         $monthly_quota = Common::config('attachments', 'monthly_quota');
         if ($monthly_quota !== false) { // If not disabled
-            $cache_key_user_monthly = "FileQuota-monthly-user-{$user_id}";
+            $cache_key_user_monthly = "FileQuota-monthly-user-{$user_id}-" . date('Y-m');
             $monthly_total          = Cache::get($cache_key_user_monthly, fn () => DB::dql($query, ['actor_id' => $user_id])[0]['total']);
-            Cache::set($cache_key_user_monthly, $monthly_total + $filesize);
-
             if ($monthly_total + $filesize > $monthly_quota) {
                 // TRANS: Message given if an upload would exceed user quota.
                 throw new ClientException(_m('A file this large would exceed your monthly quota of {quota} bytes.', ['quota' => $monthly_quota]));
             }
+            Cache::set($cache_key_user_monthly, $monthly_total + $filesize);
         }
 
         return Event::next;

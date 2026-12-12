@@ -125,7 +125,7 @@ parameters:
       big: 1200
       default_size: medium
       mimetype: 'image/webp'
-      extension: '.webp'
+      extension: 'webp'
 
     plugin_store_remote_media:
       store_original: false
