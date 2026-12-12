@@ -69,6 +69,26 @@ class CollectionTest extends GNUsocialTestCase
         static::assertContains('some_user', array_map(fn (Actor $a) => $a->getNickname(), $actors));
     }
 
+    public function testSearchByTagAndType()
+    {
+        self::$tagged ??= self::post('qtag #Great_Tag');
+        self::$author->addSelfTags(['qartist']);
+        DB::flush();
+        $actors = fn (string $query) => array_map(fn (Actor $a) => $a->getNickname(), Collection::query($query, 1, 'en')['actors']);
+        foreach (['people:#qartist', 'actor:#qartist', 'actor_tags:#qartist'] as $query) {
+            static::assertSame(['some_user'], $actors($query), $query);
+            static::assertSame([], self::search($query), $query);
+        }
+        static::assertSame(['qtag #Great_Tag'], self::search('note_actor_tags:#qartist qtag tag:#great_tag'));
+        static::assertSame([], self::search('note_actor_tags:#qother'));
+        static::assertSame(['qtag #Great_Tag'], self::search('note_tags:#great_tag'));
+        static::assertSame([], $actors('tag:#great_tag'));
+        static::assertContains('some_user', $actors('some_us actor-types:person'));
+        static::assertSame([], $actors('some_us actor-types:group'));
+        static::assertContains('some_user', $actors('some_us actor-local:true'));
+        static::assertSame([], $actors('some_us actor-local:false'));
+    }
+
     public function testPages()
     {
         $old = Common::config('feeds', 'entries_per_page');

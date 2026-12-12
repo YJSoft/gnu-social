@@ -235,7 +235,7 @@ class Collection extends Component
                         }
                         break;
                 }
-            } elseif (Formatting::startsWith($term, 'actor-')) {
+            } elseif (Formatting::startsWith($term[0], 'actor')) {
                 switch ($term[0]) {
                     case 'actor-types':
                     case 'actors-include':

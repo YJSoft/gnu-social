@@ -34,7 +34,6 @@ use App\Entity\Note;
 use App\Util\Common;
 use App\Util\Exception\ClientException;
 use App\Util\Formatting;
-use App\Util\Functional as GSF;
 use App\Util\HTML;
 use Component\Circle\Entity\ActorTag;
 use Component\Language\Entity\Language;
@@ -219,26 +218,17 @@ class Tag extends Component
         if (str_starts_with($search_term, '#')) {
             $search_term           = self::sanitize($search_term);
             $canonical_search_term = self::canonicalTag($search_term, $locale);
-            $temp_note_expr        = $eb->eq('note_tag.canonical', $canonical_search_term);
-            $temp_actor_expr       = $eb->eq('actor_tag.canonical', $canonical_search_term);
-            if (Formatting::startsWith($term, ['note:', 'tag:', 'people:'])) {
-                $note_expr = $temp_note_expr;
-            } elseif (Formatting::startsWith($term, ['people:', 'actor:'])) {
-                $actor_expr = $temp_actor_expr;
-            } elseif (Formatting::startsWith($term, GSF::cartesianProduct([['people', 'actor'], ['circle', 'list'], [':']], separator: ['-', '_']))) {
-                $null_tagger_expr = $eb->isNull('actor_circle.tagger');
-                $tagger_expr      = \is_null($actor_expr) ? $null_tagger_expr : $eb->orX($null_tagger_expr, $eb->eq('actor_circle.tagger', $actor->getId()));
-                $tags             = array_unique([$search_term, $canonical_search_term]);
-                $tag_expr         = \count($tags) === 1 ? $eb->eq('actor_circle.tag', $tags[0]) : $eb->in('actor_circle.tag', $tags);
-                $search_expr      = $eb->andX(
-                    $tagger_expr,
-                    $tag_expr,
-                );
-                $note_expr  = $search_expr;
-                $actor_expr = $search_expr;
+            $tags                  = array_values(array_unique([$search_term, $canonical_search_term]));
+            // Only the ones that people gave to themselves, as what others say about them may be in a private circle
+            if (Formatting::startsWith($term, ['people:', 'person:', 'actor:', 'actor_tags:'])) {
+                $actor_expr = $eb->in('actor_tag.tag', $tags);
+            } elseif (Formatting::startsWith($term, 'note_actor_tags:')) {
+                $note_expr = $eb->in('note_actor_tag.tag', $tags);
+            } elseif (Formatting::startsWith($term, ['note:', 'tag:', 'note_tags:'])) {
+                $note_expr = $eb->eq('note_tag.canonical', $canonical_search_term);
             } else {
-                $note_expr  = $temp_note_expr;
-                $actor_expr = $temp_actor_expr;
+                $note_expr  = $eb->eq('note_tag.canonical', $canonical_search_term);
+                $actor_expr = $eb->in('actor_tag.tag', $tags);
                 return Event::next;
             }
             return Event::stop;
@@ -251,8 +241,11 @@ class Tag extends Component
         if (!\in_array('note_tag', $note_qb->getAllAliases())) {
             $note_qb->leftJoin(NoteTag::class, 'note_tag', Expr\Join::WITH, 'note_tag.note_id = note.id');
         }
+        if (!\in_array('note_actor_tag', $note_qb->getAllAliases())) {
+            $note_qb->leftJoin(ActorTag::class, 'note_actor_tag', Expr\Join::WITH, 'note_actor_tag.tagged = note.actor_id AND note_actor_tag.tagger = note.actor_id');
+        }
         if (!\in_array('actor_tag', $actor_qb->getAllAliases())) {
-            $actor_qb->leftJoin(ActorTag::class, 'actor_tag', Expr\Join::WITH, 'actor_tag.tagger = actor.id');
+            $actor_qb->leftJoin(ActorTag::class, 'actor_tag', Expr\Join::WITH, 'actor_tag.tagged = actor.id AND actor_tag.tagger = actor.id');
         }
         return Event::next;
     }
