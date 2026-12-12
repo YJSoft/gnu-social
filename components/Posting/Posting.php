@@ -310,7 +310,8 @@ class Posting extends Component
             }
         }
 
-        foreach ($actor->getSubscribers() as $subscriber) {
+        // What's only for some people isn't for the subscribers, and even less for the servers they're in
+        foreach (\in_array($scope, [VisibilityScope::EVERYWHERE, VisibilityScope::LOCAL]) ? $actor->getSubscribers() : [] as $subscriber) {
             $target_id = $subscriber->getId();
             DB::persist(Attention::create(['object_type' => Activity::schemaName(), 'object_id' => $activity->getId(), 'target_id' => $target_id]));
             $effective_attentions[$target_id] = $subscriber;
