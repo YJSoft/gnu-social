@@ -8,7 +8,7 @@ After installing the package, run as root:
 It creates the database in the PostgreSQL of this machine, unless given another one with `--database-url`, writes the
 configuration and starts the services. See `gnu-social-setup --help` for the rest of the options.
 
-| | |
+| Path | Contents |
 | --- | --- |
 | `/etc/gnu-social/env` | The database, the mail server and the secret that protects the sessions |
 | `/etc/gnu-social/social.local.yaml` | The settings. Most can be changed in the site |

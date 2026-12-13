@@ -66,7 +66,7 @@ Arch Linux에서는 `/etc/nginx/nginx.conf`의 `http { }` 안에 `include /etc/g
 
 ## 파일의 위치
 
-| | |
+| 경로 | 내용 |
 | --- | --- |
 | `/etc/gnu-social/env` | 다른 문서에서 `.env.local`이라고 부르는 것 |
 | `/etc/gnu-social/social.local.yaml` | [설정](../configuration.md). 대부분 사이트에서 바꿀 수 있습니다 |

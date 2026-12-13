@@ -54,7 +54,7 @@
 
 ## 의존성
 
-| | |
+| 항목 | 요구 사항 |
 | --- | --- |
 | PHP | 8.2 이상과 FPM, 모듈 `ctype`, `curl`, `dom`, `ffi`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium`, `xml` |
 | 이미지 | libvips 8.7 이상. FFI로 직접 쓰므로 PHP `vips` 모듈은 필요 없습니다 |
@@ -83,7 +83,7 @@ php bin/console app:install --operator=administrator --email=admin@example.net
 다른 서버가 도메인으로 사용자를 식별하므로 도메인은 나중에 바꿀 수 없습니다. 단계별 설명은 아래 문서에 있습니다(영어).
 [yjsoft.github.io/gnu-social/ko](https://yjsoft.github.io/gnu-social/ko/)에서도 볼 수 있습니다.
 
-| | |
+| 문서 | 내용 |
 | --- | --- |
 | [Docker 없이 설치](docs/ko/administrator/src/install/no_docker_shell.md) | 패키지, PHP-FPM, 데이터베이스, 설정 |
 | [패키지로 설치](docs/ko/administrator/src/install/packages.md) | Debian(apt 저장소)과 Arch Linux |

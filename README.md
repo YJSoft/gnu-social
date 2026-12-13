@@ -57,7 +57,7 @@ do now. All of it is in the [list of changes](https://github.com/YJSoft/gnu-soci
 
 ## Requirements
 
-| | |
+| Component | Requirement |
 | --- | --- |
 | PHP | 8.2 or later, with FPM and `ctype`, `curl`, `dom`, `ffi`, `fileinfo`, `iconv`, `intl`, `mbstring`, `openssl`, `pdo_pgsql`, `simplexml`, `sodium` and `xml` |
 | Images | libvips 8.7 or later. It's used through FFI, so there's no need for the `vips` module of PHP |
@@ -86,7 +86,7 @@ php bin/console app:install --operator=administrator --email=admin@example.net
 The domain can't be changed later, since other servers identify people by it. These explain each step, and are also in
 [yjsoft.github.io/gnu-social](https://yjsoft.github.io/gnu-social/):
 
-| | |
+| Document | Contents |
 | --- | --- |
 | [Installation without Docker](docs/administrator/src/install/no_docker_shell.md) | Packages, PHP-FPM, database and configuration |
 | [Installation with packages](docs/administrator/src/install/packages.md) | In Debian, with its repository for apt, and in Arch Linux |

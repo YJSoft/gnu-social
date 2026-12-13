@@ -68,7 +68,7 @@ for Apache in `/usr/share/doc/gnu-social/README.md`.
 
 ## Where things are
 
-| | |
+| Path | Contents |
 | --- | --- |
 | `/etc/gnu-social/env` | What the rest of the documentation calls `.env.local` |
 | `/etc/gnu-social/social.local.yaml` | [Settings](../configuration.md). Most can be changed in the site |
