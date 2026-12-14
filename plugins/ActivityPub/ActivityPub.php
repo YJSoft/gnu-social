@@ -216,8 +216,14 @@ class ActivityPub extends Plugin
             self::acceptFollow($type, $ap_actor, $ap_act->getActivity());
         }
 
-        if (($att_targets = $ap_act->getAttentionTargets()) !== []) {
-            if (Event::handle('ActivityPubNewNotification', [$actor, ($act = $ap_act->getActivity()), $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
+        $act         = $ap_act->getActivity();
+        $att_targets = $ap_act->getAttentionTargets();
+        if ($act->getObjectType() === 'note' && ($followers_only = Model\Note::takeFollowersOnlyTargets($act->getObjectId())) !== []) {
+            // Following someone gives an attention to their followers-only notes, so they can be seen, not a notification of each
+            $att_targets = array_values(array_filter($att_targets, fn (Actor $target) => !\in_array($target->getId(), $followers_only, true)));
+        }
+        if ($att_targets !== []) {
+            if (Event::handle('ActivityPubNewNotification', [$actor, $act, $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{actor_id}' => $actor->getId()])]) === Event::next) {
                 Event::handle('NewNotification', [$actor, $act, $att_targets, _m('{actor_id} triggered a notification via ActivityPub.', ['{nickname}' => $actor->getId()])]);
             }
         }

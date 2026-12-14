@@ -105,6 +105,30 @@ class Note extends Model
     private const MAX_ANCESTORS = 20;
 
     /**
+     * For each note fromJson stored, the local actors that only got an attention because they
+     * follow the author (the note was addressed to the author's followers collection), and
+     * weren't addressed or mentioned themselves. They need the attention, to see followers-only
+     * notes, but it isn't something to notify them about, as it would for every post of whoever
+     * they follow
+     *
+     * @var array<int, int[]> note id => actor ids
+     */
+    private static array $followers_only_targets = [];
+
+    /**
+     * The ids of the actors who shouldn't be notified of $note_id, given the attention they have
+     * is only for following its author. Forgotten once asked
+     *
+     * @return int[]
+     */
+    public static function takeFollowersOnlyTargets(int $note_id): array
+    {
+        $ids = self::$followers_only_targets[$note_id] ?? [];
+        unset(self::$followers_only_targets[$note_id]);
+        return $ids;
+    }
+
+    /**
      * The URIs in a property that can have one, many, or objects with it
      *
      * @return string[]
@@ -344,17 +368,28 @@ class Note extends Model
         $explorer = new Explorer();
 
         // Who the given target refers to
-        $get_targets = function (string $target) use ($explorer): array {
+        // Those that are in only for being in a followers collection, and those that were named
+        $via_followers = [];
+        $addressed     = [];
+        $get_targets   = function (string $target) use ($explorer, &$via_followers, &$addressed): array {
             if (\in_array($target, ActivityPub::PUBLIC_TO)) {
                 return [];
             }
             try {
                 if (preg_match('#^(.+)/(?:followers|subscribers)/?$#', $target, $matches) === 1) {
                     // We only care about the ones here, which we know better than anyone, so don't go through the whole list
-                    $followed = Explorer::getOneFromUri($matches[1], try_online: false);
-                    return array_filter($followed->getSubscribers(), fn (GSActor $subscriber) => $subscriber->getIsLocal() && $subscriber->getId() !== $followed->getId());
+                    $followed    = Explorer::getOneFromUri($matches[1], try_online: false);
+                    $subscribers = array_filter($followed->getSubscribers(), fn (GSActor $subscriber) => $subscriber->getIsLocal() && $subscriber->getId() !== $followed->getId());
+                    foreach ($subscribers as $s) {
+                        $via_followers[$s->getId()] = $s->getId();
+                    }
+                    return $subscribers;
                 }
-                return $explorer->lookup($target);
+                $actors = $explorer->lookup($target);
+                foreach ($actors as $a) {
+                    $addressed[$a->getId()] = $a->getId();
+                }
+                return $actors;
             } catch (Exception $e) {
                 Log::debug("ActivityPub->Model->Note->fromJson: Couldn't find who {$target} is", [$e]);
                 return [];
@@ -450,6 +485,7 @@ class Note extends Model
                         $actor_targets  = $explorer->lookup($resource);
                         foreach ($actor_targets as $a) {
                             $attention_targets[$a->getId()] = $a;
+                            $addressed[$a->getId()]         = $a->getId();
                         }
                     } catch (Exception $e) {
                         Log::debug('ActivityPub->Model->Note->fromJson->Mention->Explorer', [$e]);
@@ -477,6 +513,9 @@ class Note extends Model
 
         foreach ($attention_targets as $target) {
             DB::persist(Attention::create(['object_type' => GSNote::schemaName(), 'object_id' => $obj->getId(), 'target_id' => $target->getId()]));
+        }
+        if (($followers_only = array_values(array_diff_key($via_followers, $addressed))) !== []) {
+            self::$followers_only_targets[$obj->getId()] = $followers_only;
         }
 
         if ($processed_attachments !== []) {
