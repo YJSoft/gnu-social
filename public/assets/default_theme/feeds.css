@@ -680,6 +680,96 @@ section.pinned {
     white-space: nowrap;
 }
 
+/* Notifications: what happened, then the note it's about */
+.notification {
+    padding-top: var(--space-3);
+}
+
+.notification-header {
+    align-items: start;
+    display: grid;
+    gap: 0 var(--space-3);
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    padding: 0 var(--space-4);
+}
+
+.notification-icon {
+    background: var(--muted);
+    height: 1.25rem;
+    justify-self: end;
+    margin-top: 0.15rem;
+    mask: var(--notification-icon, url(icons/reply.svg)) center / contain no-repeat;
+    width: 1.25rem;
+}
+
+.notification-repeat .notification-icon {
+    --notification-icon: url(icons/repeat.svg);
+    background: var(--accent);
+}
+
+.notification-favourite .notification-icon {
+    --notification-icon: url(icons/heart-filled.svg);
+    background: var(--accent);
+}
+
+.notification-summary {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.notification-avatars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.notification-avatars .avatar {
+    border-radius: var(--radius-sm);
+    display: block;
+    height: 28px;
+    width: 28px;
+}
+
+.notification-text {
+    overflow-wrap: anywhere;
+}
+
+.notification-text a {
+    color: inherit;
+    font-weight: 600;
+}
+
+.notification-text time {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    margin-left: var(--space-1);
+    white-space: nowrap;
+}
+
+/* One's own note, shown only as what the notification is about */
+.notification-note-boxed {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: var(--space-2) var(--space-4) var(--space-3) calc(var(--space-4) + 2.5rem + var(--space-3));
+    overflow: hidden;
+}
+
+.notification-note-boxed > .note {
+    color: var(--muted);
+}
+
+/* The header already says who did it */
+.notification-note-boxed .note-complementary-info {
+    display: none;
+}
+
+@media (max-width: 36rem) {
+    .notification-note-boxed {
+        margin-left: var(--space-4);
+    }
+}
+
 /* What a note quotes */
 .note-quote {
     border: 1px solid var(--border);

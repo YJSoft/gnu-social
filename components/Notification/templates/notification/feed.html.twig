@@ -1,4 +1,5 @@
 {% extends 'collection/notes.html.twig' %}
+{% import '/cards/macros/note/factory.html.twig' as NoteFactory %}
 
 {% block before_notes %}
     {% if new_subscriptions is not empty %}
@@ -22,5 +23,64 @@
         </section>
     {% endif %}
 {% endblock before_notes %}
+
+{% block feed %}
+    {% if notification_groups is not empty %}
+        <section class="feed h-feed hfeed notes notifications" role="feed" aria-busy="false" aria-label="{% trans %}Feed content{% endtrans %}">
+            {% for group in notification_groups %}
+                {% set first = group.actors | first %}
+                {% set others = (group.actors | length) - 1 %}
+                {% set name %}<a href="{{ first.getUrl() }}">{{ format_text((first.getFullname() ?? first.getNickname()) | e, first) }}</a>{% endset %}
+                {% if group.kind == 'repeat' %}
+                    {% if others > 0 %}
+                        {% set text = group.mine ? trans('{name} and {count} others repeated your note', {'name': name, 'count': others}) : trans('{name} and {count} others repeated a note that mentions you', {'name': name, 'count': others}) %}
+                    {% else %}
+                        {% set text = group.mine ? trans('{name} repeated your note', {'name': name}) : trans('{name} repeated a note that mentions you', {'name': name}) %}
+                    {% endif %}
+                {% elseif group.kind == 'favourite' %}
+                    {% if others > 0 %}
+                        {% set text = group.mine ? trans('{name} and {count} others favourited your note', {'name': name, 'count': others}) : trans('{name} and {count} others favourited a note that mentions you', {'name': name, 'count': others}) %}
+                    {% else %}
+                        {% set text = group.mine ? trans('{name} favourited your note', {'name': name}) : trans('{name} favourited a note that mentions you', {'name': name}) %}
+                    {% endif %}
+                {% elseif group.kind == 'quote' %}
+                    {% set text = trans('{name} quoted your note', {'name': name}) %}
+                {% elseif group.kind == 'reply' %}
+                    {% set text = trans('{name} replied to your note', {'name': name}) %}
+                {% else %}
+                    {% set text = trans('{name} mentioned you', {'name': name}) %}
+                {% endif %}
+                {# What was done to a note is about it, shown in a box below; what was written is the note itself #}
+                {% set about = group.kind in ['repeat', 'favourite'] %}
+                <article class="notification notification-{{ group.kind }}" id="{{ group.id }}">
+                    <header class="notification-header">
+                        <span class="notification-icon" aria-hidden="true"></span>
+                        <div class="notification-summary">
+                            {% if about %}
+                                <div class="notification-avatars">
+                                    {% for actor in group.actors | slice(0, 8) %}
+                                        <a href="{{ actor.getUrl() }}" title="{{ actor.getFullname() ?? actor.getNickname() }}">
+                                            <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="{{ actor.getFullname() ?? actor.getNickname() }}" width="28" height="28">
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <p class="notification-text">
+                                {{ text | raw }}
+                                <time datetime="{{ group.created | date('c') }}" title="{{ group.created | date('Y-m-d H:i') }}">{{ group.created | ago }}</time>
+                            </p>
+                        </div>
+                    </header>
+                    <div class="notification-note{% if about %} notification-note-boxed{% endif %}">
+                        {{ NoteFactory.constructor({'type': 'vanilla_full', 'note': group.note}) }}
+                    </div>
+                </article>
+                <hr class="hr-replies-end" role="separator">
+            {% endfor %}
+        </section>
+    {% else %}
+        {{ block('no_notes') }}
+    {% endif %}
+{% endblock feed %}
 
 {% block no_notes %}{% if new_subscriptions is empty %}{{ parent() }}{% endif %}{% endblock no_notes %}

@@ -16,8 +16,10 @@
     const isConversation = path.startsWith('/conversation/');
     const isNotifications = path === '/feed/notifications';
 
-    // A reply can be there both on its own and below what it replies to
-    const ids = root => [...new Set([...root.querySelectorAll('article.note[id^="note-anchor-"]')].map(note => note.id))];
+    // A reply can be there both on its own and below what it replies to. Notifications are each about a note, which can
+    // be in more than one of them, so they're what is counted there
+    const UNIT = isNotifications ? 'article.notification[id^="notification-"]' : 'article.note[id^="note-anchor-"]';
+    const ids = root => [...new Set([...root.querySelectorAll(UNIT)].map(note => note.id))];
     const withId = (root, id) => [...root.querySelectorAll(`[id="${CSS.escape(id)}"]`)];
     const currentFeed = () => document.querySelector(FEED);
 
@@ -197,7 +199,8 @@
         const root = document.documentElement;
         root.style.overflowAnchor = 'none';
         change();
-        const same = places.find(([note]) => note.isConnected);
+        // Or its newer version, if it was replaced
+        const same = places.map(([note, place]) => [note.isConnected ? note : note.id && document.getElementById(note.id), place]).find(([note]) => note);
         if (same) {
             scrollBy({top: same[0].getBoundingClientRect().top - same[1], behavior: 'instant'});
         }
@@ -209,7 +212,8 @@
     const addNow = (feed, known) => keepingPosition(() => {
         const old = currentFeed();
         const isFollowed = ids(feed).some(id => known.has(id));
-        if (old.matches('.feed-empty') || feed.matches('.feed-empty') || !isFollowed) {
+        // When someone else does the same, a notification takes in the one before and moves up, so they're all redone
+        if (isNotifications || old.matches('.feed-empty') || feed.matches('.feed-empty') || !isFollowed) {
             old.replaceWith(feed);
         } else {
             merge(old, feed, false);
@@ -330,7 +334,7 @@
     const on = {
         note: note => isRelevant(note) && schedule(),
         edit: note => isLive && document.getElementById(`note-anchor-${note.id}`) && schedule(),
-        delete: note => remove(note.id),
+        delete: note => isNotifications ? document.getElementById(`note-anchor-${note.id}`) && schedule() : remove(note.id),
         notification: ({unseen}) => {
             setUnseen(unseen);
             if (isNotifications) {

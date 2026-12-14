@@ -37,6 +37,7 @@
 
         {% block before_notes %}{% endblock before_notes %}
 
+        {% block feed %}
         {% if notes is not empty %}
             {# Backwards compatibility with hAtom 0.1 #}
             <section class="feed h-feed hfeed notes" role="feed" aria-busy="false" aria-label="{% trans %}Feed content{% endtrans %}">
@@ -58,6 +59,7 @@
             </section>
             {% endblock no_notes %}
         {% endif %}
+        {% endblock feed %}
 
         {% block pagination %}{% include 'collection/pagination.html.twig' %}{% endblock pagination %}
     {% endif %}
