@@ -27,6 +27,10 @@ framework:
     php_errors:
         log: true
 
+    # Browsers are told to get a stylesheet or script again when it changes, instead of guessing for how long it hasn't
+    assets:
+        version_strategy: 'App\Util\FilemtimeVersionStrategy'
+
 when@test:
     framework:
         test: true
