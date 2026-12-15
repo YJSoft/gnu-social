@@ -36,17 +36,18 @@ namespace Component\Notification\Controller;
 
 use App\Core\DB;
 use App\Core\Event;
+use function App\Core\I18n\_m;
 use App\Entity\Activity;
 use App\Entity\Actor;
 use App\Entity\Note;
-use function App\Core\I18n\_m;
 use App\Util\Common;
 use Component\Collection\Collection as CollectionComponent;
+use Component\Collection\Util\Controller\FeedController;
 use Component\Notification\Entity\Notification;
+use DateTimeInterface;
 use Plugin\ActivityPub\Entity\ActivitypubQuote;
 use Plugin\Favourite\Entity\NoteFavourite;
 use Plugin\RepeatNote\Entity\NoteRepeat;
-use Component\Collection\Util\Controller\FeedController;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -85,9 +86,9 @@ class Feed extends FeedController
             ['limit' => 10],
         );
         return [
-            '_template'         => 'notification/feed.html.twig',
-            'page_title'        => _m('Notifications'),
-            'should_format'     => true,
+            '_template'           => 'notification/feed.html.twig',
+            'page_title'          => _m('Notifications'),
+            'should_format'       => true,
             'notes'               => [],
             'notification_groups' => $groups,
             'new_subscriptions'   => $new_subscriptions,
@@ -99,7 +100,7 @@ class Feed extends FeedController
      * those of the same kind about the same note together, by everyone who did it, as in "A and
      * 5 others repeated your note"
      *
-     * @return array<int, array{id: string, kind: string, note: Note, actors: Actor[], created: \DateTimeInterface, mine: bool}>
+     * @return array<int, array{id: string, kind: string, note: Note, actors: Actor[], created: DateTimeInterface, mine: bool}>
      */
     private function notificationGroups(Actor $me, Request $request): array
     {
@@ -143,11 +144,13 @@ class Feed extends FeedController
             $note = $notes[$note_id];
             $kind = $activity->getVerb();
             if ($kind === 'create') {
-                $kind = match (true) {
-                    class_exists(ActivitypubQuote::class) && ActivitypubQuote::getByNoteId($note_id)?->getQuoted()?->getActorId() === $me->getId() => 'quote',
-                    $note->getReplyToNote()?->getActorId() === $me->getId()                                                                       => 'reply',
-                    default                                                                                                                         => 'mention',
-                };
+                if (class_exists(ActivitypubQuote::class) && ActivitypubQuote::getByNoteId($note_id)?->getQuoted()?->getActorId() === $me->getId()) {
+                    $kind = 'quote';
+                } elseif ($note->getReplyToNote()?->getActorId() === $me->getId()) {
+                    $kind = 'reply';
+                } else {
+                    $kind = 'mention';
+                }
                 // Each of these is a note of its own
                 $key = "{$kind}-{$activity->getId()}";
             } else {
