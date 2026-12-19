@@ -53,7 +53,7 @@ class Reports extends Controller
     public function reportNote(Request $request, int $note_id): array
     {
         $note = Note::getById($note_id);
-        if (\is_null($note) || !$note->isVisibleTo(Common::actor())) {
+        if (!$note->isVisibleTo(Common::actor())) {
             throw new NotFoundException(_m('No such note.'));
         }
         return $this->reportForm($request, $note->getActor(), $note);
