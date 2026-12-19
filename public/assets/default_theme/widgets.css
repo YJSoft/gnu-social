@@ -832,6 +832,176 @@ span.container-block {
     color: var(--danger);
 }
 
+/* Moderation: accounts, what's known about each one, and what was done */
+.moderation {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.moderation h2 {
+    font-size: var(--text-md, 1rem);
+    margin-top: var(--space-2);
+}
+
+.moderation-nav {
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: var(--space-4);
+}
+
+.moderation-nav a {
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: var(--space-2) 0;
+}
+
+.moderation-nav a[aria-current="page"] {
+    border-color: var(--accent);
+    color: var(--foreground);
+    font-weight: 600;
+}
+
+.moderation-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.moderation-filter input[type="search"] {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.moderation-accounts > li {
+    align-items: center;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    justify-content: space-between;
+    padding: var(--space-3) 0;
+}
+
+.moderation-accounts a,
+.moderation-account {
+    align-items: center;
+    color: inherit;
+    display: flex;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.moderation-accounts .avatar,
+.moderation-account .avatar {
+    border-radius: var(--radius-sm);
+    flex: none;
+}
+
+.moderation-names {
+    display: grid;
+    line-height: 1.3;
+    min-width: 0;
+}
+
+.moderation-names > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moderation-names small,
+.moderation-meta,
+.moderation-log small,
+.moderation-log time,
+.moderation-notes time {
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.moderation-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+
+.moderation-badge {
+    border: 1px solid currentColor;
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+}
+
+.moderation-badge-silenced {
+    color: var(--muted);
+}
+
+.moderation-badge-suspended,
+.moderation-badge-deleted {
+    color: var(--danger);
+}
+
+.moderation-facts {
+    display: grid;
+    gap: var(--space-1) var(--space-4);
+    grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.moderation-facts dt {
+    color: var(--muted);
+}
+
+.moderation-note {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.moderation-table {
+    border-collapse: collapse;
+    display: block;
+    font-size: var(--text-sm);
+    overflow-x: auto;
+    width: 100%;
+}
+
+.moderation-table th,
+.moderation-table td {
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+}
+
+.moderation-table th {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.moderation-notes > li,
+.moderation-log > li {
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+    padding: var(--space-2) 0;
+}
+
+.moderation-log > li > span {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.moderation-pages {
+    display: flex;
+    gap: var(--space-4);
+    justify-content: space-between;
+}
+
 .admin-links a {
     color: inherit;
     display: grid;

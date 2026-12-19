@@ -1,0 +1,44 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Reports{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Reports{% endtrans %}</h1></header>
+    <section class="page-section moderation">
+        {% include 'moderation/_nav.html.twig' with {'current': 'reports'} %}
+        <nav class="moderation-tabs">
+            <a href="?status=open"{% if status == 'open' %} aria-current="page"{% endif %}>{% set count = open %}{% trans %}Open (%count%){% endtrans %}</a>
+            <a href="?status=resolved"{% if status == 'resolved' %} aria-current="page"{% endif %}>{% trans %}Resolved{% endtrans %}</a>
+        </nav>
+        {% if reports is not empty %}
+            <ul class="moderation-accounts">
+                {% for report in reports %}
+                    {% set target = report.getTarget() %}
+                    {% set reporter = report.getReporter() %}
+                    <li>
+                        <a href="{{ path('moderation_report', {'report_id': report.getId()}) }}">
+                            {% if target is not null %}<img src="{{ target.getAvatarUrl() }}" class="avatar" alt="" width="40" height="40" loading="lazy">{% endif %}
+                            <span class="moderation-names">
+                                <strong>#{{ report.getId() }} {{ target is not null ? mention(target) : '-' }}</strong>
+                                <small>{{ report.getComment() ?? '' }}</small>
+                            </span>
+                        </a>
+                        <span class="moderation-meta">
+                            {% set count = report.getNoteIdList() | length %}
+                            {% if count > 0 %}<span>{% trans %}%count% notes{% endtrans %}</span>{% endif %}
+                            <span>{% if report.getIsLocal() %}{% set nickname = reporter is not null ? reporter.getNickname() : '-' %}{% trans %}by %nickname%{% endtrans %}{% else %}{% set host = reporter is not null ? reporter.getUri() | split('/')[2] ?? '' : '' %}{% trans %}from %host%{% endtrans %}{% endif %}</span>
+                            {% if report.getForwarded() %}<span class="moderation-badge">{% trans %}Forwarded{% endtrans %}</span>{% endif %}
+                            <time datetime="{{ report.getCreated() | date('c') }}">{{ report.getCreated() | date('Y-m-d H:i') }}</time>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="relays-empty">{% trans %}No reports here.{% endtrans %}</p>
+        {% endif %}
+        <nav class="moderation-pages">
+            {% if page > 1 %}<a href="?{{ {'status': status, 'page': page - 1} | url_encode }}">{% trans %}Previous{% endtrans %}</a>{% endif %}
+            {% if has_more %}<a href="?{{ {'status': status, 'page': page + 1} | url_encode }}">{% trans %}Next{% endtrans %}</a>{% endif %}
+        </nav>
+    </section>
+{% endblock body %}

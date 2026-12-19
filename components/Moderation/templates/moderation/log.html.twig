@@ -1,0 +1,15 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Moderation log{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Moderation log{% endtrans %}</h1></header>
+    <section class="page-section moderation">
+        {% include 'moderation/_nav.html.twig' with {'current': 'log'} %}
+        {% include 'moderation/_log.html.twig' with {'entries': entries, 'actors': log_actors, 'show_target': true} %}
+        <nav class="moderation-pages">
+            {% if page > 1 %}<a href="?page={{ page - 1 }}">{% trans %}Previous{% endtrans %}</a>{% endif %}
+            {% if has_more %}<a href="?page={{ page + 1 }}">{% trans %}Next{% endtrans %}</a>{% endif %}
+        </nav>
+    </section>
+{% endblock body %}

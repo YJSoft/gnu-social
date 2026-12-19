@@ -31,6 +31,7 @@ use App\Util\Exception\ClientException;
 use App\Util\Exception\ServerException;
 use App\Util\HTML\Heading;
 use Component\Collection\Util\Controller\FeedController;
+use Component\Moderation\Moderation;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -84,6 +85,7 @@ class PersonFeed extends FeedController
      */
     public function personView(Request $request, Actor $person): array
     {
+        Moderation::ensureProfileShown($person, $request);
         return [
             '_template'        => 'actor/view.html.twig',
             'actor'            => $person,

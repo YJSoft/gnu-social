@@ -1,0 +1,27 @@
+{% set actions = {
+    'silence': 'Silenced',
+    'unsilence': 'Unsilenced',
+    'suspend': 'Suspended',
+    'unsuspend': 'Unsuspended',
+    'delete': 'Deleted',
+    'note': 'Note for moderators'
+} %}
+{% if entries is not empty %}
+    <ul class="moderation-log">
+        {% for entry in entries %}
+            {% set moderator = actors[entry.getModeratorId() ?? 0] ?? null %}
+            {% set target = actors[entry.getTargetId()] ?? null %}
+            <li>
+                <time datetime="{{ entry.getCreated() | date('c') }}">{{ entry.getCreated() | date('Y-m-d H:i') }}</time>
+                <span>
+                    <strong>{{ (actions[entry.getAction()] ?? entry.getAction()) | trans }}</strong>
+                    {% if show_target and target is not null %}<a href="{{ path('moderation_account', {'actor_id': target.getUuid() ?? target.getId()}) }}">{{ mention(target) }}</a>{% endif %}
+                    <small>{% if moderator is not null %}{% set nickname = moderator.getNickname() %}{% trans %}by %nickname%{% endtrans %}{% else %}{% trans %}from the command line{% endtrans %}{% endif %}</small>
+                </span>
+                {% if entry.getReason() is not empty %}<p class="moderation-note">{{ entry.getReason() }}</p>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="relays-empty">{% trans %}Nothing yet.{% endtrans %}</p>
+{% endif %}

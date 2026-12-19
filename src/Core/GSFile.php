@@ -185,6 +185,10 @@ class GSFile
                     'Content-Type'        => $mimetype,
                     'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $output_filename, $ascii_filename),
                     'Cache-Control'       => 'public',
+                    // What's uploaded is only shown, never run as ours: an SVG or HTML file can have scripts, which would
+                    // otherwise run with the session of whoever opens it
+                    'Content-Security-Policy' => "default-src 'none'; img-src data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+                    'X-Content-Type-Options'  => 'nosniff',
                 ],
                 public: true,
                 // contentDisposition: $disposition,

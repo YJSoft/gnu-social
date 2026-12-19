@@ -59,6 +59,8 @@ use Component\FreeNetwork\Entity\FreeNetworkActorProtocol;
 use Component\FreeNetwork\Util\Discovery;
 use Component\FreeNetwork\Util\WebfingerResource;
 use Component\FreeNetwork\Util\WebfingerResource\WebfingerResourceActor;
+use Component\Moderation\Entity\Report;
+use Component\Moderation\Moderation;
 use Component\Subscription\Subscription;
 use EventResult;
 use Exception;
@@ -167,12 +169,29 @@ class ActivityPub extends Plugin
 
     public function onQueueActivitypubInbox(ActivitypubActor $ap_actor, Actor $actor, string|AbstractObject $type): EventResult
     {
+        if (Moderation::isSuspended($actor)) {
+            return Event::stop; // Nothing is accepted from them
+        }
         $type     = \is_string($type) ? Model::jsonToType($type) : $type;
         $object   = $type->get('object');
         $name     = $type->get('type');
         $is_relay = ActivitypubRelay::isRelay($ap_actor);
         if ($type->get('actor') !== $ap_actor->getUri()) {
             Forwarded::handle($ap_actor, $type);
+            return Event::stop;
+        }
+        if ($name === 'Flag') {
+            // A report about some of ours, usually sent by the server itself. What we don't know isn't ours
+            $objects = [];
+            foreach (Model\Note::uris($type->get('object')) as $uri) {
+                $known = self::findKnown($uri);
+                if ($known instanceof Actor || $known instanceof Note) {
+                    $objects[] = $known;
+                }
+            }
+            $content = $type->get('content');
+            $id      = $type->get('id');
+            Moderation::receiveFlag($actor, $objects, \is_string($content) ? strip_tags($content) : null, \is_string($id) ? $id : null);
             return Event::stop;
         }
         if ($name === 'Announce' && $is_relay) {
@@ -723,6 +742,82 @@ class ActivityPub extends Plugin
             return false;
         }
         throw new Exception($error);
+    }
+
+    /**
+     * Tell every server we know, and the relays, that one of ours is gone, so that they delete what they have of theirs.
+     * Its notes were each deleted before, telling who got them
+     */
+    public function onModerationLocalAccountDeleted(Actor $actor): EventResult
+    {
+        $uri  = $actor->getUri(type: Router::ABSOLUTE_URL);
+        $json = json_encode([
+            '@context' => 'https://www.w3.org/ns/activitystreams',
+            'id'       => "{$uri}#delete",
+            'type'     => 'Delete',
+            'actor'    => $uri,
+            'object'   => $uri,
+            'to'       => ['https://www.w3.org/ns/activitystreams#Public'],
+        ], \JSON_UNESCAPED_SLASHES);
+        $inboxes = [];
+        foreach (DB::dql('SELECT ap FROM ' . ActivitypubActor::class . ' ap') as $ap) {
+            $inboxes[$ap->getInboxSharedUri() ?? $ap->getInboxUri()] = true;
+        }
+        foreach (ActivitypubRelay::allEnabled() as $relay) {
+            $inboxes[$relay->getInboxUrl()] = true;
+        }
+        $ours = parse_url(Router::url('root', type: Router::ABSOLUTE_URL), \PHP_URL_HOST);
+        foreach (array_keys($inboxes) as $inbox) {
+            if (parse_url($inbox, \PHP_URL_HOST) !== $ours) {
+                Queue::enqueue(payload: [$actor, $json, $inbox], queue: 'ActivitypubSignedPostman', priority: false);
+            }
+        }
+        return Event::next;
+    }
+
+    /**
+     * Send a report to the server of who it's about, as this server rather than as who made it, as Mastodon does
+     *
+     * @param Note[] $notes
+     */
+    public function onModerationForwardReport(Report $report, Actor $target, array $notes): EventResult
+    {
+        $ap_target = DB::findOneBy(ActivitypubActor::class, ['actor_id' => $target->getId()], return_null: true);
+        if (\is_null($ap_target)) {
+            return Event::next;
+        }
+        $instance = InstanceActor::get();
+        $id       = Router::url('root', type: Router::ABSOLUTE_URL) . 'moderation/flags/' . bin2hex(random_bytes(16));
+        $objects  = [$ap_target->getUri()];
+        foreach ($notes as $note) {
+            try {
+                $objects[] = self::getUriByObject($note);
+            } catch (Exception) {
+                // Then only the account
+            }
+        }
+        $json = json_encode([
+            '@context' => 'https://www.w3.org/ns/activitystreams',
+            'id'       => $id,
+            'type'     => 'Flag',
+            'actor'    => $instance->getUri(type: Router::ABSOLUTE_URL),
+            'object'   => $objects,
+            'content'  => $report->getComment() ?? '',
+        ], \JSON_UNESCAPED_SLASHES);
+        $report->setUri($id);
+        Queue::enqueue(payload: [$instance, $json, $ap_target->getInboxSharedUri() ?? $ap_target->getInboxUri()], queue: 'ActivitypubSignedPostman', priority: false);
+        return Event::next;
+    }
+
+    /**
+     * Send something already made, such as the Delete of an account, which isn't stored as an activity
+     *
+     * @param mixed[] $retry_args
+     */
+    public function onQueueActivitypubSignedPostman(Actor $sender, string $json, string $inbox, array &$retry_args): EventResult
+    {
+        self::postman($sender, $json, $inbox);
+        return Event::stop;
     }
 
     /**

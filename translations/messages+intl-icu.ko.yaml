@@ -71,3 +71,7 @@
 "{name} quoted your note": "{name} 님이 내 글을 인용했습니다"
 "{name} replied to your note": "{name} 님이 내 글에 답글을 달았습니다"
 "{name} mentioned you": "{name} 님이 나를 언급했습니다"
+"{count} open. What people here and other servers reported": "처리 대기 {count}건. 이 서버 사용자와 다른 서버가 보낸 신고"
+"Also send it to {host}, without saying who you are": "{host}에도 익명으로 보내기"
+"Send it to {host}": "{host}에 보내기"
+"Report #{id}": "신고 #{id}"

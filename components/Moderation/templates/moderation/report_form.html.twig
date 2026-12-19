@@ -1,0 +1,19 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Report{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Report{% endtrans %}</h1></header>
+    <section class="page-section moderation">
+        <div class="moderation-account">
+            <img src="{{ target.getAvatarUrl() }}" class="avatar" alt="" width="48" height="48">
+            <p><strong>{{ target.getFullname() ?? target.getNickname() }}</strong><br><small>{{ mention(target) }}</small></p>
+        </div>
+        {% if note is not null %}
+            {% set text = (note.getContent() ?? '') | striptags %}
+            <blockquote class="moderation-quote">{{ text | length > 500 ? text | slice(0, 500) ~ '…' : text }}</blockquote>
+        {% endif %}
+        <p>{% trans %}Tell the moderators of this server what is wrong. They decide what to do about it.{% endtrans %}</p>
+        {{ form(form) }}
+    </section>
+{% endblock body %}

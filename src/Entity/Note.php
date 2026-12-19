@@ -40,9 +40,10 @@ use App\Util\Formatting;
 use Component\Avatar\Avatar;
 use Component\Conversation\Entity\Conversation;
 use Component\Language\Entity\Language;
-use const PREG_SPLIT_NO_EMPTY;
+use Component\Moderation\Moderation;
 use DateTimeInterface;
 use function mb_substr;
+use const PREG_SPLIT_NO_EMPTY;
 
 /**
  * Entity for notes
@@ -127,7 +128,7 @@ class Note extends Entity
 
     public function setContentType(string $content_type): self
     {
-        $this->content_type = \mb_substr($content_type, 0, 129);
+        $this->content_type = mb_substr($content_type, 0, 129);
         return $this;
     }
 
@@ -182,7 +183,7 @@ class Note extends Entity
 
     public function setSource(?string $source): self
     {
-        $this->source = \is_null($source) ? null : \mb_substr($source, 0, 32);
+        $this->source = \is_null($source) ? null : mb_substr($source, 0, 32);
         return $this;
     }
 
@@ -237,7 +238,7 @@ class Note extends Entity
 
     public function setTitle(?string $title): self
     {
-        $this->title = \is_null($title) ? null : \mb_substr($title, 0, 129);
+        $this->title = \is_null($title) ? null : mb_substr($title, 0, 129);
         return $this;
     }
 
@@ -246,24 +247,24 @@ class Note extends Entity
         return $this->title;
     }
 
-    public function setCreated(\DateTimeInterface $created): self
+    public function setCreated(DateTimeInterface $created): self
     {
         $this->created = $created;
         return $this;
     }
 
-    public function getCreated(): \DateTimeInterface
+    public function getCreated(): DateTimeInterface
     {
         return $this->created;
     }
 
-    public function setModified(\DateTimeInterface $modified): self
+    public function setModified(DateTimeInterface $modified): self
     {
         $this->modified = $modified;
         return $this;
     }
 
-    public function getModified(): \DateTimeInterface
+    public function getModified(): DateTimeInterface
     {
         return $this->modified;
     }
@@ -379,7 +380,7 @@ class Note extends Entity
     public function getRenderedSplit(): array
     {
         $rendered = $this->getRendered();
-        return is_null($rendered) ? [] : preg_split('/(<\s*p\s*\/?>)|(<\s*br\s*\/?>)|(\s\s+)|(<\s*\/p\s*\/?>)/', $rendered, -1, PREG_SPLIT_NO_EMPTY);
+        return \is_null($rendered) ? [] : preg_split('/(<\s*p\s*\/?>)|(<\s*br\s*\/?>)|(\s\s+)|(<\s*\/p\s*\/?>)/', $rendered, -1, PREG_SPLIT_NO_EMPTY);
     }
 
     public static function getAllNotesByActor(Actor $actor): array
@@ -389,16 +390,14 @@ class Note extends Entity
 
     public function getAttachments(): array
     {
-        return Cache::getList(self::cacheKeys($this->getId())['attachments'], function () {
-            return DB::dql(
-                <<<'EOF'
-                    select att from attachment att
-                        join attachment_to_note atn with atn.attachment_id = att.id
-                    where atn.note_id = :note_id
-                    EOF,
-                ['note_id' => $this->id],
-            );
-        });
+        return Cache::getList(self::cacheKeys($this->getId())['attachments'], fn () => DB::dql(
+            <<<'EOF'
+                select att from attachment att
+                    join attachment_to_note atn with atn.attachment_id = att.id
+                where atn.note_id = :note_id
+                EOF,
+            ['note_id' => $this->id],
+        ));
     }
 
     public function getAttachmentsWithTitle(): array
@@ -423,16 +422,14 @@ class Note extends Entity
 
     public function getLinks(): array
     {
-        return Cache::getList(self::cacheKeys($this->getId())['links'], function () {
-            return DB::dql(
-                <<<'EOF'
-                    select l from link l
-                        join note_to_link ntl with ntl.link_id = l.id
-                    where ntl.note_id = :note_id
-                    EOF,
-                ['note_id' => $this->id],
-            );
-        });
+        return Cache::getList(self::cacheKeys($this->getId())['links'], fn () => DB::dql(
+            <<<'EOF'
+                select l from link l
+                    join note_to_link ntl with ntl.link_id = l.id
+                where ntl.note_id = :note_id
+                EOF,
+            ['note_id' => $this->id],
+        ));
     }
 
     public function getTags(): array
@@ -464,18 +461,16 @@ class Note extends Entity
     {
         return Cache::getListPartialCache(
             key: self::cacheKeys($this->getId())['replies'],
-            calculate: function (int $limit, int $offset) {
-                return DB::findBy(
-                    self::class,
-                    ['reply_to' => $this->getId()],
-                    order_by: ['created' => 'ASC', 'id' => 'ASC'],
-                    limit: $limit,
-                    offset: $offset
-                );
-            },
+            calculate: fn (int $limit, int $offset) => DB::findBy(
+                self::class,
+                ['reply_to' => $this->getId()],
+                order_by: ['created' => 'ASC', 'id' => 'ASC'],
+                limit: $limit,
+                offset: $offset,
+            ),
             max_cache_count: Common::config('feeds', 'cached_replies'),
             left: $offset,
-            right: $limit - $offset
+            right: $limit - $offset,
         );
     }
 
@@ -483,7 +478,7 @@ class Note extends Entity
     {
         return Cache::get(
             self::cacheKeys($this->getId())['replies-count'],
-            fn() => DB::count(self::class, ['reply_to' => $this->getId()])
+            fn () => DB::count(self::class, ['reply_to' => $this->getId()]),
         );
     }
 
@@ -493,25 +488,25 @@ class Note extends Entity
     public function isVisibleTo(null|Actor|LocalUser $actor, ?Actor $in = null): bool
     {
         // N.B.: This isn't cached on purpose. Most notes don't need any query, and for the others being out of date means leaking them
+        if (!Moderation::canSee($actor instanceof LocalUser ? $actor->getActor() : $actor, $this->getActorId())) {
+            return false;
+        }
         switch ($this->getScope()) {
             case VisibilityScope::LOCAL: // The controller handles it if private
-                // no break;
             case VisibilityScope::EVERYWHERE:
                 return true;
 
             case VisibilityScope::ADDRESSEE:
-                // no break;
             case VisibilityScope::COLLECTION:
-                // no break;
             case VisibilityScope::MESSAGE:
                 // If the actor is logged in and
-                return (!\is_null($actor)
+                return !\is_null($actor)
                     && (
                         // Is either the author Or
                         $this->getActorId() == $actor->getId()
                         // one of the targets
                         || \in_array($actor->getId(), $this->getAttentionTargetIds())
-                    ));
+                    );
 
             case VisibilityScope::GROUP:
                 if (\is_null($in)) {
@@ -524,12 +519,12 @@ class Note extends Entity
                     // Both the actor and the note are elements that concern the group
                     || DB::dql(
                         <<<'EOF'
-                                SELECT m FROM \Component\Group\Entity\GroupMember m
-                                	JOIN \Component\Notification\Entity\Notification att WITH m.group_id = att.target_id
-                                	JOIN \App\Entity\Activity a WITH att.activity_id = a.id
-                                WHERE a.object_type = 'note' AND a.object_id = :note_id AND m.group_id = :group_id AND m.actor_id = :actor_id
-                                EOF,
-                        ['note_id' => $this->getId(), 'group_id' => $in->getId(), 'actor_id' => $actor->getId()]
+                            SELECT m FROM \Component\Group\Entity\GroupMember m
+                            	JOIN \Component\Notification\Entity\Notification att WITH m.group_id = att.target_id
+                            	JOIN \App\Entity\Activity a WITH att.activity_id = a.id
+                            WHERE a.object_type = 'note' AND a.object_id = :note_id AND m.group_id = :group_id AND m.actor_id = :actor_id
+                            EOF,
+                        ['note_id' => $this->getId(), 'group_id' => $in->getId(), 'actor_id' => $actor->getId()],
                     ) !== []
                 );
             default:
@@ -544,7 +539,7 @@ class Note extends Entity
     public function getMentionTargetIds(): array
     {
         $target_ids = [];
-        $content = $this->getContent();
+        $content    = $this->getContent();
         if (!\is_null($content)) {
             $mentions = Formatting::findMentions($content, $this->getActor());
             foreach ($mentions as $mention) {
@@ -564,7 +559,7 @@ class Note extends Entity
     public function getMentionTargets(): array
     {
         $mentioned = [];
-        $mentions = Formatting::findMentions($this->getContent(), $this->getActor());
+        $mentions  = Formatting::findMentions($this->getContent(), $this->getActor());
         foreach ($mentions as $mention) {
             foreach ($mention['mentioned'] as $m) {
                 $mentioned[] = $m;

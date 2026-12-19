@@ -1,0 +1,64 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}#{{ report.getId() }} - {% trans %}Reports{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Report{% endtrans %} #{{ report.getId() }}</h1></header>
+    <section class="page-section moderation">
+        {% include 'moderation/_nav.html.twig' with {'current': 'reports'} %}
+
+        <dl class="moderation-facts">
+            <dt>{% trans %}Status{% endtrans %}</dt>
+            <dd>{% if report.isOpen() %}<span class="moderation-badge moderation-badge-suspended">{% trans %}Open{% endtrans %}</span>{% else %}<span class="moderation-badge">{% trans %}Resolved{% endtrans %}</span>{% if resolver is not null %} {% set nickname = resolver.getNickname() %}{% trans %}by %nickname%{% endtrans %}{% endif %}{% endif %}</dd>
+            <dt>{% trans %}Reported account{% endtrans %}</dt>
+            <dd>
+                {% if target is not null %}
+                    <a href="{{ path('moderation_account', {'actor_id': target.getUuid() ?? target.getId()}) }}">{{ mention(target) }}</a>
+                    {% include 'moderation/_state.html.twig' with {'state': state} %}
+                    {% if others > 0 %}<small>{% set count = others %}{% trans %}%count% other reports{% endtrans %}</small>{% endif %}
+                {% else %}-{% endif %}
+            </dd>
+            <dt>{% trans %}Reported by{% endtrans %}</dt>
+            <dd>
+                {% if reporter is not null %}{{ mention(reporter) }}{% endif %}
+                {% if not report.getIsLocal() %}<small>{% trans %}Sent by another server{% endtrans %}</small>{% endif %}
+            </dd>
+            <dt>{% trans %}Date{% endtrans %}</dt><dd><time datetime="{{ report.getCreated() | date('c') }}">{{ report.getCreated() | date('Y-m-d H:i') }}</time></dd>
+            {% if report.getIsLocal() and target is not null and not target.getIsLocal() %}
+                <dt>{% trans %}Sent to their server{% endtrans %}</dt><dd>{{ report.getForwarded() ? 'Yes' | trans : 'No' | trans }}</dd>
+            {% endif %}
+            <dt>{% trans %}Comment{% endtrans %}</dt><dd class="moderation-note">{{ report.getComment() ?? '-' }}</dd>
+            {% if report.getResolution() is not empty %}
+                <dt>{% trans %}Note for moderators{% endtrans %}</dt><dd class="moderation-note">{{ report.getResolution() }}</dd>
+            {% endif %}
+        </dl>
+
+        <h2>{% trans %}Reported notes{% endtrans %}</h2>
+        {% if notes is not empty %}
+            <ul class="moderation-notes">
+                {% for note in notes %}
+                    {% set text = (note.getContent() ?? '') | striptags %}
+                    <li>
+                        <a href="{{ note.getUrl() }}"><time datetime="{{ note.getCreated() | date('c') }}">{{ note.getCreated() | date('Y-m-d H:i') }}</time></a>
+                        <span>{{ text | length > 500 ? text | slice(0, 500) ~ '…' : text }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if missing > 0 %}
+            {% set count = missing %}<p class="relays-empty">{% trans %}%count% of them were deleted.{% endtrans %}</p>
+        {% elseif notes is empty %}
+            <p class="relays-empty">{% trans %}It is about the account, not about notes.{% endtrans %}</p>
+        {% endif %}
+
+        {% if forward is not null %}
+            <h2>{% trans %}Their server{% endtrans %}</h2>
+            <p>{% trans %}It's sent as this server, without saying who reported it.{% endtrans %}</p>
+            {{ form(forward) }}
+        {% endif %}
+
+        <h2>{% trans %}Handle it{% endtrans %}</h2>
+        <p>{% trans %}To delete the account, or for anything else, go to its page.{% endtrans %}</p>
+        {{ form(form) }}
+    </section>
+{% endblock body %}

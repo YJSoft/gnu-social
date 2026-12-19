@@ -1,0 +1,53 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Accounts{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Accounts{% endtrans %}</h1></header>
+    <section class="page-section moderation">
+        {% include 'moderation/_nav.html.twig' with {'current': 'accounts'} %}
+        <form method="get" class="moderation-filter" role="search">
+            <input type="search" name="q" value="{{ q }}" placeholder="{% trans %}Nickname, name or IP address{% endtrans %}" aria-label="{% trans %}Nickname, name or IP address{% endtrans %}">
+            <select name="origin" aria-label="{% trans %}Where they are{% endtrans %}">
+                <option value="all"{% if origin == 'all' %} selected{% endif %}>{% trans %}All servers{% endtrans %}</option>
+                <option value="local"{% if origin == 'local' %} selected{% endif %}>{% trans %}This server{% endtrans %}</option>
+                <option value="remote"{% if origin == 'remote' %} selected{% endif %}>{% trans %}Other servers{% endtrans %}</option>
+            </select>
+            <select name="status" aria-label="{% trans %}Status{% endtrans %}">
+                <option value="all"{% if status == 'all' %} selected{% endif %}>{% trans %}Any status{% endtrans %}</option>
+                <option value="silenced"{% if status == 'silenced' %} selected{% endif %}>{% trans %}Silenced{% endtrans %}</option>
+                <option value="suspended"{% if status == 'suspended' %} selected{% endif %}>{% trans %}Suspended{% endtrans %}</option>
+                <option value="deleted"{% if status == 'deleted' %} selected{% endif %}>{% trans %}Deleted{% endtrans %}</option>
+            </select>
+            <button type="submit" class="button-primary">{% trans %}Search{% endtrans %}</button>
+        </form>
+        {% if rows is not empty %}
+            <ul class="moderation-accounts">
+                {% for row in rows %}
+                    {% set actor = row.actor %}
+                    <li>
+                        <a href="{{ path('moderation_account', {'actor_id': actor.getUuid() ?? actor.getId()}) }}">
+                            <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="" width="40" height="40" loading="lazy">
+                            <span class="moderation-names">
+                                <strong>{{ actor.getFullname() ?? actor.getNickname() }}</strong>
+                                <small>{{ mention(actor) }}</small>
+                            </span>
+                        </a>
+                        <span class="moderation-meta">
+                            {% include 'moderation/_state.html.twig' with {'state': row.state} %}
+                            <span>{% set count = row.notes %}{% trans %}%count% notes{% endtrans %}</span>
+                            {% if row.ip is not null %}<code>{{ row.ip }}</code>{% endif %}
+                            <time datetime="{{ actor.getCreated() | date('c') }}" title="{{ actor.getCreated() | date('Y-m-d H:i') }}">{{ actor.getCreated() | date('Y-m-d') }}</time>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="relays-empty">{% trans %}No accounts match.{% endtrans %}</p>
+        {% endif %}
+        <nav class="moderation-pages">
+            {% if page > 1 %}<a href="?{{ {'q': q, 'origin': origin, 'status': status, 'page': page - 1} | url_encode }}">{% trans %}Previous{% endtrans %}</a>{% endif %}
+            {% if has_more %}<a href="?{{ {'q': q, 'origin': origin, 'status': status, 'page': page + 1} | url_encode }}">{% trans %}Next{% endtrans %}</a>{% endif %}
+        </nav>
+    </section>
+{% endblock body %}

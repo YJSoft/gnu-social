@@ -48,6 +48,17 @@ class WebHooks extends Plugin
 {
     public const controller_route = 'webhook';
 
+    /**
+     * What's sent for a deleted account would be about no one
+     */
+    public function onModerationAccountDeleted(Actor $actor): EventResult
+    {
+        foreach (DB::findBy(E\WebHook::class, ['actor_id' => $actor->getId()]) as $hook) {
+            DB::remove($hook);
+        }
+        return Event::next;
+    }
+
     public function onAddRoute(Router $r): EventResult
     {
         $r->connect(self::controller_route, '/webhook-settings', C\WebHooks::class, options: ['method' => 'post']);

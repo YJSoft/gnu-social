@@ -1,0 +1,6 @@
+{% if state is not null and state.getDeleted() %}
+    <span class="moderation-badge moderation-badge-deleted">{% trans %}Deleted{% endtrans %}</span>
+{% else %}
+    {% if state is not null and state.getSuspended() %}<span class="moderation-badge moderation-badge-suspended">{% trans %}Suspended{% endtrans %}</span>{% endif %}
+    {% if state is not null and state.getSilenced() %}<span class="moderation-badge moderation-badge-silenced">{% trans %}Silenced{% endtrans %}</span>{% endif %}
+{% endif %}

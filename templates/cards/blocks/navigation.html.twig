@@ -48,6 +48,11 @@
                 {{ icon('site-settings', 'icon') | raw }}<span>{% trans %}Site settings{% endtrans %}</span>
             </a>
         {% endif %}
+        {% if is_granted('ROLE_MODERATOR') %}
+            <a title="{% trans %}Reports and accounts{% endtrans %}" href="{{ path('moderation_reports') }}" class='{{ active('moderation_reports') }}'>
+                {{ icon('people', 'icon') | raw }}<span>{% trans %}Moderation{% endtrans %}</span>
+            </a>
+        {% endif %}
         <a title="{% trans %}Logout from your account{% endtrans %}" href='{{ path('security_logout') }}'>
             {{ icon('logout', 'icon') | raw }}<span>{% trans %}Logout{% endtrans %}</span>
         </a>

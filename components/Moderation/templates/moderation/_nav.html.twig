@@ -1,0 +1,5 @@
+<nav class="moderation-nav" aria-label="{% trans %}Moderation{% endtrans %}">
+    <a href="{{ path('moderation_reports') }}"{% if current == 'reports' %} aria-current="page"{% endif %}>{% trans %}Reports{% endtrans %}</a>
+    <a href="{{ path('moderation_accounts') }}"{% if current == 'accounts' %} aria-current="page"{% endif %}>{% trans %}Accounts{% endtrans %}</a>
+    <a href="{{ path('moderation_log') }}"{% if current == 'log' %} aria-current="page"{% endif %}>{% trans %}Moderation log{% endtrans %}</a>
+</nav>

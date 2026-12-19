@@ -1,0 +1,78 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{{ actor.getNickname() }} - {% trans %}Accounts{% endtrans %}{% endblock %}
+
+
+{% block body %}
+    <header class="feed-header"><h1>{{ actor.getFullname() ?? actor.getNickname() }}</h1></header>
+    <section class="page-section moderation">
+        {% include 'moderation/_nav.html.twig' with {'current': 'accounts'} %}
+        <div class="moderation-account">
+            <img src="{{ actor.getAvatarUrl() }}" class="avatar" alt="" width="64" height="64">
+            <div>
+                <p><strong>{{ mention(actor) }}</strong> {% include 'moderation/_state.html.twig' with {'state': state} %}</p>
+                <p><a href="{{ actor.getUrl() }}">{{ actor.getUrl() }}</a></p>
+            </div>
+        </div>
+
+        <dl class="moderation-facts">
+            <dt>{% trans %}Server{% endtrans %}</dt><dd>{{ actor.getIsLocal() ? 'This server' | trans : 'Another server' | trans }}</dd>
+            <dt>{% trans %}Since{% endtrans %}</dt><dd><time datetime="{{ actor.getCreated() | date('c') }}">{{ actor.getCreated() | date('Y-m-d H:i') }}</time></dd>
+            {% if user is not null %}
+                <dt>{% trans %}Email{% endtrans %}</dt><dd>{{ user.getOutgoingEmail() ?? '-' }}</dd>
+            {% endif %}
+            <dt>{% trans %}Notes{% endtrans %}</dt><dd>{{ counts.notes }}</dd>
+            <dt>{% trans %}Followers{% endtrans %}</dt><dd>{{ counts.followers }}</dd>
+            <dt>{% trans %}Following{% endtrans %}</dt><dd>{{ counts.following }}</dd>
+            {% if state is not null and state.getNote() is not empty %}
+                <dt>{% trans %}Note for moderators{% endtrans %}</dt><dd class="moderation-note">{{ state.getNote() }}</dd>
+            {% endif %}
+        </dl>
+
+        {% if actor.getIsLocal() %}
+            <h2>{% trans %}IP addresses{% endtrans %}</h2>
+            {% if ips is not empty %}
+                <table class="moderation-table">
+                    <thead><tr><th>{% trans %}Address{% endtrans %}</th><th>{% trans %}First used for{% endtrans %}</th><th>{% trans %}First seen{% endtrans %}</th><th>{% trans %}Last seen{% endtrans %}</th><th>{% trans %}Other accounts{% endtrans %}</th></tr></thead>
+                    <tbody>
+                        {% for ip in ips %}
+                            <tr>
+                                <td><a href="{{ path('moderation_accounts', {'q': ip.getIp()}) }}"><code>{{ ip.getIp() }}</code></a></td>
+                                <td>{{ ip.getFirstUse() | trans }}</td>
+                                <td>{{ ip.getFirstSeen() | date('Y-m-d H:i') }}</td>
+                                <td>{{ ip.getLastSeen() | date('Y-m-d H:i') }}</td>
+                                <td>
+                                    {% for other in sharing[ip.getIp()] ?? [] %}
+                                        <a href="{{ path('moderation_account', {'actor_id': other.getUuid() ?? other.getId()}) }}">{{ other.getNickname() }}</a>{% if not loop.last %}, {% endif %}
+                                    {% else %}-{% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="relays-empty">{% trans %}None recorded yet. They're recorded on sign up, log in and use.{% endtrans %}</p>
+            {% endif %}
+        {% endif %}
+
+        <h2>{% trans %}Latest notes{% endtrans %}</h2>
+        {% if notes is not empty %}
+            <ul class="moderation-notes">
+                {% for note in notes %}
+                    <li>
+                        <a href="{{ note.getUrl() }}"><time datetime="{{ note.getCreated() | date('c') }}">{{ note.getCreated() | date('Y-m-d H:i') }}</time></a>
+                        <span>{% set text = (note.getContent() ?? '') | striptags %}{{ text | length > 200 ? text | slice(0, 200) ~ '…' : text }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="relays-empty">{% trans %}No notes.{% endtrans %}</p>
+        {% endif %}
+
+        <h2>{% trans %}Moderate{% endtrans %}</h2>
+        {{ form(form) }}
+
+        <h2>{% trans %}History{% endtrans %}</h2>
+        {% include 'moderation/_log.html.twig' with {'entries': log, 'actors': log_actors, 'show_target': false} %}
+    </section>
+{% endblock body %}

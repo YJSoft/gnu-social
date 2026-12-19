@@ -1,0 +1,11 @@
+{% extends 'stdgrid.html.twig' %}
+
+{% block title %}{% trans %}Report{% endtrans %}{% endblock %}
+
+{% block body %}
+    <header class="feed-header"><h1>{% trans %}Report{% endtrans %}</h1></header>
+    <section class="page-section moderation">
+        <p>{% trans %}Thank you. The moderators will look into it.{% endtrans %}</p>
+        <p><a href="{{ target.getUrl() }}">{{ mention(target) }}</a></p>
+    </section>
+{% endblock body %}
